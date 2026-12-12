@@ -5,7 +5,7 @@ const RESEND_MS = 24 * 3600 * 1000;
 const READY_MS = 8000;
 export const PUSH_FAILED = "Impossible d'activer les notifications sur cet appareil.";
 
-export const pushKey = () => (net.board && net.board.me && net.board.push) || null;
+export const pushKey = () => (net.board?.me && net.board.push) || null;
 const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 /** @param {string} mode @returns {"hidden" | "install" | "unsupported" | "denied" | "on" | "off"} */
@@ -18,13 +18,13 @@ export function pushState(mode) {
 
 /** @param {string} text */
 export function keyBytes(text) {
-  const raw = atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  const raw = atob(text.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((text.length + 3) % 4));
+  return Uint8Array.from(raw, (c) => /** @type {number} */ (c.codePointAt(0)));
 }
 
 /** @param {PushSubscription} sub @param {string} key */
 function sameKey(sub, key) {
-  const own = sub.options && sub.options.applicationServerKey;
+  const own = sub.options?.applicationServerKey;
   if (!own) return true;
   const a = new Uint8Array(own), b = keyBytes(key);
   return a.length === b.length && a.every((x, i) => x === b[i]);
@@ -61,18 +61,14 @@ export async function enablePush() {
 export async function disablePush() {
   await call("DELETE", "/api/me/push");
   store.set(KEYS.push, null);
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
-    if (sub) await sub.unsubscribe();
-  } catch (e) {}
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription().catch(() => null);
+  if (sub) await sub.unsubscribe().catch(() => false);
 }
 
 export async function keepPush() {
   const at = Number(store.get(KEYS.push)) || 0, key = pushKey();
   if (!at || !key || !supported() || Notification.permission !== "granted" || Date.now() - at < RESEND_MS) return;
   store.set(KEYS.push, String(Date.now()));
-  try {
-    await call("PUT", "/api/me/push", (await subscription(key)).toJSON());
-  } catch (e) {}
+  return subscription(key).then((sub) => call("PUT", "/api/me/push", sub.toJSON())).catch(() => null);
 }

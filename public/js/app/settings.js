@@ -295,6 +295,6 @@ window.addEventListener("storage", (e) => {
 on("board", () => renderAccountCards());
 on("board", () => {
   if (!ui.settings.hidden) renderPushCard();
-  keepPush();
+  void keepPush();
 });
 ui.pushBtn.addEventListener("click", togglePush);

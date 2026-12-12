@@ -21,11 +21,11 @@ export interface PushMessage {
 
 export type Delivery = "ok" | "gone" | "failed";
 
-export const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const toB64 = (bytes: Uint8Array) => btoa(String.fromCodePoint(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 
 export function fromB64(text: string) {
   try {
-    return Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    return Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.codePointAt(0)!);
   } catch {
     return null;
   }
@@ -81,7 +81,7 @@ export function cleanSub(value: unknown): PushSub | null {
   const { p256dh, auth } = keys;
   if (typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 100 || auth.length > 40) return null;
   const pub = fromB64(p256dh), secret = fromB64(auth);
-  if (!pub || pub.length !== 65 || pub[0] !== 4 || !secret || secret.length !== 16) return null;
+  if (pub?.length !== 65 || pub[0] !== 4 || secret?.length !== 16) return null;
   return { endpoint, p256dh: toB64(pub), auth: toB64(secret) };
 }
 
