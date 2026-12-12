@@ -875,6 +875,30 @@ try {
       await context.close();
     }
   });
+  await step("choix du pseudo : caractère refusé nommé en direct, pseudo pris signalé avant l'envoi, une variante libre se choisit", async () => {
+    const taken = "Pris" + hex(4);
+    await joinApi(taken);
+    const { context, p } = await freshPage(null);
+    try {
+      await p.goto(BASE + "/");
+      await p.locator("#joinForm").waitFor({ state: "visible", timeout: WAIT_MS });
+      await p.fill("#pseudo", "L");
+      if (await p.locator("#joinError").isVisible()) throw new Error("trop court signalé pendant la frappe");
+      await p.fill("#pseudo", "Lou🍞");
+      await p.waitForFunction(() => document.getElementById("joinError").textContent.includes("🍞"), null, { timeout: WAIT_MS });
+      if ((await p.getAttribute("#pseudo", "aria-invalid")) !== "true") throw new Error("champ pas marqué");
+      await p.fill("#pseudo", taken.toLowerCase());
+      await p.locator("#joinSuggest button").first().waitFor({ state: "visible", timeout: WAIT_MS });
+      if (!(await p.locator("#joinError").textContent()).includes("J'ai déjà un compte")) throw new Error("pris non signalé");
+      const pick = await p.locator("#joinSuggest button").first().textContent();
+      await p.locator("#joinSuggest button").first().click();
+      if ((await p.inputValue("#pseudo")) !== pick || (await p.locator("#joinError").isVisible())) throw new Error("variante pas reprise");
+      await p.locator("#joinForm button").first().click();
+      await p.locator("#joinForm").waitFor({ state: "hidden", timeout: WAIT_MS });
+    } finally {
+      await context.close();
+    }
+  });
   await step("dans Snapchat : un message renvoie vers Safari, « Copier le lien » copie l'adresse du jeu", async () => {
     const userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Snapchat/14.30.0.33";
     const { context, p } = await freshPage(null, null, { userAgent });

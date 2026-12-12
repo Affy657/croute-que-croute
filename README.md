@@ -200,6 +200,8 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 
 - Pas de compte à créer : le téléphone garde un jeton pour toujours. Le même téléphone qui retape son pseudo retrouve son compte.
 - Pseudo unique, 2 à 16 caractères : lettres latines, chiffres, espaces, tirets et `_ . '`. L'apostrophe courbe du clavier de l'iPhone devient `'`. Majuscules et accents ne comptent pas pour l'unicité.
+- Règles du pseudo dans `shared/pseudo.js`, lues par le serveur et le téléphone : même message des deux côtés. Le message nomme le caractère refusé, dès la frappe, à l'inscription comme au changement de pseudo. « Trop court » attend l'envoi.
+- Pseudo pris : vérifié 0,4 s après la dernière frappe (`POST /api/pseudo`), puis à l'envoi. Le serveur propose jusqu'à 3 variantes libres avec un chiffre, coupées pour tenir en 16 caractères. Un pseudo déjà retrouvable sur ce téléphone n'est pas signalé pris. Vérification ratée ou freinée : rien ne s'affiche, l'envoi tranche.
 - Trois classements : la soirée (pour le lot), général Mobile, général PC. À égalité, le premier à avoir fait le temps passe devant.
 - Une seule soirée à la fois, créée à l'avance dans l'admin pour être annoncée.
 - Mobile ou PC : les joueurs sur PC faisaient bien mieux. L'appareil vient de ce qui a bougé la tartine (souris ou doigt), sinon de l'écran. Une partie sur PC ne compte qu'au général PC. Adrien pense tout remettre à zéro avant la soirée. Limite : un tricheur décidé peut faire passer son PC pour un téléphone.
@@ -235,7 +237,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 - Signalés dans l'admin : le 1er quand il dépasse le 2e de plus de 30 % (au moins 60 s), et une partie ralentie ou en pause (plus de 15 % et 15 s de temps réel en trop). `waited` vient du téléphone : un tricheur peut s'en servir pour cacher une pause à cette alerte, pas pour dépasser le temps réel.
 - Faille connue : un faux score plausible (vers 60 s) passe inaperçu. Rejouer les parties depuis les gestes : écarté par Adrien.
 - Jetons, identifiants, connexions et invitations hachés (SHA-256) : une copie de la base ne permet pas d'usurper un compte.
-- Limites : 20 inscriptions par minute et par téléphone, 600 par IP (tout le lieu partage souvent la même), 500 nouveaux comptes par heure en tout. Ce plafond se compte en base, gardé 10 s, et ne touche jamais un joueur qui retrouve son pseudo. 30 débuts de partie par minute et par joueur, 600 par IP. 10 envois de tenue par 10 s et 5 changements de pseudo par minute, par joueur.
+- Limites : 20 inscriptions par minute et par téléphone, 600 par IP (tout le lieu partage souvent la même), 500 nouveaux comptes par heure en tout. Mêmes limites pour les vérifications de pseudo, comptées à part. Ce plafond se compte en base, gardé 10 s, et ne touche jamais un joueur qui retrouve son pseudo. 30 débuts de partie par minute et par joueur, 600 par IP. 10 envois de tenue par 10 s et 5 changements de pseudo par minute, par joueur.
 - Admin : 30 échecs par minute et par IP. Une bonne clé ou invitation passe toujours : un invité malveillant ne peut pas bloquer les admins.
 - Une IPv6 compte par réseau /64, le `::` déplié : un même appareil ou une même box en change à volonté à l'intérieur. L'IPv4 ne change pas.
 - Corps JSON : 64 Ko au plus, comptés à la lecture et pas seulement d'après `content-length`. Au-delà, il vaut un JSON invalide. La progression la plus lourde tient en moins d'un quart de ce plafond.
