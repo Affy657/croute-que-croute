@@ -126,8 +126,9 @@ export async function logoutOthers({ req, env }: Ctx) {
   if (!me) return fail(401, "Joueur inconnu.");
   if (!(await allowed(env.RENAME_LIMIT, "out:" + me.id))) return tooFast();
   const mine = await sha256(bearer(req));
-  const [, out] = await env.DB.batch([
+  const [, , out] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO signed_out (token_hash, signed_at) SELECT token_hash, ?1 FROM sessions WHERE player_id = ?2 AND token_hash <> ?3").bind(Date.now(), me.id, mine),
+    env.DB.prepare("DELETE FROM push_subs WHERE token_hash IN (SELECT token_hash FROM sessions WHERE player_id = ?1 AND token_hash <> ?2)").bind(me.id, mine),
     env.DB.prepare("DELETE FROM sessions WHERE player_id = ?1 AND token_hash <> ?2").bind(me.id, mine),
     env.DB.prepare("DELETE FROM links WHERE player_id = ?").bind(me.id),
     env.DB.prepare("UPDATE profiles SET google_hash = NULL WHERE id = ?").bind(me.id),

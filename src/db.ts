@@ -166,7 +166,7 @@ export const eventCount = (env: Env, eventId: number, list: Ranked[]) =>
 
 const behind = (r: Ranked, row: Ranked) => r.best < row.best || (r.best === row.best && (r.at ?? 0) > (row.at ?? 0));
 
-function withRow(list: Ranked[], row: Ranked) {
+export function withRow(list: Ranked[], row: Ranked) {
   const others = list.filter((r) => r.id !== row.id);
   const spot = others.findIndex((r) => behind(r, row));
   others.splice(spot < 0 ? others.length : spot, 0, row);

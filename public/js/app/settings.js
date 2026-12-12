@@ -6,6 +6,7 @@ import { prefs, setLevel, previewMusic, previewSfx } from "./audio.js";
 import { ui, setText, markInvalid } from "./screens.js";
 import { net, on, rename, reason, badInput } from "./api.js";
 import { controls, setSens, setAim, setHold, hasMouse, hasTouch } from "./input.js";
+import { pushState, enablePush, disablePush, keepPush, PUSH_FAILED } from "./notifs.js";
 
 const FLASH_MS = 2000;
 /** @type {Record<string, string>} */
@@ -17,7 +18,15 @@ const HINTS = {
 };
 const NUMBER = VERSION.split("+")[0];
 const VERSION_LABEL = `Version ${NUMBER}${NUMBER.startsWith("0.") ? " bêta" : ""}`;
-let tab = "app", renaming = false;
+/** @type {Record<string, string>} */
+const PUSH_HINTS = {
+  on: "Tu es prévenu quand une soirée ouvre, quand quelqu'un te passe devant sur le podium, et de ton résultat.",
+  off: "Sois prévenu quand une soirée ouvre, quand quelqu'un te passe devant sur le podium, et de ton résultat.",
+  install: "Sur iPhone, installe d'abord le jeu (Partager, puis « Sur l'écran d'accueil »), puis active-les depuis l'appli.",
+  unsupported: "Ce navigateur ne reçoit pas les notifications.",
+  denied: "Notifications bloquées : autorise-les dans les réglages de ton téléphone ou de ton navigateur."
+};
+let tab = "app", renaming = false, pushing = false;
 
 export const testing = { invincible: LOCAL && session.get(KEYS.invincible) === "1" };
 
@@ -49,6 +58,37 @@ export function renderSettings() {
   ui.sfxVol.value = Math.round(prefs.sfxLevel * 100);
   renderControlsCard();
   renderTestCard();
+  renderPushCard();
+}
+
+function renderPushCard() {
+  const state = pushState(installMode());
+  ui.pushCard.hidden = state === "hidden";
+  ui.pushHint.textContent = PUSH_HINTS[state] || "";
+  ui.pushBtn.hidden = state !== "on" && state !== "off";
+  ui.pushBtn.textContent = state === "on" ? "Couper" : "Activer";
+  ui.pushBtn.disabled = pushing;
+}
+
+async function togglePush() {
+  if (pushing) return;
+  const on = pushState(installMode()) === "on";
+  pushing = true;
+  setText(ui.pushNote, "");
+  renderPushCard();
+  try {
+    if (on) {
+      await disablePush();
+      setText(ui.pushNote, "Notifications coupées.");
+    } else {
+      setText(ui.pushNote, (await enablePush()) ? "C'est activé." : "");
+    }
+  } catch (e) {
+    setText(ui.pushNote, /** @type {{ local?: boolean }} */ (e).local ? PUSH_FAILED : reason(e));
+  } finally {
+    pushing = false;
+    renderPushCard();
+  }
 }
 
 function renderAccountCards(refill = false) {
@@ -253,3 +293,8 @@ window.addEventListener("storage", (e) => {
   if (e.key === KEYS.adminToken && !ui.settings.hidden) renderSettings();
 });
 on("board", () => renderAccountCards());
+on("board", () => {
+  if (!ui.settings.hidden) renderPushCard();
+  keepPush();
+});
+ui.pushBtn.addEventListener("click", togglePush);

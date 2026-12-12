@@ -2,13 +2,15 @@ import { json, fail, readJson, clientIp, outdated, updateRequired, tooFast, allo
 import { cleanLook } from "../validate";
 import {
   events, openEventNow, eventById, findProfile, entryMark, generalRanking, generalCount, generalRank, eventRanking, eventCount, rankIn, rivalIn,
-  promoteGeneral, promoteEvent, seated, LATE_MS,
+  promoteGeneral, promoteEvent, seated, withRow, LATE_MS,
   type Profile, type Ranked,
 } from "../db";
 import type { Ctx } from "../router";
 import { tell } from "../live";
 import { lookUpdate } from "./look";
 import { SIX_SEVEN_CS } from "./card";
+import { tellOvertaken } from "./push";
+import { pushReady } from "../push";
 
 const SLACK_MS = 15000;
 const MAX_SCORE = 15 * 60 * 100;
@@ -123,6 +125,7 @@ export async function finishRun({ req, env, params, exec }: Ctx) {
   const elapsed = now - run.started_at;
   if (score * 10 > elapsed + SLACK_MS) return fail(422, "Score refusé.");
   const played = Math.max(score * 10, elapsed - waited);
+  const prior = eventId && !me.banned && exec && pushReady(env) ? await entryMark(env, eventId, me.id) : null;
   const statements = [
     env.DB.prepare(
       `UPDATE profiles SET run_count = run_count + 1, played = played + ?2, last_at = ?3, lowest = MIN(COALESCE(lowest, ?2), ?2),
@@ -168,5 +171,10 @@ export async function finishRun({ req, env, params, exec }: Ctx) {
   const mark = { best: score, at: now, improved: true };
   const mobile = improved && device === "mobile" ? mark : keptMobile(me), pc = improved && device === "pc" ? mark : keptPc(me);
   const entry = eventImproved ? mark : { ...(eventId ? await entryMark(env, eventId, me.id) : NO_ENTRY), improved: false };
+  if (eventImproved && event && exec && prior) {
+    const others = (await eventRanking(env, event.id)).filter((r) => r.id !== me.id);
+    const before = prior.best > 0 ? withRow(others, { id: me.id, pseudo: me.pseudo, best: prior.best, at: prior.at }) : others;
+    exec.waitUntil(tellOvertaken(env, event, before, { id: me.id, pseudo: me.pseudo, best: score, at: now }, now).catch((e) => console.error(e)));
+  }
   return json(await standing(env, me, eventId, mobile, pc, entry));
 }
