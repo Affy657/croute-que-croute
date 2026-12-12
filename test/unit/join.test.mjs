@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { database } from "./d1.mjs";
 
-const { join } = await import(new URL("../../src/routes/player.ts", import.meta.url).href);
+const { join, checkPseudo } = await import(new URL("../../src/routes/player.ts", import.meta.url).href);
 const { forgetCaches } = await import(new URL("../../src/db.ts", import.meta.url).href);
 const { sha256 } = await import(new URL("../../src/security.ts", import.meta.url).href);
 
@@ -62,4 +62,48 @@ test("nouveaux comptes : le plafond n'est relu en base qu'une fois par 10 s", as
   assert.equal((await ask(env, "Neuf")).status, 429);
   assert.equal((await ask(env, "Neuve")).status, 429);
   assert.equal(reads, 1);
+});
+
+const check = (env, pseudo, clientId = OTHER) => checkPseudo({
+  req: new Request("http://local/api/pseudo", { method: "POST", headers: { "content-type": "application/json", "x-app-version": "dev" }, body: JSON.stringify({ pseudo, clientId }) }),
+  env,
+});
+
+test("pseudo pris : l'inscription refusée propose jusqu'à 3 variantes libres", async (t) => {
+  const env = setup(t, 3);
+  env.DB.db.prepare("INSERT INTO profiles (id, pseudo, pseudo_key, token, created_at) VALUES ('x', 'Joueur02', 'joueur02', 'j', 0)").run();
+  const r = await ask(env, "joueur0");
+  assert.equal(r.status, 409);
+  const body = await r.json();
+  assert.match(body.error, /déjà pris/);
+  assert.equal(body.suggestions.length, 3);
+  assert.ok(!body.suggestions.includes("joueur02"));
+  for (const s of body.suggestions) assert.equal((await ask(env, s)).status, 201);
+});
+
+test("pseudo pris : une variante d'un pseudo de 16 caractères reste à 16", async (t) => {
+  const env = setup(t, 0);
+  await ask(env, "a".repeat(16), PHONE);
+  const body = await (await ask(env, "A".repeat(16))).json();
+  assert.ok(body.suggestions.length > 0);
+  for (const s of body.suggestions) assert.ok(s.length <= 16, s);
+});
+
+test("vérification : pseudo libre, pris avec variantes, ou retrouvé sur ce téléphone", async (t) => {
+  const env = setup(t, 1);
+  assert.deepEqual(await (await check(env, "Neuf")).json(), { pseudo: "Neuf", free: true });
+  const taken = await (await check(env, "JOUEUR0")).json();
+  assert.equal(taken.free, false);
+  assert.equal(taken.suggestions.length, 3);
+  env.DB.db.prepare("INSERT INTO sessions (token_hash, player_id, client_hash, created_at) VALUES ('ancienne', 'p0', ?, 0)").run(await sha256(PHONE));
+  assert.deepEqual(await (await check(env, "JOUEUR0", PHONE)).json(), { pseudo: "Joueur0", free: true, mine: true });
+  assert.equal(created(env), 1);
+});
+
+test("vérification et inscription : le caractère refusé est nommé", async (t) => {
+  const env = setup(t, 0);
+  for (const r of [await check(env, "Lou🍞"), await ask(env, "Lou🍞")]) {
+    assert.equal(r.status, 400);
+    assert.match((await r.json()).error, /🍞/);
+  }
 });

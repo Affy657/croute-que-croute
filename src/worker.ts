@@ -22,6 +22,7 @@ const routes: Route[] = [
   { method: "GET", path: "/api/ecran", run: boards.screen },
   { method: "GET", path: "/api/live", run: connect },
   { method: "POST", path: "/api/join", run: player.join },
+  { method: "POST", path: "/api/pseudo", run: player.checkPseudo },
   { method: "POST", path: "/api/resume", run: player.resume },
   { method: "PATCH", path: "/api/me", run: player.rename },
   { method: "PUT", path: "/api/me/look", run: look.saveLook },

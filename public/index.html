@@ -52,6 +52,7 @@
 <link rel="modulepreload" href="/js/shared/local.js">
 <link rel="modulepreload" href="/js/shared/timeout.js">
 <link rel="modulepreload" href="/js/shared/banner.js">
+<link rel="modulepreload" href="/js/shared/pseudo.js">
 <link rel="modulepreload" href="/js/app/sprites.js">
 <link rel="modulepreload" href="/js/app/planets.js">
 <link rel="modulepreload" href="/js/app/art/auras.js">
@@ -132,7 +133,8 @@
     <form id="joinForm" class="join" hidden>
       <label for="pseudo" class="sr-only">Ton pseudo</label>
       <input id="pseudo" aria-describedby="joinError" name="pseudo" maxlength="16" placeholder="Ton pseudo" autocomplete="nickname" autocapitalize="off" spellcheck="false" required>
-      <p id="joinError" class="note error" hidden></p>
+      <p id="joinError" class="note error" role="status" hidden></p>
+      <div id="joinSuggest" class="suggest" aria-label="Pseudos libres" hidden></div>
       <button class="cta" type="submit">C'est parti</button>
       <button id="haveAccount" class="ghost" type="button">J'ai déjà un compte</button>
     </form>
