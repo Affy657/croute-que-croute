@@ -431,6 +431,7 @@ interface Me {
 
 interface Board extends Slate {
   google: boolean;
+  push: string | null;
   out?: boolean;
   top: Ranked[];
   count: number;

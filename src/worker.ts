@@ -10,6 +10,7 @@ import * as link from "./routes/link";
 import * as google from "./routes/google";
 import * as diag from "./routes/diag";
 import * as errors from "./routes/errors";
+import * as push from "./routes/push";
 import { connect } from "./live";
 
 export { Live } from "./live";
@@ -31,6 +32,8 @@ const routes: Route[] = [
   { method: "POST", path: "/api/google/start", run: google.start },
   { method: "GET", path: "/api/google/retour", run: google.back },
   { method: "DELETE", path: "/api/me/google", run: google.unlink },
+  { method: "PUT", path: "/api/me/push", run: push.subscribe },
+  { method: "DELETE", path: "/api/me/push", run: push.unsubscribe },
   { method: "POST", path: "/api/diag", run: diag.report },
   { method: "POST", path: "/api/errors", run: errors.collect },
   { method: "GET", path: new RegExp(`^/api/players/${ID}$`), run: cards.card },
@@ -64,5 +67,8 @@ export default {
       console.error(e);
       return fail(500, "Erreur serveur, réessaie.");
     }
+  },
+  async scheduled(controller, env) {
+    await push.tick(env, controller.scheduledTime);
   },
 } satisfies ExportedHandler<Env>;
