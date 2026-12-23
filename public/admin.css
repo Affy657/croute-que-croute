@@ -290,6 +290,13 @@ select:focus-visible {
   box-shadow: var(--bar-inset) var(--jam);
 }
 
+.list .acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
 .list .pos {
   font-family: var(--font-display);
   color: var(--mustard);

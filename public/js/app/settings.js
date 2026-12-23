@@ -5,6 +5,7 @@ import { installMode, promptInstall, shouldSuggest, markSuggested, onInstallChan
 import { prefs, setLevel, previewMusic, previewSfx } from "./audio.js";
 import { ui, setText, markInvalid } from "./screens.js";
 import { net, on, rename, reason, badInput } from "./api.js";
+import { pseudoProblem, tidyPseudo, PSEUDO_MIN } from "../shared/pseudo.js";
 import { controls, setSens, setAim, setHold, hasMouse, hasTouch } from "./input.js";
 import { pushState, enablePush, disablePush, keepPush, PUSH_FAILED } from "./notifs.js";
 
@@ -172,6 +173,11 @@ async function renamePlayer(e) {
   e.preventDefault();
   const me = net.board && net.board.me, pseudo = ui.newPseudo.value.trim();
   if (renaming || !me || !pseudo || pseudo === me.pseudo) return;
+  const problem = pseudoProblem(pseudo);
+  if (problem) {
+    renameNote(problem, true);
+    return markInvalid(ui.newPseudo, true);
+  }
   renaming = true;
   syncRename();
   renameNote("", false);
@@ -278,7 +284,12 @@ for (const b of ui.godTabs.children) {
 ui.installBtn.addEventListener("click", promptInstall);
 ui.shareBtn.addEventListener("click", shareGame);
 ui.renameForm.addEventListener("submit", renamePlayer);
-ui.newPseudo.addEventListener("input", syncRename);
+ui.newPseudo.addEventListener("input", () => {
+  const problem = pseudoProblem(ui.newPseudo.value), shown = !!problem && tidyPseudo(ui.newPseudo.value).length >= PSEUDO_MIN;
+  renameNote(shown ? /** @type {string} */ (problem) : "", shown);
+  markInvalid(ui.newPseudo, shown);
+  syncRename();
+});
 ui.installYes.addEventListener("click", () => {
   closePop();
   promptInstall();

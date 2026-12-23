@@ -2,7 +2,7 @@ const CACHE = "croute-" + (new URL(self.location.href).searchParams.get("v") || 
 const SHELL = [
   "/", "/tokens.css", "/fonts/bungee-latin-400-normal.woff2", "/style.css", "/catalog.css", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/google.svg", "/qr.svg",
   "/ecran", "/ecran.css", "/js/ecran/ecran.js",
-  "/js/version.js", "/js/errors.js", "/js/arrive.js", "/js/boot.js", "/js/shared/store.js", "/js/shared/format.js", "/js/shared/palette.js", "/js/shared/local.js", "/js/shared/timeout.js", "/js/shared/banner.js",
+  "/js/version.js", "/js/errors.js", "/js/arrive.js", "/js/boot.js", "/js/shared/store.js", "/js/shared/format.js", "/js/shared/palette.js", "/js/shared/local.js", "/js/shared/timeout.js", "/js/shared/banner.js", "/js/shared/pseudo.js",
   "/js/game/field.js", "/js/game/projectiles.js", "/js/game/attacks.js", "/js/game/solver.js", "/js/game/sim.js",
   "/js/app/api.js", "/js/app/audio.js", "/js/app/catalog.js", "/js/app/input.js", "/js/app/sprites.js", "/js/app/scene.js", "/js/app/planets.js", "/js/app/screens.js", "/js/app/inapp.js", "/js/app/move.js", "/js/app/install.js", "/js/app/settings.js", "/js/app/notifs.js", "/js/app/party.js", "/js/app/achievements.js", "/js/app/toppings.js", "/js/app/gear.js", "/js/app/profile.js", "/js/app/account.js", "/js/app/guide.js", "/js/app/diag.js", "/js/app/loader.js", "/js/app/state.js", "/js/app/over.js", "/js/app/run.js", "/js/app/pages.js", "/js/app/main.js",
   "/js/app/art/auras.js", "/js/app/art/breads.js", "/js/app/art/cutlery.js", "/js/app/art/hats.js", "/js/app/art/kit.js", "/js/app/art/sides.js", "/js/app/art/spreads.js",
