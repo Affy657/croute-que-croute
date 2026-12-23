@@ -52,9 +52,10 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 ### Le ciel
 
-- 14 planètes (`BODIES` dans `planets.js`, dessins dans `sky/`) : normales, extravagantes, drôles (`BODIES.rare`).
+- 25 planètes (`BODIES` dans `planets.js`, dessins dans `sky/`) : 15 normales, 3 extravagantes, 7 drôles (`BODIES.rare`).
 - Tours de huit places (`TOUR`) : cinq normales, deux extravagantes, une drôle. Trois normales avant la première extravagante : plus tôt, les joueurs trouvaient ça trop fréquent.
 - On revoit une planète après avoir vu toutes les autres de sa catégorie.
+- Planètes normales : cinq genres (`kin` : anneaux, groupe de lunes, cratères, géante gazeuse, monde), et un genre ne revient pas avant deux autres tant qu'il en reste. Pas plus d'un tiers des planètes dans un genre, sinon la règle ne tient plus. Toutes fixes, donc gratuites par image.
 - Planètes à accessoire (grille-pain, citrouille, pirate, œuf, `key`) : un tour sur 5 (`SKIN_ODDS`), soit environ toutes les 13 min de ciel, une planète donnée toutes les 50 min. Les toucher sur l'accueil donne un succès secret.
 - Étoiles filantes (`PASSERS`, `COMET_*`) : première entre 30 s et 3 min, puis toutes les 2 à 4 min, menu compris, en 9 s, dans un ordre au hasard.
 - Dessins du ciel vus légèrement d'en haut : dessus en ellipse aplatie, anneau plus large sur les côtés que devant, objet posé sur la planète et pas collé dessus. La planète pancake garde son dessin d'origine.

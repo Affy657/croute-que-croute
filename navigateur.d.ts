@@ -297,6 +297,7 @@ interface Planet {
   reach: number;
   name?: string;
   key?: string;
+  kin?: string;
 }
 
 interface Passer {
@@ -337,6 +338,8 @@ interface RingPal {
   ring: string;
   ringDark: string;
 }
+
+type Rings = [k: number, width: number, tint: keyof RingPal, alpha: number][];
 
 interface Star extends Pt {
   z: number;

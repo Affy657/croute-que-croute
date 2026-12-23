@@ -24,18 +24,18 @@ const ODD = LOCAL && new URLSearchParams(location.search).get("planetes") === "s
 const QUALITY = [2, 1.5, 1.25, 1], REDRAW_S = [1 / 30, 1 / 20, 1 / 20, 1 / 15], SLOW_MS = 20, SAMPLE = 90, SETTLE = 60, GAP_MS = 250, QUALITY_KEEP_MS = 12 * 3600 * 1000;
 const HEAT_RGB = HEAT.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 
-/** @template T @param {T[]} list @param {number} [gap] @returns {() => T} */
-function dealer(list, gap = 1) {
-  /** @type {T[]} */
+/** @template T @param {T[]} list @param {number} [gap] @param {(b: T) => unknown} [kin] @returns {() => T} */
+export function dealer(list, gap = 1, kin = (b) => b) {
+  /** @type {unknown[]} */
   const recent = [];
   /** @type {T[]} */
   let pile = [];
   return () => {
     if (!pile.length) pile = [...list];
-    const fresh = pile.filter((b) => !recent.includes(b)), pool = fresh.length ? fresh : pile;
+    const fresh = pile.filter((b) => !recent.includes(kin(b))), pool = fresh.length ? fresh : pile;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     pile.splice(pile.indexOf(pick), 1);
-    recent.push(pick);
+    recent.push(kin(pick));
     if (recent.length > gap) recent.shift();
     return pick;
   };
@@ -69,7 +69,7 @@ export function createScene(canvas, overlay) {
   let /** @type {HTMLCanvasElement | null} */ backdrop = null, drift = 0, stale = true;
   /** @type {Comet | null} */
   let comet = null, cometIn = rnd(...COMET_FIRST);
-  const deal = Object.fromEntries(Object.entries(BODIES).map(([kind, list]) => [kind, dealer(list, kind === "normal" ? 2 : 1)]));
+  const deal = Object.fromEntries(Object.entries(BODIES).map(([kind, list]) => [kind, kind === "normal" ? dealer(list, 2, (b) => b.kin) : dealer(list)]));
   const skin = dealer(BODIES.rare.filter((b) => b.key)), plain = dealer(BODIES.rare.filter((b) => !b.key));
   const rare = () => (Math.random() < SKIN_ODDS ? skin : plain)();
   const nextPasser = dealer(Object.keys(PASSERS)), /** @type {Planet[]} */ slots = [], /** @type {number[]} */ slotY = [], /** @type {SkyArt[]} */ arts = [], pick = /** @param {number} i */ (i) => (ODD ? deal.rare() : TOUR[i] === "rare" ? rare() : deal[TOUR[i]]());

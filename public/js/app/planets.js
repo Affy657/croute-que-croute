@@ -11,10 +11,17 @@ import { santa, stardust } from "./sky/santa.js";
 import { toaster } from "./sky/toaster.js";
 import { stage } from "./sky/tung.js";
 import { roadster, saucer } from "./sky/vehicles.js";
+import { abyss, ash, coral, ember, frost, honey, ice, mars, ocean, pair, trio } from "./sky/worlds.js";
 
 /** @type {Record<string, Planet[]>} */
 export const BODIES = {
-  normal: [{ draw: purple, r: 0.13, reach: 1.7 }, { draw: moons, r: 0.045, reach: 3.1 }, { draw: green, r: 0.1, reach: 1.7 }, { draw: rock, r: 0.05, reach: 1.1 }],
+  normal: [
+    { draw: purple, kin: "ring", r: 0.13, reach: 1.7 }, { draw: green, kin: "ring", r: 0.1, reach: 1.7 }, { draw: frost, kin: "ring", r: 0.085, reach: 1.8 }, { draw: honey, kin: "ring", r: 0.12, reach: 1.85 },
+    { draw: moons, kin: "group", r: 0.045, reach: 3.1 }, { draw: trio, kin: "group", r: 0.05, reach: 3.1 }, { draw: pair, kin: "group", r: 0.065, reach: 1.7 },
+    { draw: rock, kin: "crater", r: 0.05, reach: 1.1 }, { draw: mars, kin: "crater", r: 0.075, reach: 1.1 }, { draw: ash, kin: "crater", r: 0.06, reach: 1.1 },
+    { draw: coral, kin: "gas", r: 0.12, reach: 1.1 }, { draw: abyss, kin: "gas", r: 0.09, reach: 1.1 },
+    { draw: ice, kin: "world", r: 0.07, reach: 1.1 }, { draw: ember, kin: "world", r: 0.06, reach: 1.1 }, { draw: ocean, kin: "world", r: 0.09, reach: 1.1 }
+  ],
   wild: [
     { draw: pancake, name: "Planète pancake", r: 0.12, reach: 1.5 }, { draw: speakers, name: "Planète enceintes", r: 0.11, reach: 1.7 },
     { draw: bass, name: "Planète bleu canard", r: 0.11, reach: 1.8 }
