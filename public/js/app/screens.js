@@ -32,7 +32,7 @@ export const ui = {
   boardTabs: $("boardTabs"), boardEvent: $("boardEvent"), boardCountdown: $("boardCountdown"), boardList: $("boardList"), boardEmpty: $("boardEmpty"), boardBack: $("boardBack"),
   music: $("music"), sfx: $("sfx"),
   info: $("info"), infoBtn: $("infoBtn"), closeBtn: $("closeBtn"), infoTabs: $("infoTabs"), infoBody: $("infoBody"), infoBack: $("infoBack"),
-  settings: $("settings"), settingsBar: $("settingsBar"), settingsTabs: $("settingsTabs"), settingsApp: $("settingsApp"), settingsAdmin: $("settingsAdmin"),
+  settings: $("settings"), settingsAdmin: $("settingsAdmin"),
   settingsBack: $("settingsBack"), installCard: $("installCard"), installHint: $("installHint"), installBtn: $("installBtn"), shareBtn: $("shareBtn"), qrBtn: $("qrBtn"),
   qr: $("qr"), qrHost: $("qrHost"), qrCopy: $("qrCopy"), qrBack: $("qrBack"),
   ach: $("ach"), achCount: $("achCount"), achGoal: $("achGoal"), achList: $("achList"), achBack: $("achBack"), achToast: $("achToast"), menuToast: $("menuToast"), holdHint: $("holdHint"), overAch: $("overAch"), overTry: $("overTry"), musicVol: $("musicVol"), sfxVol: $("sfxVol"), sensVol: $("sensVol"), mouseRow: $("mouseRow"), mouseTabs: $("mouseTabs"), mouseHint: $("mouseHint"), touchRow: $("touchRow"), touchTabs: $("touchTabs"), touchHint: $("touchHint"),

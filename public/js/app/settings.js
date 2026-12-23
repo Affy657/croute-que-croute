@@ -27,7 +27,7 @@ const PUSH_HINTS = {
   unsupported: "Ce navigateur ne reçoit pas les notifications.",
   denied: "Notifications bloquées : autorise-les dans les réglages de ton téléphone ou de ton navigateur."
 };
-let tab = "app", renaming = false, pushing = false;
+let renaming = false, pushing = false;
 
 export const testing = { invincible: LOCAL && session.get(KEYS.invincible) === "1" };
 
@@ -38,16 +38,8 @@ export function setInvincible(on) {
 }
 
 export function renderSettings() {
-  const admin = !!store.get(KEYS.adminToken);
-  if (!admin) tab = "app";
-  ui.settingsBar.hidden = !admin;
-  for (const b of ui.settingsTabs.children) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
-  ui.settingsApp.hidden = tab !== "app";
+  ui.settingsAdmin.hidden = !store.get(KEYS.adminToken);
   ui.versionNote.textContent = VERSION_LABEL;
-  ui.settingsAdmin.hidden = tab !== "admin";
-  ui.settings.classList.toggle("admin-mode", tab === "admin");
-  if (tab === "admin") mountAdmin();
-  else leaveSettings();
   renderAccountCards(true);
   setText(ui.renameNote, "");
   markInvalid(ui.newPseudo, false);
@@ -120,41 +112,6 @@ function renderControlsCard() {
   ui.touchHint.hidden = !touch;
   ui.touchHint.textContent = TOUCH_HINTS[controls.hold ? 1 : 0];
   for (const b of ui.touchTabs.children) b.setAttribute("aria-selected", String((b.dataset.hold === "1") === controls.hold));
-}
-
-function mountAdmin() {
-  if (ui.settingsAdmin.firstChild) return;
-  const frame = document.createElement("iframe");
-  frame.src = "/admin";
-  frame.title = "Tableau de bord admin";
-  frame.addEventListener("load", () => {
-    fitAdmin(frame);
-    relayEscape(frame);
-  });
-  ui.settingsAdmin.replaceChildren(frame);
-}
-
-/** @param {HTMLIFrameElement} frame */
-function fitAdmin(frame) {
-  const page = frame.contentDocument && frame.contentDocument.body;
-  if (!page || !window.ResizeObserver) return;
-  const fit = () => { frame.style.height = page.offsetHeight + "px"; };
-  new ResizeObserver(fit).observe(page);
-  fit();
-}
-
-/** @param {HTMLIFrameElement} frame */
-function relayEscape(frame) {
-  const win = frame.contentWindow;
-  if (!win || !frame.contentDocument) return;
-  win.addEventListener("keydown", (e) => {
-    const typing = /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest("input:not([type=range]), select, textarea");
-    if (e.key === "Escape" && !e.defaultPrevented && !typing) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: e.repeat }));
-  });
-}
-
-export function leaveSettings() {
-  ui.settingsAdmin.replaceChildren();
 }
 
 /** @param {string} text @param {boolean} error */
@@ -252,12 +209,6 @@ export function suggestInstall() {
 
 const closePop = () => { ui.installPop.hidden = true; };
 
-for (const b of ui.settingsTabs.children) {
-  b.addEventListener("click", () => {
-    tab = b.dataset.tab;
-    renderSettings();
-  });
-}
 ui.musicVol.addEventListener("input", () => setLevel("music", ui.musicVol.value / 100));
 ui.musicVol.addEventListener("change", previewMusic);
 ui.sfxVol.addEventListener("input", () => setLevel("sfx", ui.sfxVol.value / 100));

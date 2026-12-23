@@ -49,7 +49,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 - Doigt, « Tenir » : la tartine va sous le doigt, dès qu'il se pose, à la vitesse maximale du jeu (`MOVE_MAX`), donc sans avantage. Le doigt la cache. Réglage montré sur les écrans tactiles (`any-pointer: coarse`), gardé dans `cv-doigt`, suivi au changement d'adresse. Une partie au doigt reste au classement Mobile.
 - Souris : « Glisser » (comme le doigt) ou « Viser » (la tartine va où pointe la souris, curseur caché). Sortir de la fenêtre ne fait pas sauter la tartine.
 - Espace ou Entrée lance une partie depuis l'accueil et l'écran de fin, même après un clic sur un bouton (il rend le focus). Sur Infos, Espace ne relance pas l'entraînement.
-- Échap : « Retour » partout, ferme les skins et la proposition d'installer. Rien dans un champ, et le garder appuyé ne remonte qu'une page. Marche après un curseur et dans l'onglet Admin (`relayEscape`).
+- Échap : « Retour » partout, ferme les skins et la proposition d'installer. Rien dans un champ, et le garder appuyé ne remonte qu'une page. Marche après un curseur.
 
 - Bouton ou geste « retour » du téléphone (`back.js`) : remonte d'un cran comme le bouton « Retour » de la page, jusqu'à l'accueil. Il ferme l'appli seulement depuis l'accueil. En partie, le premier met en pause (« Touche pour reprendre »), le second abandonne la partie, sans score, et ramène à l'accueil : un geste parti du bord de l'écran ne coûte pas la partie. L'écran de fin ramène à l'accueil.
 - Chaque cran est une entrée d'historique (`history.state.level`), recalée quand l'écran change (`sync`). Réécrire l'adresse garde `history.state` : sinon le recalage recule trop loin et quitte le jeu. Rien dans l'appli installée sur iPhone : elle n'a pas de bouton retour, et un glissé depuis le bord y mettrait la partie en pause.
@@ -258,22 +258,26 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 
 ## Admin
 
-- Accès : Paramètres, onglet Admin, sur un téléphone connecté. Ou `/admin`, ou 5 appuis rapides sur « Collectif Tartine Sauvage ».
+- Accès : Paramètres, « Tableau de bord admin », sur un appareil connecté. Ou `/admin`, ou 5 appuis rapides sur « Collectif Tartine Sauvage ». C'est une page entière, jamais un cadre dans le jeu : il la bloquait à 560 px sur PC et plaçait les fenêtres hors de l'écran.
+- Trois rubriques pour le propriétaire : Event, Erreurs (avec le nombre des dernières 24 h, en rouge s'il y en a dans la dernière heure), Équipe. Un admin n'a que la première, sans onglets. À partir de 900 px, la soirée reste à gauche et le classement à droite.
+- Toucher un joueur ouvre sa fiche : renommer, retirer, réintégrer, réunir. Le pseudo garde ainsi toute la ligne sur un téléphone.
+- Confirmations dans la page (`ask` dans `admin/dom.js`), une réussite s'affiche en bas pendant 4 s. `dialog` manque avant iOS 15.4 : ouvert par l'attribut `open`, même apparence.
 - Premier accès avec `cle-admin.txt` : crée un compte propriétaire et reste la clé de secours.
 - Le propriétaire invite : lien à usage unique valable 48 h. Dans l'appli installée, le coller dans « Lien d'invitation reçu ».
 - Rôles : propriétaire (soirées, joueurs, équipe, erreurs) et admin (soirées, joueurs). Chaque téléphone peut être retiré, sauf le dernier propriétaire, avec ses invitations pas utilisées. Connexion inutilisée 30 jours : expirée.
-- « Soirée en cours » en jaune, recalculé chaque seconde d'après les heures. « Nouvelle soirée » et « Modifier » restent jaunes tant que leur formulaire est ouvert, avec « Annuler ». Nouvelle soirée : numéro suivant (« #3 » donne « #4 ») et fin à la même durée que la dernière, recalée tant qu'on ne la touche pas.
+- « Soirée en cours » en jaune, recalculé chaque seconde d'après les heures. Le compte à rebours vise le début, puis la fin. « Nouvel event » ne se montre que sans soirée en cours ni prévue (le serveur en refuse deux). « Nouvel event » et « Modifier » restent jaunes tant que leur formulaire est ouvert, avec « Annuler ». Nouvelle soirée : numéro suivant (« #3 » donne « #4 ») et fin à la même durée que la dernière, recalée tant qu'on ne la touche pas.
 - Heure du serveur : chaque relecture renvoie `now`, l'admin s'y cale avec le décalage pris au milieu de la demande, pour ne pas compter la latence. L'état de la soirée, « Modifier » et les confirmations la suivent : un PC en avance cachait « Modifier » avant la fin.
-- Heure de fin déjà passée : confirmation, le classement se ferme tout de suite. Le serveur enregistre l'heure du clic, jamais une heure passée : le formulaire est à la minute, et 59 s d'écart annulaient la marge de 15 s. Une soirée fermée ne se modifie plus.
+- « Terminer maintenant », dans « Modifier » d'une soirée ouverte, ou une heure de fin déjà passée : confirmation, le classement se ferme tout de suite. Le serveur enregistre l'heure du clic, jamais une heure passée : le formulaire est à la minute, et 59 s d'écart annulaient la marge de 15 s. Une soirée fermée ne se modifie plus.
 - « Modifier » n'envoie le début et la fin que si on les a changés, sinon le serveur garde les siens : la nuit du passage à l'heure d'hiver, une heure de la plage répétée se relisait une heure plus tôt.
 - Début déplacé dans le futur sur une soirée ouverte : confirmation, elle quitte l'écran géant et ne compte plus de parties jusqu'à cette heure.
 - Soirée à venir : « Supprimer la soirée » dans « Modifier », avec confirmation (`DELETE /api/admin/events/<id>`, admins compris). Refusé dès qu'elle a commencé, ou si elle a déjà des parties ou des joueurs (début repoussé) : la fermer avec une fin à maintenant. « Nouvelle soirée » refusée dit laquelle des deux faire.
 - « Renommer » sur chaque joueur (`POST /api/admin/players/<id>/pseudo`, admins compris) : mêmes règles que pour le joueur, insultes comprises.
-- Retirer et Réintégrer demandent confirmation, avec le pseudo. Le bouton suit le classement affiché (`scope` de la réponse), pas l'onglet touché : un onglet qui ne charge pas garde l'ancienne liste. Sans `banned` ou `removed` booléen, `ban` et `soiree` répondent 400.
-- Onglet Soirée : « Retirer » sort le joueur de cette soirée seulement (`entries.removed`, `POST /api/admin/players/<id>/soiree`). Il reste au classement général, joue normalement, mais ses parties ne comptent pas pour la soirée : réintégré, il revient avec son record d'avant le retrait. Sert aux membres du collectif qui s'entraînent depuis des jours. Onglets Mobile et PC : « Retirer » le sort de tous les classements, soirées comprises. Un compte réuni reste retiré de la soirée si l'un des deux l'était.
+- Retirer et Réintégrer demandent confirmation, avec le pseudo. Les boutons de la fiche suivent le classement affiché (`scope` de la réponse), pas l'onglet touché : un onglet qui ne charge pas garde l'ancienne liste. Sans `banned` ou `removed` booléen, `ban` et `soiree` répondent 400.
+- « Retirer de l'event », onglet Event seulement, sort le joueur de cette soirée seulement (`entries.removed`, `POST /api/admin/players/<id>/soiree`). Il reste au classement général, joue normalement, mais ses parties ne comptent pas pour la soirée : réintégré, il revient avec son record d'avant le retrait. Sert aux membres du collectif qui s'entraînent depuis des jours. « Retirer partout », dans les trois onglets, le sort de tous les classements, soirées comprises. Un compte réuni reste retiré de la soirée si l'un des deux l'était.
 - Joueurs, Parties et Record sont sous les onglets Soirée, Mobile, PC : ils comptent l'onglet choisi, en base et en entier. Joueurs et Parties comptent les retirés, Record non. Soirée : joueurs qui y ont joué et leurs parties. Mobile et PC : joueurs qui y ont un record, parties finies sur cet appareil. Les parties PC se comptent chez les seuls joueurs qui ont un record PC, Mobile c'est le total moins le PC : aucune relecture ne parcourt toutes les parties.
 - Liste : les 20 premiers, puis « Voir les N autres » (`LIMIT` dans `admin/tools.js`). « Chercher un pseudo », sans accents ni majuscules, montre toutes les lignes trouvées avec leur vrai rang. Sur 164 joueurs, la page faisait 19 000 px et cachait les autres cartes. Chaque onglet reçoit tout son classement, sans plafond, pour que la recherche trouve tout le monde : une ligne lue par joueur à chaque relecture.
-- Réunir deux comptes (propriétaire, définitif) : pseudo à garder, pseudo à réunir, confirmation avec les deux comptes. Même fusion que côté joueur (`mergeInto`), sans plafond de parties. Refusé si l'un est retiré. `POST /api/admin/merge` sans `confirm: true` renvoie seulement l'aperçu.
+- Réunir deux comptes (propriétaire, définitif) : depuis la fiche du compte à garder, taper le pseudo à faire disparaître, confirmation avec les deux comptes. Même fusion que côté joueur (`mergeInto`), sans plafond de parties. Refusé si l'un est retiré. `POST /api/admin/merge` sans `confirm: true` renvoie seulement l'aperçu.
+- Filtres au-dessus de la liste, avec leur nombre, cachés à zéro : à vérifier, actifs, retirés (`FILTERS` dans `admin/tools.js`). Un record à vérifier au-delà du 20e reste ainsi à un appui. La raison est dans la fiche.
 - Joueurs actifs : point jaune pour une partie finie ces 10 dernières minutes (`ACTIVE_MS`), rien d'écrit en plus.
 - Nouveaux pseudos des 15 dernières minutes listés même sans partie et sans score, pour retirer un pseudo déplacé affiché sur l'écran géant. Sans score, ils sont en fin de liste : les chercher par leur pseudo.
 - Relecture toutes les 30 s, jamais onglet caché : relire toute la soirée pèse sur le quota de lectures. Tout de suite après une action et au retour sur l'onglet. Démarrage raté : nouvel essai après 10 s.
@@ -686,7 +690,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 
 - `achievements` : succès au bon moment, rien de perdu entre onglets, annonce unique, Tout vu après une fusion, appareil sorti du compte.
 - `admin` : fin déjà passée ramenée à maintenant, soirée fermée intouchable, suppression d'une soirée à venir seulement, compteurs et classement entier de chaque onglet, retrait sans booléen refusé.
-- `outils-admin` : liste de l'admin limitée et recherche, état de la soirée, heure du serveur prise au milieu de la demande, nom et fin d'une nouvelle soirée.
+- `outils-admin` : liste de l'admin limitée, recherche et filtres, état de la soirée, heure du serveur prise au milieu de la demande, nom et fin d'une nouvelle soirée.
 - `api` : limite d'attente, reprise par cookie refaite.
 - `attacks` : mur mis de côté, chaque garniture sur un couteau.
 - `banner` : bandeau des soirées, « Bravo », « Nouveau n°1 », direct ouvert 1 min, retard jugé sur la soirée du départ.
@@ -755,12 +759,6 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - Remplacer ou compléter la musique avec des morceaux des collègues DJ.
 - Faire monter le morceau par un ami DJ : coupes et transitions propres, fin qui boucle.
 - Compte sur plusieurs appareils : reste, pour récupérer son compte sans autre appareil, un code de secours ou un code reçu par e-mail. L'e-mail passerait par le compte Resend de Movie Picker (gratuit : 3 domaines, 100 e-mails par jour et 3 000 par mois partagés entre les projets), avec tartinesauvage.fr comme domaine d'expéditeur.
-
-### Après le compte multi-appareils
-
-À commencer seulement une fois les lots du compte multi-appareils finis.
-
-- Revoir le design du tableau de bord admin.
 
 ### Ajouté par Adrien le 01/11/2026
 

@@ -315,14 +315,9 @@
 <section id="settings" class="screen info-screen" hidden>
   <div class="info-bar info-head">
     <h2 class="page-title">Paramètres</h2>
-    <div id="settingsBar" hidden>
-      <div id="settingsTabs" class="board-tabs" role="tablist">
-        <button type="button" role="tab" data-tab="app" aria-selected="true">Appli</button>
-        <button type="button" role="tab" data-tab="admin" aria-selected="false">Admin</button>
-      </div>
-    </div>
   </div>
   <div id="settingsApp" class="catalog info-body">
+    <a id="settingsAdmin" class="ghost admin-link" href="/admin" hidden>Tableau de bord admin</a>
     <section class="card">
       <h2><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Son</h2>
       <label class="slider"><span>Musique</span><input id="musicVol" type="range" min="0" max="100" step="5"></label>
@@ -432,7 +427,6 @@
     </section>
     <p id="versionNote" class="sub version-note"></p>
   </div>
-  <div id="settingsAdmin" class="info-body admin-frame" hidden></div>
   <button id="settingsBack" class="cta back" type="button">Retour</button>
 </section>
 

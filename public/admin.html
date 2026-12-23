@@ -20,51 +20,56 @@
 <body>
 <main>
   <header class="top">
-    <div>
-      <h1>Croûte Admin</h1>
-      <p id="who" class="who" hidden></p>
-    </div>
-    <a class="btn ghost small" href="/">Retour au jeu</a>
+    <h1>Croûte Admin</h1>
+    <a class="btn ghost small home" href="/">Retour au jeu</a>
   </header>
+  <nav id="views" class="tabs views" aria-label="Rubriques" hidden>
+    <button class="tab" type="button" data-view="event" aria-current="page">Event</button>
+    <button class="tab" type="button" data-view="errors">Erreurs<span id="errorsBadge" class="badge" hidden></span></button>
+    <button class="tab" type="button" data-view="team">Équipe</button>
+  </nav>
 
-  <section id="login" class="card" hidden>
+  <section id="login" class="card narrow" hidden>
     <h2>Connexion</h2>
     <form id="pasteForm" class="form">
       <label for="pasteInvite">Lien d'invitation reçu</label>
       <input id="pasteInvite" inputmode="url" autocomplete="off" placeholder="Colle le lien ici" required>
       <button class="btn" type="submit">Utiliser le lien</button>
-      <p id="pasteMsg" class="msg" hidden></p>
+      <p id="pasteMsg" class="msg error" role="status" hidden></p>
     </form>
-    <p class="sub">Propriétaire avec la clé admin :</p>
-    <form id="loginForm" class="form">
-      <label for="loginName">Ton prénom</label>
-      <input id="loginName" autocomplete="given-name" maxlength="30" required>
-      <label for="loginKey">Clé admin</label>
-      <input id="loginKey" type="password" autocomplete="current-password" required>
-      <button class="btn ghost" type="submit">Se connecter avec la clé</button>
-      <p id="loginMsg" class="msg" hidden></p>
-    </form>
+    <details id="keyBox" class="fold">
+      <summary>J'ai la clé admin</summary>
+      <form id="loginForm" class="form">
+        <label for="loginName">Ton prénom</label>
+        <input id="loginName" autocomplete="given-name" maxlength="30" required>
+        <label for="loginKey">Clé admin</label>
+        <input id="loginKey" type="password" autocomplete="current-password" required>
+        <button class="btn" type="submit">Se connecter</button>
+        <p id="loginMsg" class="msg error" role="status" hidden></p>
+      </form>
+    </details>
   </section>
 
-  <section id="invite" class="card" hidden>
+  <section id="invite" class="card narrow" hidden>
     <h2>Invitation</h2>
-    <p>Tu as reçu un accès admin. Ce téléphone restera connecté.</p>
+    <p>Tu as reçu un accès admin. Cet appareil restera connecté.</p>
     <button id="acceptBtn" class="btn" type="button">Rejoindre l'équipe</button>
-    <p id="inviteMsg" class="msg" hidden></p>
+    <p id="inviteMsg" class="msg error" role="status" hidden></p>
   </section>
 
   <div id="app" class="stack" hidden>
-    <div class="stack">
-      <section class="card">
+    <div id="viewEvent" class="columns">
+      <section class="card event">
         <p id="eventStatus" class="eyebrow">Event</p>
         <h2 id="eventName">Chargement…</h2>
+        <p id="eventCount" class="count" hidden><span id="eventClock" class="clock"></span> <span id="eventClockLabel" class="sub"></span></p>
         <p id="eventEnd" class="sub"></p>
         <div class="row">
-          <button id="editEndBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="endForm">Modifier</button>
-          <button id="newEventBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="eventForm">Nouvel event</button>
+          <button id="newEventBtn" class="btn" type="button" aria-expanded="false" aria-controls="eventForm" hidden>Nouvel event</button>
+          <button id="editEndBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="endForm" hidden>Modifier</button>
           <a class="btn ghost" href="/ecran" target="_blank" rel="noopener">Écran géant</a>
         </div>
-        <form id="endForm" class="form" hidden>
+        <form id="endForm" class="form drawer" hidden>
           <label for="editName">Nom de l'event</label>
           <input id="editName" maxlength="60" required>
           <label for="startAt">Début du classement</label>
@@ -75,9 +80,10 @@
             <button class="btn" type="submit">Enregistrer</button>
             <button class="btn ghost" type="button" data-close>Annuler</button>
           </div>
+          <button id="closeNowBtn" class="btn danger" type="button" hidden>Terminer maintenant</button>
           <button id="deleteEventBtn" class="btn danger" type="button" hidden>Supprimer l'event</button>
         </form>
-        <form id="eventForm" class="form" hidden>
+        <form id="eventForm" class="form drawer" hidden>
           <label for="eventNameInput">Nom de l'event</label>
           <input id="eventNameInput" maxlength="60" placeholder="Space Tartinade" required>
           <label for="eventStartInput">Début du classement</label>
@@ -89,81 +95,121 @@
             <button class="btn ghost" type="button" data-close>Annuler</button>
           </div>
         </form>
-        <p id="eventMsg" class="msg" hidden></p>
+        <p id="eventMsg" class="msg error" role="status" hidden></p>
       </section>
 
-      <section class="card">
+      <section class="card ranking">
         <h2>Classement</h2>
-        <div class="row tabs" role="tablist">
-          <button class="btn ghost small scope" type="button" role="tab" data-scope="event" aria-selected="true">Event</button>
-          <button class="btn ghost small scope" type="button" role="tab" data-scope="general" aria-selected="false">Mobile</button>
-          <button class="btn ghost small scope" type="button" role="tab" data-scope="pc" aria-selected="false">PC</button>
+        <div class="tabs" role="tablist" aria-label="Classement affiché">
+          <button class="tab scope" type="button" role="tab" data-scope="event" aria-selected="true">Event</button>
+          <button class="tab scope" type="button" role="tab" data-scope="general" aria-selected="false">Mobile</button>
+          <button class="tab scope" type="button" role="tab" data-scope="pc" aria-selected="false">PC</button>
         </div>
-        <p id="playersMsg" class="msg alert" hidden></p>
+        <p id="playersMsg" class="msg alert" role="status" hidden></p>
         <div class="stats">
-          <p class="stat"><span class="stat-label">Joueurs</span><span id="statPlayers" class="stat-value">-</span></p>
-          <p class="stat"><span class="stat-label">Parties</span><span id="statRuns" class="stat-value">-</span></p>
-          <p class="stat"><span class="stat-label">Record</span><span id="statBest" class="stat-value">-</span></p>
+          <p class="stat"><span id="statPlayers" class="stat-value">-</span> <span class="stat-label">joueurs</span></p>
+          <p class="stat"><span id="statRuns" class="stat-value">-</span> <span class="stat-label">parties</span></p>
+          <p class="stat"><span id="statBest" class="stat-value">-</span> <span class="stat-label">record</span></p>
         </div>
-        <p id="suspectAlert" class="msg error alert" hidden></p>
-        <p id="activeNote" class="note" hidden></p>
         <input id="playerSearch" type="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <div id="filters" class="chips" role="group" aria-label="Filtrer les joueurs" hidden>
+          <button class="chip" type="button" data-filter="suspect" aria-pressed="false" hidden></button>
+          <button class="chip" type="button" data-filter="active" aria-pressed="false" hidden></button>
+          <button class="chip" type="button" data-filter="out" aria-pressed="false" hidden></button>
+        </div>
         <ol id="players" class="list"></ol>
-        <p id="playersEmpty" class="note" hidden>Aucun joueur pour l'instant.</p>
+        <p id="playersEmpty" class="sub" hidden>Aucun joueur pour l'instant.</p>
         <button id="moreBtn" class="btn ghost" type="button" hidden></button>
       </section>
+    </div>
 
-      <section id="mergeCard" class="card" hidden>
-        <h2>Réunir deux comptes</h2>
-        <p class="sub">Pour un joueur qui s'est refait un compte. Le premier pseudo reste, avec le meilleur record des deux, toutes les parties et tous les succès. Les appareils des deux comptes restent connectés. Le deuxième pseudo disparaît.</p>
-        <form id="mergeForm" class="form">
-          <label for="mergeKeep">Pseudo à garder</label>
-          <input id="mergeKeep" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-          <label for="mergeFrom">Pseudo à réunir dedans</label>
-          <input id="mergeFrom" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-          <button class="btn" type="submit">Réunir</button>
-        </form>
-        <p id="mergeMsg" class="msg" hidden></p>
-      </section>
-
-      <section id="errorsCard" class="card" hidden>
+    <section id="viewErrors" class="card" hidden>
+      <div class="card-head">
         <h2>Erreurs des joueurs</h2>
-        <p id="errorsSummary" class="sub">Ce qui plante chez les joueurs, sans pseudo.</p>
-        <p id="errorsAlert" class="msg error alert" hidden></p>
-        <button id="errorsBtn" class="btn ghost" type="button">Voir les erreurs</button>
-        <ul id="errors" class="errors"></ul>
-        <p id="errorsEmpty" class="note" hidden>Aucune erreur ces 14 derniers jours.</p>
-        <p id="errorsMsg" class="msg" hidden></p>
-      </section>
+        <button id="errorsBtn" class="btn ghost small" type="button">Actualiser</button>
+      </div>
+      <p id="errorsSummary" class="sub">Ce qui plante chez les joueurs, sans pseudo.</p>
+      <p id="errorsMsg" class="msg error" role="status" hidden></p>
+      <ul id="errors" class="list errors"></ul>
+      <p id="errorsEmpty" class="sub" hidden>Aucune erreur ces 14 derniers jours.</p>
+    </section>
 
-      <section id="teamCard" class="card" hidden>
+    <div id="viewTeam" class="columns team" hidden>
+      <section class="card">
         <h2>Équipe</h2>
         <ul id="team" class="list"></ul>
+        <p id="teamMsg" class="msg error" role="status" hidden></p>
+      </section>
+      <section class="card">
+        <h2>Inviter</h2>
         <form id="inviteForm" class="form">
           <label for="inviteName">Prénom</label>
-          <input id="inviteName" maxlength="30" required>
+          <input id="inviteName" maxlength="30" autocomplete="off" required>
           <label for="inviteRole">Rôle</label>
           <select id="inviteRole">
             <option value="admin">Admin : events et joueurs</option>
-            <option value="owner">Propriétaire : gère aussi l'équipe</option>
+            <option value="owner">Propriétaire : tout, équipe comprise</option>
           </select>
-          <button class="btn" type="submit">Créer un lien d'invitation</button>
+          <button class="btn" type="submit">Créer un lien</button>
+          <p id="inviteFormMsg" class="msg error" role="status" hidden></p>
         </form>
-        <div id="inviteResult" class="form" hidden>
-          <p class="sub">Lien à usage unique, valable 48 h. Envoie-le à la personne.</p>
-          <input id="inviteUrl" readonly aria-label="Lien d'invitation">
+        <div id="inviteResult" class="form drawer" hidden>
+          <label for="inviteUrl">Lien à usage unique, valable 48 h</label>
+          <input id="inviteUrl" readonly>
           <div class="row">
             <button id="copyBtn" class="btn ghost" type="button">Copier</button>
             <button id="shareBtn" class="btn ghost" type="button" hidden>Partager</button>
           </div>
         </div>
-        <p id="teamMsg" class="msg" hidden></p>
       </section>
-
-      <button id="logoutBtn" class="btn ghost" type="button">Se déconnecter</button>
     </div>
+
+    <footer class="foot">
+      <p id="who" class="sub"></p>
+      <button id="logoutBtn" class="btn ghost small" type="button">Se déconnecter</button>
+    </footer>
   </div>
 </main>
+
+<dialog id="sheet" class="modal" aria-labelledby="sheetName">
+  <div class="box">
+    <div class="card-head">
+      <h2 id="sheetName">Joueur</h2>
+      <button class="btn ghost small" type="button" data-shut>Fermer</button>
+    </div>
+    <p id="sheetFacts" class="sub"></p>
+    <p id="sheetState" class="msg alert" hidden></p>
+    <form id="renameForm" class="form">
+      <label for="renameInput">Pseudo</label>
+      <div class="inline">
+        <input id="renameInput" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button class="btn ghost" type="submit">Renommer</button>
+      </div>
+    </form>
+    <form id="mergeForm" class="form" hidden>
+      <label for="mergeFrom">Réunir avec son autre compte</label>
+      <div class="inline">
+        <input id="mergeFrom" maxlength="16" placeholder="Pseudo à faire disparaître" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button class="btn ghost" type="submit">Réunir</button>
+      </div>
+    </form>
+    <p id="sheetMsg" class="msg error" role="status" hidden></p>
+    <div id="sheetActions" class="row"></div>
+  </div>
+</dialog>
+
+<dialog id="ask" class="modal" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="box">
+    <h2 id="askTitle">Confirmer</h2>
+    <p id="askText"></p>
+    <div class="row">
+      <button id="askNo" class="btn ghost" type="button">Annuler</button>
+      <button id="askYes" class="btn" type="button"></button>
+    </div>
+  </div>
+</dialog>
+
+<p id="toast" class="toast" role="status" hidden></p>
 <script type="module" src="/js/admin/admin.js"></script>
 </body>
 </html>

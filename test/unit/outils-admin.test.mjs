@@ -60,3 +60,13 @@ test("admin, nouvelle soirée : fin pré-remplie avec la durée de la dernière"
   assert.ok(Number.isNaN(endAfter(NaN, last)));
   assert.ok(Number.isNaN(endAfter(100 * HOUR, { opensAt: 5, closesAt: 5 })));
 });
+
+test("admin, filtres : à vérifier, actifs, retirés, avec le vrai rang et sans limite de lignes", () => {
+  const list = [player("A", { suspect: "high" }), player("B", { active: true }), player("C", { suspect: "slow", banned: 1 }), player("D", { removed: 1 }), ...many(30).map((p) => ({ ...p, active: true }))];
+  const names = (only, query = "") => visiblePlayers(list, query, false, only).rows.map((r) => r.player.pseudo);
+  assert.deepEqual(names("suspect"), ["A"]);
+  assert.deepEqual(names("out"), ["C", "D"]);
+  assert.equal(names("active").length, 31);
+  assert.deepEqual(visiblePlayers(list, "", false, "active").rows[0].rank, 2);
+  assert.deepEqual(names("active", "joueur7"), ["Joueur7"]);
+});
