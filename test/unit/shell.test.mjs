@@ -106,3 +106,10 @@ test("chaque icône demandée par la page ou le code existe dans la page, et auc
   assert.ok(asked.length > 30);
   assert.deepEqual([...new Set(asked)].sort(), drawn.sort());
 });
+
+test("l'écran de chargement montre la même tartine que l'icône du jeu", () => {
+  const shapes = (text) => [...text.matchAll(/<(?:path|rect|ellipse)[^>]*\/>/g)].map((m) => m[0]);
+  const icon = shapes(read("/icons/icon.svg")).slice(1), loader = shapes(page.slice(page.indexOf('<svg class="loader-toast"'), page.indexOf('<div class="loader-bar">')));
+  assert.ok(icon.length > 20);
+  assert.deepEqual(loader, icon);
+});

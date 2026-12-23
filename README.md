@@ -474,6 +474,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 - Une erreur dans une image n'arrête pas l'animation : l'image suivante est demandée avant de dessiner.
 - L'écran géant installe lui-même le cache, pour un PC qui n'ouvre que `/ecran`. Une page autre que le jeu ne retombe jamais sur l'accueil du jeu : sans réseau ni cache, seule `/` (avec ou sans paramètres) prend l'accueil gardé, `/confidentialite` ou `/depart` échouent.
 - L'admin passe toujours par le réseau : l'ancien script sur la nouvelle page la laissait vide.
+- La tartine de l'écran de chargement reprend les formes de `icons/icon.svg`, écrites dans la page pour s'afficher sans rien attendre. Après `npm run icons`, les recopier : un test compare les deux.
 - Écran de chargement : attend le classement et la police 2,5 s au plus (`finishLoading`), pour jouer hors ligne, et disparaît à 10 s quoi qu'il arrive (`boot.js`). Le texte s'affiche tout de suite dans la police de secours, et rien ne l'attend : ni Google, ni la musique, ni la sonde de l'ancienne adresse, qui passent à côté.
 
 ### Performances
