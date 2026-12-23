@@ -4,13 +4,13 @@ import { S } from "./state.js";
 import { goBack, goHome, leaveRun } from "./pages.js";
 import { pauseRun } from "./run.js";
 
-const DEEP = ["profile", "qr", "link"];
+const DEEP = new Set(["profile", "qr", "link"]);
 const WATCHED = [ui.menu, ui.over, ui.board, ui.hud, ui.info, ui.settings, ui.qr, ui.link, ui.ach, ui.profile, ui.linkForm, ui.installPop, ui.pickSkins];
 
 let moving = false;
 
 function level() {
-  if (openPage()) return (S.mode === "over" ? 2 : 1) + (DEEP.includes(screen()) ? 1 : 0);
+  if (openPage()) return (S.mode === "over" ? 2 : 1) + (DEEP.has(screen()) ? 1 : 0);
   if (screen() !== "menu") return 1;
   return pickerIsOpen() || !ui.linkForm.hidden || !ui.installPop.hidden ? 1 : 0;
 }
