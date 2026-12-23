@@ -39,15 +39,15 @@ export function drawTrail(ctx, o, C = PALETTE, still = direct) {
   ctx.translate(o.x - (o.vx / v) * back, o.y - (o.vy / v) * back);
   ctx.rotate(Math.atan2(o.vy, o.vx));
   ctx.scale(len / TRAIL_MAX, 1);
-  still(ctx, key, key, [-TRAIL_MAX - 2, -half - 2, TRAIL_MAX + 4, 2 * half + 4], (c) => streak(c, lanes, C));
+  still(ctx, key, key, [-TRAIL_MAX - 3, -half - 3, TRAIL_MAX + 6, 2 * half + 6], (c) => streak(c, lanes, C));
   ctx.restore();
 }
 
 const ROLL_STEPS = 8, ROLL_K = 0.08;
 /** @type {Record<string, number>} */
-const SHOT_HALF = { knife: 8, fork: 9, rolling: 12.5, whisk: 11, cleaver: 13.5, bread: 6 };
+const SHOT_HALF = { knife: 9, fork: 10, rolling: 13.5, whisk: 12, cleaver: 14.5, bread: 7 };
 /** @type {Record<string, Box4>} */
-const SHOT_BOX = Object.fromEntries(Object.entries(PROJECTILES).map(([kind, p]) => [kind, [-p.len / 2 - 2, -SHOT_HALF[kind], p.len + 4, 2 * SHOT_HALF[kind]]]));
+const SHOT_BOX = Object.fromEntries(Object.entries(PROJECTILES).map(([kind, p]) => [kind, [-p.len / 2 - 3, -SHOT_HALF[kind], p.len + 6, 2 * SHOT_HALF[kind]]]));
 
 /** @param {ShotArt} o */
 function shotKey(o) {
