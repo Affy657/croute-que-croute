@@ -129,7 +129,7 @@ const LAYERS = new Map();
 /** @param {Ctx} ctx */
 export function sharpness(ctx) {
   const m = ctx.getTransform && ctx.getTransform();
-  return m ? Math.hypot(m.a, m.b) : 0;
+  return m ? Math.round(Math.hypot(m.a, m.b) * 64) / 64 : 0;
 }
 
 /** @param {Ctx} ctx @param {string} name @param {number} r @param {number} reach @param {Art} draw */

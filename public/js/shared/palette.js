@@ -66,9 +66,10 @@ export const SKY = {
   rim: "rgba(255, 240, 214, 0.85)", rimOut: "rgba(255, 240, 214, 0)", bounce: "rgba(150, 110, 255, 0.5)", bounceOut: "rgba(150, 110, 255, 0)",
   backdrop: { night: "#0b0a20", glow: "#281a52", cold: "#17264f", dust: ["#fff6e0", "#cfd8ff", "#cfd8ff", "#ffd9b0", "#d9c4ff"] },
   pancake: {
-    base: "#c26d2c", crater: "#7a3a17", floor: "#a65a22", lip: "#ee9d58",
-    sideLight: "#a77c47", side: "#6f3d1a", topLight: "#b19666", top: "#9c6e39",
-    glazeLight: "#789a38", glaze: "#396318", jarLight: "#9a2a3f", jar: "#580d1e", jam: "#440917"
+    baseLight: "#f0a03c", base: "#b85c1f", crater: "#7a3a17", floor: "#a65a22", lip: "#ee9d58",
+    sideLight: "#c98d4a", side: "#6f3d1a", edge: "#e2b878", topLight: "#d6a864", top: "#9c6230", butter: "#ffe27a",
+    glazeLight: "#8fc23f", glaze: "#3f7a1e", glazeShine: "rgba(230, 255, 170, 0.5)",
+    jarLight: "#c93350", jar: "#5c0d20", lid: "#8e1f38", jam: "#4d0a1b", jamShine: "#b8405c", glass: "rgba(255, 246, 224, 0.4)"
   },
   violet: { bands: ["#8d5fd0", "#4b2a80", "#a77fe0", "#5b3494", "#c39cf0"], storm: "#ffcf33", stormDark: "#b9743f", ringLight: "#ffe08a", ring: "#d9a02f", ringDark: "#8a5f2a" },
   green: { light: "#5fb35f", dark: "#122b1c", bands: ["#8cc861", "#2f6f45", "#b9dd78", "#3f8a50", "#79b85c"], ringLight: "#eef0a0", ring: "#b7c653", ringDark: "#63793a" },
@@ -81,7 +82,7 @@ export const SKY = {
   tung: { light: "#e6bd85", wood: "#bf8a4c", dark: "#6b4421", grain: "#7d5129", bat: "#f0d3a0", batDark: "#b58a52", eye: "#fff6e0", nose: "#8a5a2e" },
   toaster: {
     sky: "#2c2650", skyLight: "#928bc2", horizon: "#d9d3f2", ground: "#1f1a35", groundLight: "#5c5487", rim: "rgba(13, 11, 36, 0.6)", shine: "#ffffff",
-    slot: "#14121f", glow: "#ffa04a", glowDark: "#8a2412", crust: "#9a4f1c", crumb: "#ecc27a", toasted: "#c47d36", raw: "#f7e6bd", rawCrust: "#dcae72", smoke: "#eef0f6", bakelite: "#1a1424", bakeliteLight: "#4a3f63"
+    slot: "#14121f", glow: "#ffa04a", glowDark: "#8a2412", crust: "#9a4f1c", crumb: "#ecc27a", toasted: "#c47d36", raw: "#f7e6bd", rawCrust: "#dcae72", smoke: "#eef0f6", bakelite: "#1a1424", bakeliteLight: "#4a3f63", cord: "#6d6490"
   },
   cheese: {
     light: "#ffe98f", mid: "#f7c843", dark: "#c98b1c", shade: "rgba(13, 11, 36, 0.5)",
@@ -91,12 +92,12 @@ export const SKY = {
     base: "#1d6f86", land: "#e2a43c", landEdge: "#a86e1c",
     box: "#0f1c2e", rim: "#3e6f8a", rimLight: "#8fd0e0", cone: "#25455c", wave: "#6fe0d8"
   },
-  pirate: { light: "#8fe6ff", dark: "#1a6cc4", shallow: "#b8f1ff", foam: "#e8fbff", sand: "#f6d98b", jungle: "#3fae4a", jungleDark: "#2b8a3a", rock: "#8d86a3", rockLight: "#d9d4e6", cave: "#2a2440", palm: "#4cc25a", trunk: "#8a5a2e", ring: "#2ba7e6", ringBack: "#1a6cc4", ringLight: "#b8f1ff", hull: "#9a5428", hullDark: "#5a2e12", trim: "#f2b13a", window: "#ffd66b", sail: "#fff6e0", flag: "#e0244a", mark: "#e0244a", smoke: "#eef0f6", flash: "#ffcf33" },
+  pirate: { light: "#8fe6ff", dark: "#1a6cc4", shallow: "#b8f1ff", foam: "#e8fbff", sand: "#f6d98b", wetSand: "#c79a52", jungle: "#3fae4a", jungleDark: "#2b8a3a", rock: "#8d86a3", rockLight: "#d9d4e6", cave: "#2a2440", palm: "#4cc25a", trunk: "#8a5a2e", ring: "#2ba7e6", ringBack: "#1a6cc4", ringLight: "#6fd0f5", hull: "#9a5428", hullDark: "#5a2e12", trim: "#f2b13a", window: "#ffd66b", sail: "#fff6e0", flag: "#e0244a", mark: "#e0244a", smoke: "#eef0f6", flash: "#ffcf33" },
   egg: { light: "#ffdcec", mid: "#f59cc4", dark: "#a8436e", spot: "#d9578f", speck: "#fff6e0", stripe: "#7ec8ff", zig: "#ffcf33", ribbon: "#4fd6a8", ribbonBack: "#2e9c78", ribbonLight: "#c4f7e4" },
-  pumpkin: { light: "#ffb54d", mid: "#f07a12", dark: "#9c3f08", rib: "#b8520c", stem: "#6b7a2a", glow: "#ffe27a", deep: "#ff8a1a", stick: "#8a5a2e", straw: "#e0b35a", spill: "rgba(255, 214, 110, 0.4)", spillOut: "rgba(255, 214, 110, 0)" },
+  pumpkin: { light: "#ffb54d", mid: "#f07a12", dark: "#9c3f08", rib: "#b8520c", stem: "#56641f", stemLight: "#94a63f", flesh: "#c9601a", glow: "#ffe27a", deep: "#ff8a1a", stick: "#8a5a2e", straw: "#e0b35a", spill: "rgba(255, 214, 110, 0.4)", spillOut: "rgba(255, 214, 110, 0)" },
   melies: {
-    light: "#f7f0de", dark: "#8f8468", spot: "#c9bd9c", shadow: "#6e624a", cheek: "#fffaf0", feature: "#4f4032", mouth: "#3a2a22", eye: "#fffdf4",
-    goo: "#fff8e6", gooEdge: "#c9bfa6", cloud: "#f2ecdc", cloudDark: "#a89f8a", rocketLight: "#eef1f6", rocketDark: "#6f7686", window: "#2f3a5a"
+    light: "#f7f0de", dark: "#8f8468", spot: "#c9bd9c", shadow: "#6e624a", cheek: "#fffaf0", cheekOut: "rgba(255, 250, 240, 0)", feature: "#4f4032", mouth: "#3a2a22", eye: "#fffdf4",
+    goo: "#fff8e6", gooEdge: "#c9bfa6", cloud: "#f2ecdc", cloudDark: "#a89f8a", cloudDeep: "#6f6858", rocketLight: "#eef1f6", rocketDark: "#6f7686", window: "#2f3a5a"
   }
 };
 

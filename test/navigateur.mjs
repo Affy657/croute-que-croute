@@ -137,6 +137,30 @@ try {
     });
     if (cut.length || drawn < 50) throw new Error(`${drawn} dessins, coupés : ${cut.join(", ")}`);
   });
+  await step("planètes gardées en image : aucune ne dépasse de son image, à aucun moment de son animation", async () => {
+    const cut = await page.evaluate(async () => {
+      const { BODIES } = await import("/js/app/planets.js");
+      const SIZE = 480, INK = 8, r = 50, cv = document.createElement("canvas"), cut = [];
+      cv.width = cv.height = SIZE;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      for (const [kind, list] of Object.entries(BODIES)) for (const [i, b] of list.entries()) for (let clock = 0; clock < (b.draw.length > 2 ? 18 : 1); clock += 0.9) {
+        const side = 2 * Math.ceil(r * b.reach);
+        g.setTransform(1, 0, 0, 1, SIZE / 2, SIZE / 2);
+        g.clearRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
+        g.save();
+        b.draw(g, r, clock);
+        g.restore();
+        g.clearRect(-side / 2, -side / 2, side, side);
+        const { data } = g.getImageData(0, 0, SIZE, SIZE);
+        for (let p = 3; p < data.length; p += 4) if (data[p] > INK) {
+          cut.push(`${b.name || kind + " n° " + (i + 1)} à ${clock.toFixed(1)} s`);
+          break;
+        }
+      }
+      return cut;
+    });
+    if (cut.length) throw new Error("coupées : " + cut.join(", "));
+  });
   await step("accueil : les calques des annonces et des confettis sont retirés tant qu'ils sont vides", async () => {
     const shownLayers = await page.evaluate(() => ["fx", "party"].filter((id) => !document.getElementById(id).hidden));
     if (shownLayers.length) throw new Error("calques affichés : " + shownLayers.join(", "));

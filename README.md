@@ -15,7 +15,7 @@ Source unique de connaissance du projet. Si le README et le code se contredisent
 - Admin : `/admin`
 - Écran géant : `/ecran`, sur l'ordinateur branché à l'écran
 - Code : https://github.com/Affy657/croute-que-croute
-- QR codes : `qr/` (`.png` pour imprimer, `.svg` pour une affiche, version `-simple` en secours). Régénérer : `npm run qr`, ou `npm run qr -- <adresse>`. À scanner sur plusieurs téléphones avant d'imprimer.
+- QR codes : `qr/` (`.png` pour imprimer, `.svg` pour une affiche, version `-simple` en secours). Régénérer : `npm run qr`, ou `npm run qr -- <adresse>`. À scanner sur plusieurs téléphones avant d'imprimer. L'icône est au milieu : après `npm run icons`, relancer `npm run qr`.
 
 ## Lancer le jeu en local
 
@@ -57,6 +57,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 - On revoit une planète après avoir vu toutes les autres de sa catégorie.
 - Planètes à accessoire (grille-pain, citrouille, pirate, œuf, `key`) : un tour sur 5 (`SKIN_ODDS`), soit environ toutes les 13 min de ciel, une planète donnée toutes les 50 min. Les toucher sur l'accueil donne un succès secret.
 - Étoiles filantes (`PASSERS`, `COMET_*`) : première entre 30 s et 3 min, puis toutes les 2 à 4 min, menu compris, en 9 s, dans un ordre au hasard.
+- Dessins du ciel vus légèrement d'en haut : dessus en ellipse aplatie, anneau plus large sur les côtés que devant, objet posé sur la planète et pas collé dessus. La planète pancake suit l'affiche de la 1re soirée (`affiches/`).
 - Canettes : photos de magasin délavées, vérifier les couleurs sur l'image seule. Sans contour et opaques, pour ne pas ressembler à une arme.
 - Fond (`sky/backdrop.js`) : une seule image opaque, peinte une fois par taille d'écran, qui se répète sans raccord et descend lentement. Nuit, voile bleu et violet à peine visible, petites étoiles plus serrées dans le voile. Le voile ne doit jamais se remarquer pendant une partie : couleurs dans `SKY.backdrop`. Quand le fond chauffe, le dégradé chaud le recouvre. Seules les étoiles proches sont dessinées à chaque image.
 - Fenêtre de 0 px de haut : le ciel s'arrête au lieu de se casser, et repart quand elle grandit. Sinon plus aucune planète, affichée ou touchable, jusqu'au rechargement.
@@ -465,7 +466,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 ### Performances
 
 - Image médiane au-dessus de 20 ms : netteté baissée par paliers (`QUALITY` : 2, 1,5, 1,25, 1), gardée 12 h. Pour toujours, un iPhone en économie d'énergie restait flou. Téléphone de 2 Go ou moins (`navigator.deviceMemory`, absent sur iPhone) : départ à 1,5.
-- Planètes en image (`art` dans `scene.js`) : fixes dessinées une fois, animées 30 fois par seconde au plus (`REDRAW_S`). Mesuré : 2,2 à 3,8 ms en direct, 0,1 à 0,2 ms en image. Les parties qui ne bougent pas d'une planète animée passent par `layer` (`sky/kit.js`) : un nom par partie, unique dans tout `sky/`.
+- Planètes en image (`art` dans `scene.js`) : fixes dessinées une fois, animées 30 fois par seconde au plus (`REDRAW_S`). Mesuré : 2,2 à 3,8 ms en direct, 0,1 à 0,2 ms en image. Les parties qui ne bougent pas d'une planète animée passent par `layer` (`sky/kit.js`) : un nom par partie, unique dans tout `sky/`, avec une échelle arrondie, sinon une rotation la refait à chaque image.
 - Couverts, traînées, pain et chapeau en image (`art/stamps.js`) : `still(ctx, emplacement, clé, cadre, dessin)`. Un emplacement garde un seul cadre, et la clé contient tout ce qui change le dessin, sinon une vieille image reste ou un dessin en efface un autre. Rouleau, qui tourne : 8 images (`ROLL_STEPS`). Flammes, boosters et auras restent dessinés en direct.
 - Un détail de plus sur un couvert, une planète fixe ou une partie gardée en image ne coûte rien par image. Sur une flamme, une aura ou une partie animée, il coûte à chaque image.
 - Hauteur des planètes non arrondie : au pixel près, elles restaient immobiles puis sautaient.

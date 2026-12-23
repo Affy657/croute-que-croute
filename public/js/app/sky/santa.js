@@ -23,17 +23,28 @@ export function stardust(ctx, len, s) {
   ctx.globalAlpha = base;
 }
 
-/** @param {Ctx} ctx @param {number} s @param {number} x @param {number} y @param {number} a @param {number} line */
-function leg(ctx, s, x, y, a, line) {
-  const fx = x + Math.sin(a) * s * 0.09, fy = y + Math.cos(a) * s * 0.09;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(fx, fy);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = s * 0.03 + line * 2;
-  ctx.stroke();
+/** @param {Ctx} ctx @param {number} s @param {number} run @param {number} line */
+function legs(ctx, s, run, line) {
+  /** @param {number[][]} list */
+  const pair = (list) => {
+    ctx.beginPath();
+    for (const [x, phase] of list) {
+      const a = phase * run * 0.7 + (x < 0 ? 0.45 : -0.45), kx = x * s + Math.sin(a) * s * 0.06, ky = s * 0.03 + Math.cos(a) * s * 0.06, b = a - 0.5 * Math.max(0, phase * run) - 0.1;
+      ctx.moveTo(x * s, s * 0.01);
+      ctx.lineTo(kx, ky);
+      ctx.lineTo(kx + Math.sin(b) * s * 0.055, ky + Math.cos(b) * s * 0.055);
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = s * 0.028 + line * 2;
+    ctx.stroke();
+  };
+  pair([[-0.09, 1], [0.08, -1]]);
   ctx.strokeStyle = SANTA.deerDark;
-  ctx.lineWidth = s * 0.03;
+  ctx.lineWidth = s * 0.028;
+  ctx.stroke();
+  pair([[-0.06, -1], [0.1, 1]]);
+  ctx.strokeStyle = SANTA.deer;
+  ctx.lineWidth = s * 0.028;
   ctx.stroke();
 }
 
@@ -42,56 +53,57 @@ function reindeer(ctx, s, x, y, clock, line) {
   const run = Math.sin(clock * 11 + x * 9);
   ctx.save();
   ctx.translate(x * s, (y + run * 0.012) * s);
-  for (const [lx, phase] of [[-0.08, 1], [-0.05, -1], [0.07, -1], [0.1, 1]]) leg(ctx, s, lx * s, s * 0.03, phase * run * 0.7 + (lx < 0 ? 0.5 : -0.5), line);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = line;
-  ctx.fillStyle = SANTA.fur;
-  disc(ctx, -s * 0.13, -s * 0.03, s * 0.025);
-  ctx.fillStyle = SANTA.deer;
   ctx.beginPath();
-  ctx.ellipse(0, 0, s * 0.13, s * 0.055, -0.05, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(s * 0.07, -s * 0.03);
-  ctx.quadraticCurveTo(s * 0.12, -s * 0.1, s * 0.15, -s * 0.13);
-  ctx.lineTo(s * 0.19, -s * 0.1);
-  ctx.quadraticCurveTo(s * 0.15, -s * 0.04, s * 0.12, s * 0.02);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = s * 0.022 + line * 2;
-  ctx.beginPath();
-  for (const [bx, by, ex, ey] of [[0.15, -0.16, 0.1, -0.27], [0.12, -0.22, 0.05, -0.25], [0.12, -0.22, 0.16, -0.29], [0.18, -0.16, 0.2, -0.27]]) {
+  for (const [bx, by, mx, my, ex, ey] of [[0.165, -0.17, 0.1, -0.2, 0.095, -0.29], [0.125, -0.2, 0.09, -0.21, 0.05, -0.245], [0.105, -0.235, 0.12, -0.26, 0.15, -0.28], [0.185, -0.17, 0.225, -0.2, 0.215, -0.28]]) {
     ctx.moveTo(bx * s, by * s);
-    ctx.lineTo(ex * s, ey * s);
+    ctx.quadraticCurveTo(mx * s, my * s, ex * s, ey * s);
   }
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = s * 0.02 + line * 2;
   ctx.stroke();
   ctx.strokeStyle = SANTA.antler;
-  ctx.lineWidth = s * 0.022;
+  ctx.lineWidth = s * 0.02;
+  ctx.stroke();
+  legs(ctx, s, run, line);
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.135, -s * 0.035, s * 0.035, s * 0.024, 0.5, 0, TAU);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = line * 2;
+  ctx.stroke();
+  ctx.fillStyle = SANTA.fur;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.135, s * 0.058, -0.05, 0, TAU);
+  ctx.moveTo(s * 0.03, -s * 0.03);
+  ctx.quadraticCurveTo(s * 0.1, -s * 0.08, s * 0.13, -s * 0.16);
+  ctx.lineTo(s * 0.2, -s * 0.13);
+  ctx.quadraticCurveTo(s * 0.17, -s * 0.04, s * 0.125, s * 0.02);
+  ctx.closePath();
+  ctx.moveTo(s * 0.24, -s * 0.15);
+  ctx.ellipse(s * 0.185, -s * 0.155, s * 0.055, s * 0.042, 0.3, 0, TAU);
+  ctx.moveTo(s * 0.265, -s * 0.13);
+  ctx.ellipse(s * 0.23, -s * 0.135, s * 0.035, s * 0.028, 0.3, 0, TAU);
+  ctx.moveTo(s * 0.15, -s * 0.16);
+  ctx.quadraticCurveTo(s * 0.12, -s * 0.15, s * 0.09, -s * 0.165);
+  ctx.quadraticCurveTo(s * 0.1, -s * 0.2, s * 0.15, -s * 0.18);
+  ctx.closePath();
   ctx.stroke();
   ctx.fillStyle = SANTA.deer;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = line;
-  ctx.beginPath();
-  ctx.ellipse(s * 0.19, -s * 0.15, s * 0.055, s * 0.038, 0.35, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = SANTA.deerDark;
-  ctx.beginPath();
-  ctx.ellipse(s * 0.13, -s * 0.18, s * 0.025, s * 0.012, -0.6, 0, TAU);
   ctx.fill();
   ctx.fillStyle = INK;
-  disc(ctx, s * 0.24, -s * 0.13, s * 0.014);
-  disc(ctx, s * 0.195, -s * 0.165, s * 0.01);
-  ctx.fillStyle = SANTA.red;
+  disc(ctx, s * 0.262, -s * 0.138, s * 0.013);
+  disc(ctx, s * 0.2, -s * 0.168, s * 0.01);
   ctx.beginPath();
-  ctx.ellipse(s * 0.11, -s * 0.05, s * 0.025, s * 0.05, 0.5, 0, TAU);
-  ctx.fill();
+  ctx.moveTo(s * 0.08, -s * 0.055);
+  ctx.quadraticCurveTo(s * 0.13, -s * 0.07, s * 0.165, -s * 0.035);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = s * 0.026 + line;
+  ctx.stroke();
+  ctx.strokeStyle = SANTA.red;
+  ctx.lineWidth = s * 0.026;
   ctx.stroke();
   ctx.fillStyle = SANTA.gold;
-  disc(ctx, s * 0.135, -s * 0.02, s * 0.018);
+  disc(ctx, s * 0.15, -s * 0.022, s * 0.018);
   ctx.restore();
 }
 
@@ -154,9 +166,10 @@ function sleigh(ctx, s, clock, line) {
   disc(ctx, -s * 0.12, -s * 0.42, s * 0.01);
   ctx.fillStyle = SANTA.red;
   ctx.beginPath();
-  ctx.moveTo(-s * 0.21, -s * 0.44);
-  ctx.quadraticCurveTo(-s * 0.18, -s * 0.56, -s * 0.3, -s * 0.55);
-  ctx.quadraticCurveTo(-s * 0.13, -s * 0.6, -s * 0.09, -s * 0.44);
+  ctx.moveTo(-s * 0.215, -s * 0.44);
+  ctx.quadraticCurveTo(-s * 0.2, -s * 0.5, -s * 0.3, -s * 0.485);
+  ctx.lineTo(-s * 0.305, -s * 0.54);
+  ctx.quadraticCurveTo(-s * 0.13, -s * 0.62, -s * 0.09, -s * 0.44);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -165,9 +178,9 @@ function sleigh(ctx, s, clock, line) {
   rr(ctx, -s * 0.225, -s * 0.47, s * 0.145, s * 0.04, s * 0.02);
   ctx.fill();
   ctx.stroke();
-  disc(ctx, -s * 0.31, -s * 0.55, s * 0.028);
   ctx.beginPath();
-  ctx.arc(-s * 0.31, -s * 0.55, s * 0.028, 0, TAU);
+  ctx.arc(-s * 0.31, -s * 0.51, s * 0.034, 0, TAU);
+  ctx.fill();
   ctx.stroke();
   ctx.strokeStyle = SANTA.gold;
   ctx.lineWidth = line * 1.6;

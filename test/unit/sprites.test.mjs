@@ -5,6 +5,7 @@ import { drawToast, drawProjectile, drawTrail } from "../../public/js/app/sprite
 import { GEAR, PALETTE, SPREADS } from "../../public/js/shared/palette.js";
 import { PROJECTILES, projectile } from "../../public/js/game/projectiles.js";
 import { BODIES, PASSERS } from "../../public/js/app/planets.js";
+import { layer } from "../../public/js/app/sky/kit.js";
 
 const BARE = { x: 100, y: 100, tilt: 0.1, thrust: 0.4, spread: "butter", head: null, side: null, bread: null, aura: null };
 const JUNK = ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf", "inconnu", "", 42, null, undefined];
@@ -139,4 +140,20 @@ test("images gardées : un emplacement par taille, une clé par dessin", () => {
     drawProjectile(ctx, o, PALETTE, still);
   }
   assert.ok(sizes.size > Object.keys(PROJECTILES).length + 2);
+});
+
+test("partie fixe gardée en image : redessinée quand la taille change, pas quand elle tourne", () => {
+  const create = document.createElement;
+  document.createElement = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+  let drawn = 0;
+  const show = (angle, scale, r = 40) => {
+    const ctx = { getTransform: () => ({ a: Math.cos(angle) * scale, b: Math.sin(angle) * scale }), drawImage: () => {} };
+    layer(ctx, "essai", r, 1, () => drawn++);
+  };
+  for (let i = 0; i < 200; i++) show(i * 0.37, 1.7);
+  assert.equal(drawn, 1);
+  show(0, 2);
+  show(0, 2, 41);
+  assert.equal(drawn, 3);
+  document.createElement = create;
 });

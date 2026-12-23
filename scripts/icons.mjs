@@ -1,10 +1,27 @@
 import { writeFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
+import { wavy } from "../public/js/app/art/kit.js";
+import { PORES } from "../public/js/app/sprites.js";
 
 const toast = "M-14 21 Q-20 21 -20 15 L-20 -5.04 C-26.4 -26.04 -2.4 -29.4 0 -19.32 C2.4 -29.4 26.4 -26.04 20 -5.04 L20 15 Q20 21 14 21 Z";
 const GAME = { bg: "#0d0b24", star: "#fff6e0" };
 
 const jet = (x, y, w, l, color) => `<path d="M${x - w * 0.8} ${y} C${x - w * 1.5} ${y + l * 0.38} ${x - w * 0.35} ${y + l * 0.62} ${x} ${y + l} C${x + w * 0.35} ${y + l * 0.62} ${x + w * 1.5} ${y + l * 0.38} ${x + w * 0.8} ${y} Z" fill="${color}"/>`;
+
+const deg = (a) => (a * 180) / Math.PI;
+const pores = PORES.map(([x, y, rx, ry, a]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${deg(a)} ${x} ${y})"/>`).join("");
+
+function melted() {
+  const points = [], add = (x, y) => points.push(x.toFixed(2) + " " + y.toFixed(2));
+  wavy({ beginPath() {}, moveTo: add, lineTo: add, closePath() {} }, 0, 4, 10, 7, 0.12, 5);
+  return `M${points.join("L")}Z`;
+}
+
+function gleam() {
+  const [cx, cy, rx, ry, turn, from, to] = [-10.5, -14.5, 7.6, 7, -0.2, Math.PI * 1.02, Math.PI * 1.55];
+  const at = (a) => `${(cx + rx * Math.cos(a) * Math.cos(turn) - ry * Math.sin(a) * Math.sin(turn)).toFixed(2)} ${(cy + rx * Math.cos(a) * Math.sin(turn) + ry * Math.sin(a) * Math.cos(turn)).toFixed(2)}`;
+  return `M${at(from)}A${rx} ${ry} ${deg(turn).toFixed(2)} 0 1 ${at(to)}`;
+}
 
 function svg(pad, theme) {
   const size = 80 + pad * 2;
@@ -27,6 +44,9 @@ function svg(pad, theme) {
   <path d="${toast}" transform="translate(-0.3 1.6) scale(0.82)" fill="#3a1018" opacity="0.3"/>
   <path d="${toast}" transform="translate(0 2) scale(0.78)" fill="#e9b26d"/>
   <path d="${toast}" transform="translate(0.2 2.2) scale(0.69)" fill="#f6c983"/>
+  <path d="${gleam()}" fill="none" stroke="#ffecc8" stroke-width="1.7" stroke-linecap="round" opacity="0.5"/>
+  <g fill="#c0712f" opacity="0.5">${pores}</g>
+  <path d="${melted()}" fill="#ffc83c" opacity="0.45"/>
   <rect x="-7" y="-5.5" width="14" height="11" rx="3" fill="#f2c94c" transform="translate(-1 3.8) rotate(10.3)"/>
   <rect x="-7" y="-5.5" width="14" height="9.5" rx="3" fill="#ffe27a" transform="translate(-1 3) rotate(10.3)"/>
   <rect x="-5" y="-4" width="6" height="2" rx="1" fill="#fff6c8" transform="translate(-1 3) rotate(10.3)"/>

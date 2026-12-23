@@ -4,7 +4,8 @@ import { ball, disc, dots, INK, ink, layer, TAU, tone } from "./kit.js";
 
 const SPLAT = [[0, 0, 0.17], [-0.15, 0.05, 0.08], [0.15, 0.04, 0.07], [0.02, -0.16, 0.07], [-0.17, -0.1, 0.06], [0.13, -0.12, 0.05]];
 const DRIPS = [[-0.08, 0.3, 0.07], [0.06, 0.4, 0.08], [-0.17, 0.18, 0.05]];
-const PUFFS = [[-0.8, 0.72, 0.24], [-0.52, 0.9, 0.24], [-0.2, 1.0, 0.2], [0.18, 1.0, 0.18], [0.5, 0.88, 0.24], [0.82, 0.64, 0.2]];
+const FAR = [[-0.92, 0.66, 0.2], [-0.62, 0.72, 0.22], [-0.3, 0.86, 0.2], [0.02, 0.92, 0.2], [0.34, 0.86, 0.21], [0.66, 0.7, 0.23], [0.96, 0.58, 0.19]];
+const NEAR = [[-1.08, 0.84, 0.15], [-0.78, 0.92, 0.22], [-0.44, 1.04, 0.2], [-0.1, 1.1, 0.19], [0.22, 1.08, 0.2], [0.54, 1.0, 0.23], [0.86, 0.84, 0.21], [1.12, 0.74, 0.14]];
 
 /** @type {Move} */
 function goo(ctx, r, clock) {
@@ -64,25 +65,25 @@ function capsule(ctx, r) {
   }
 }
 
-/** @type {Art} */
-function puffs(ctx, r) {
-  const M = SKY.melies, shape = () => {
+/** @param {Ctx} ctx @param {number} r @param {Pts} list @param {string} light @param {string} dark */
+function puffs(ctx, r, list, light, dark) {
+  const shape = () => {
     ctx.beginPath();
-    for (const [x, y, s] of PUFFS) {
+    for (const [x, y, s] of list) {
       ctx.moveTo((x + s) * r, y * r);
       ctx.arc(x * r, y * r, s * r, 0, TAU);
     }
   };
-  const g = ctx.createLinearGradient(0, r * 0.5, 0, r * 1.2);
-  g.addColorStop(0, M.cloud);
-  g.addColorStop(1, M.cloudDark);
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r) * 2;
   shape();
   ctx.stroke();
-  ctx.fillStyle = g;
-  shape();
+  ctx.fillStyle = dark;
   ctx.fill();
+  ctx.save();
+  ctx.clip();
+  dots(ctx, r, light, list.map(([x, y, s]) => [x - s * 0.18, y - s * 0.24, s * 0.92]));
+  ctx.restore();
 }
 
 /** @type {Art} */
@@ -101,11 +102,16 @@ function face(ctx, r) {
   ctx.restore();
   ctx.save();
   ctx.globalAlpha *= 0.55;
-  ctx.fillStyle = M.cheek;
   for (const x of [-0.5, 0.52]) {
-    ctx.beginPath();
-    ctx.ellipse(x * r, r * 0.2, r * 0.19, r * 0.15, 0, 0, TAU);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(x * r, r * 0.2);
+    ctx.scale(1, 0.8);
+    const blush = ctx.createRadialGradient(-r * 0.04, -r * 0.05, r * 0.02, 0, 0, r * 0.24);
+    blush.addColorStop(0, M.cheek);
+    blush.addColorStop(1, M.cheekOut);
+    ctx.fillStyle = blush;
+    disc(ctx, 0, 0, r * 0.24);
+    ctx.restore();
   }
   ctx.restore();
   ctx.strokeStyle = M.feature;
@@ -156,7 +162,8 @@ function landing(ctx, r) {
   disc(ctx, r * 0.02, -r * 0.1, r * 0.06);
   disc(ctx, r * 0.03, r * 0.11, r * 0.05);
   ctx.restore();
-  puffs(ctx, r);
+  puffs(ctx, r, FAR, SKY.melies.cloudDark, SKY.melies.cloudDeep);
+  puffs(ctx, r, NEAR, SKY.melies.cloud, SKY.melies.cloudDark);
 }
 
 /** @type {Move} */
@@ -194,6 +201,6 @@ export function melies(ctx, r, clock) {
   ctx.translate(-r * 0.3, -r * 0.2);
   goo(ctx, r, clock);
   ctx.restore();
-  layer(ctx, "landing", r, 1.35, landing);
+  layer(ctx, "landing", r, 1.4, landing);
   ctx.restore();
 }
