@@ -45,6 +45,7 @@ const routes: Route[] = [
   { method: "GET", path: "/api/admin/players", access: "admin", run: admin.players },
   { method: "POST", path: new RegExp(`^/api/admin/players/${ID}/ban$`), access: "admin", run: admin.ban },
   { method: "POST", path: new RegExp(`^/api/admin/players/${ID}/soiree$`), access: "admin", run: admin.removeFromEvent },
+  { method: "POST", path: new RegExp(`^/api/admin/players/${ID}/pseudo$`), access: "admin", run: admin.renamePlayer },
   { method: "POST", path: "/api/admin/events", access: "admin", run: admin.createEvent },
   { method: "PATCH", path: "/api/admin/events/current", access: "admin", run: admin.updateEvent },
   { method: "DELETE", path: new RegExp(`^/api/admin/events/${ID}$`), access: "admin", run: admin.deleteEvent },

@@ -78,6 +78,10 @@ r = await party({ event: 1 }, admin);
 check("retirer de la soirée sans dire retirer ou réintégrer = 400", r.status === 400, r);
 r = await call("POST", "/api/admin/players/joueur-inconnu/ban", { body: {}, token: admin });
 check("retirer partout sans dire retirer ou réintégrer = 400", r.status === 400, r);
+r = await call("POST", "/api/admin/players/joueur-inconnu/pseudo", { body: { pseudo: "Neuf" }, token: "jeton-de-joueur-ou-invente" });
+check("renommer un joueur sans être admin = 401", r.status === 401, r);
+r = await call("POST", "/api/admin/players/joueur-inconnu/pseudo", { body: { pseudo: "Neuf" }, token: admin });
+check("renommer un joueur inconnu = 404 (admins compris)", r.status === 404, r);
 
 r = await call("GET", "/api/admin/team", { token: admin });
 check("admin ne voit pas l'équipe", r.status === 403, r);

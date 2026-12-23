@@ -47,6 +47,11 @@ test("pseudo : le message dit ce qui ne va pas", () => {
   assert.match(pseudoProblem(42), /2 à 16/);
 });
 
+test("pseudo : insultes refusées, même déguisées, sans toucher les prénoms et mots qui les contiennent", () => {
+  for (const bad of ["Enculé", "S4L0PE", "sallllope", "gros PD", "nique ta mere", "p.u.t.e", "Hitler_88", "C0nnard", "Le con", "FDP du 63"]) assert.match(pseudoProblem(bad) ?? "", /pas accepté/, bad);
+  for (const ok of ["Constance", "Falcon", "Computer", "Député", "Montenegro", "Violette", "Scunthorpe", "Pussycat", "Unique", "Cultiver", "Pain bâtard", "Nazim", "Conrad", "Cunégonde", "Max1", "Lou2"]) assert.equal(pseudoProblem(ok), null, ok);
+});
+
 test("tenue : chaque objet seulement à son emplacement, les noms inventés retirés", () => {
   const look = JSON.parse(cleanLook({ head: HAT, side: HAT, spread: SPREAD, bread: "__proto__", aura: "constructor" }));
   assert.equal(look.head, HAT);
