@@ -383,3 +383,23 @@ test("admin, onglet soirée : un retiré n'est pas le 2e qui fait passer le 1er 
   const data = await (await players({ req: new Request("http://local/api/admin/players"), env })).json();
   assert.deepEqual(data.players.map((p) => [p.pseudo, p.suspect]), [["max", null], ["lou", null]]);
 });
+
+test("succès débloqués envoyés sur chaque classement, gardés quand un record frais remplace la ligne", async (t) => {
+  const env = setup(t);
+  for (const [id, best] of [["lou", 4000], ["max", 3000]]) {
+    add(env, id, best, NOW - 1000, best);
+    enter(env, id, best, NOW - 1000);
+  }
+  env.DB.db.prepare("UPDATE profiles SET look = ? WHERE id = 'lou'").run(JSON.stringify({ ach: 35 }));
+  await sign(env, "lou", LOU);
+  run(env, "partie", "lou");
+  const marks = async (token) => {
+    const b = await read(env, token);
+    return [b.top, b.pcTop, b.eventTop].map((list) => list.map((r) => r.ach));
+  };
+  const all = [[35, 0], [35, 0], [35, 0]];
+  assert.deepEqual(await marks(), all);
+  assert.deepEqual(await marks(LOU), all);
+  await finish(env, "partie", LOU, 5000);
+  assert.deepEqual(await marks(), all);
+});

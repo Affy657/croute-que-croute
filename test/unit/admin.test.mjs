@@ -71,7 +71,7 @@ test("soirée prévue : supprimée, l'écran géant est prévenu", async (t) => 
 });
 
 test("soirée ouverte ou finie : jamais supprimée, le message dit quoi faire", async (t) => {
-  for (const [opensAt, closesAt, said] of [[NOW - HOUR, NOW + HOUR, /fin à maintenant/], [NOW, NOW + HOUR, /fin à maintenant/], [NOW - 2 * HOUR, NOW - HOUR, /finie/]]) {
+  for (const [opensAt, closesAt, said] of [[NOW - HOUR, NOW + HOUR, /fin à maintenant/], [NOW, NOW + HOUR, /fin à maintenant/], [NOW - 2 * HOUR, NOW - HOUR, /est fini/]]) {
     const env = planned(t, opensAt, closesAt);
     const res = await drop(env);
     assert.equal(res.status, 409);
@@ -108,7 +108,7 @@ test("nouvelle soirée refusée : le message dit quoi faire de celle qui bloque"
   });
   let res = await create(planned(t));
   assert.equal(res.status, 409);
-  assert.match((await res.json()).error, /supprime-la/);
+  assert.match((await res.json()).error, /supprime-le/);
   res = await create(planned(t, NOW - HOUR, NOW + HOUR));
   assert.equal(res.status, 409);
   assert.match((await res.json()).error, /fin à maintenant/);

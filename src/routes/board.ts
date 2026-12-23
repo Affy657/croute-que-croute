@@ -11,7 +11,7 @@ const eventInfo = (e: EventRow | null, status: string) =>
   e ? { name: e.name, opensAt: e.opens_at, closesAt: e.closes_at, finalAt: e.closes_at + LATE_MS, status } : null;
 
 const topOf = (list: Ranked[], me: Profile | null) =>
-  list.slice(0, TOP).map((row, i) => ({ rank: i + 1, id: row.id, pseudo: row.pseudo, best: row.best, at: row.at, me: me?.id === row.id }));
+  list.slice(0, TOP).map((row, i) => ({ rank: i + 1, id: row.id, pseudo: row.pseudo, best: row.best, at: row.at, ach: row.ach ?? 0, me: me?.id === row.id }));
 
 export async function board({ req, env }: Ctx) {
   const now = Date.now();

@@ -8,14 +8,14 @@ import { renderGuide } from "./guide.js";
 import { renderSettings, suggestInstall, leaveSettings } from "./settings.js";
 import { openCard, closeCard } from "./profile.js";
 import { resetAccount } from "./account.js";
-import { ui, show, screen, openPage, renderMenu, openPicker, pickerIsOpen, renderBoard, renderControls, renderAll, setBoardScope } from "./screens.js";
+import { ui, show, screen, openPage, renderMenu, openPicker, pickerIsOpen, renderBoard, renderGoal, renderControls, renderAll, setBoardScope } from "./screens.js";
 import { S, scene, game, input } from "./state.js";
 import { start } from "./run.js";
 
 const BOARD_POLL_MS = 10000;
 
 /** @type {Timer} */
-let boardTimer = null, pageFrom = "menu", infoTab = "attacks", /** @type {string | null} */ cardId = null;
+let boardTimer = null, pageFrom = "menu", infoTab = "guide", /** @type {string | null} */ cardId = null;
 
 export function showMenu() {
   S.mode = "menu";
@@ -47,6 +47,7 @@ export function openBoard(from) {
   pageFrom = from;
   setBoardScope(null);
   show("board");
+  renderControls(false);
   renderBoard();
   api.refreshBoard();
   clearInterval(boardTimer);
@@ -152,6 +153,7 @@ export function openAch() {
   show("ach");
   renderControls(false);
   ach.renderAchievements(ui.achList, ui.achCount);
+  renderGoal();
   ui.ach.scrollTop = 0;
 }
 

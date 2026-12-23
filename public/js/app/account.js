@@ -205,7 +205,9 @@ function renderGoogle() {
   const me = net.board && net.board.me;
   ui.googleLogin.hidden = !usable;
   ui.googleBox.hidden = !usable || !me;
-  if (me) ui.googleLabel.textContent = me.google ? "Délier mon compte Google" : "Lier mon compte Google";
+  if (!me) return;
+  ui.googleLabel.textContent = me.google ? "Délier" : "Lier";
+  ui.googleText.textContent = me.google ? "Compte Google lié." : "Retrouve ton compte sans code. Ton e-mail n'est pas enregistré.";
 }
 
 /** @param {HTMLButtonElement} button @param {boolean} link */
@@ -237,6 +239,11 @@ async function toggleGoogle() {
   }
 }
 
+function openCard() {
+  opener();
+  ui.linkCard.scrollIntoView({ block: "start" });
+}
+
 function showGoogleResult() {
   if (!googleResult || !idle() || !net.board) return;
   if (!net.board.google) {
@@ -247,8 +254,8 @@ function showGoogleResult() {
   if (registered()) {
     googleResult = null;
     if (!note) return;
-    opener();
-    say(ui.googleNote, note, !note.startsWith("Compte"));
+    openCard();
+    if (note !== GOOGLE_NOTES.lie) say(ui.googleNote, note, true);
   } else if (net.board && joinReady()) {
     googleResult = null;
     if (!note) return;
@@ -309,7 +316,7 @@ function pickUp() {
   const code = waiting;
   if (registered()) {
     waiting = null;
-    opener();
+    openCard();
     checkMerge(code);
   } else if (net.board && joinReady()) {
     waiting = null;

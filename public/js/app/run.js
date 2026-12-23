@@ -8,7 +8,7 @@ import * as ach from "./achievements.js";
 import { unlockTopping, chooseTopping } from "./toppings.js";
 import { testing } from "./settings.js";
 import { drawCard, myLook } from "./profile.js";
-import { ui, show, screen, openPage, setText, setDigits, renderControls, renderHud } from "./screens.js";
+import { ui, show, screen, openPage, setText, setDigits, renderControls, renderHud, openTuto } from "./screens.js";
 import { S, scene, game, input, playing, elapsed } from "./state.js";
 import { showOver, toastAch, cheerRun, lap } from "./over.js";
 
@@ -16,9 +16,12 @@ const MENU_PLACE_S = 0.5, MENU_LIFT = 6, PICK_REACH = 46, PICK_DROP = 54;
 const DIE_S = 0.75, FREEZE_S = 0.3;
 const CHAIN_S = 1.5, CHAIN_STEPS = 6, DIGITS_MS = 30;
 const SCARS_MAX = 12, SCAR_JITTER = 0.3;
+const SIDE_BY_SIDE_Y = 0.3;
+const TUTO_WAIT_S = 1, TUTO_MOVE = 14, TUTO_SWAY = 70, TUTO_PACE = 2.4, TUTO_DROP = 60;
+const STILL = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HUD_WIDEST = "000,00", HUD_PAD = 6;
 
-let lastShown = "", shownAt = 0, startedAt = 0;
+let lastShown = "", shownAt = 0, startedAt = 0, tutoAt = 0, tutoMoved = 0;
 
 /** @param {Pt} e */
 function scar(e) {
@@ -107,6 +110,7 @@ export function start(train = null) {
   Object.assign(S.toast, { x: game.sim.state.toast.x, y: game.sim.state.toast.y, tilt: 0, thrust: 0, scars: [] });
   scene.clear();
   ui.menuToast.hidden = true;
+  const first = !train && !ach.hasPlayed();
   S.run = train ? null : api.startRun({ look: myLook() });
   startedAt = api.serverNow();
   const open = api.openEvent();
@@ -125,10 +129,38 @@ export function start(train = null) {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   audio.musicRunStart();
   audio.playSfx("start");
+  if (first) showTuto();
   return true;
 }
 
+function showTuto() {
+  S.held = true;
+  tutoAt = S.clock;
+  tutoMoved = 0;
+  openTuto();
+  audio.pauseForBackground(true);
+}
+
+function stepTuto() {
+  const st = game.sim.state.toast, tt = S.toast, { scale, ox, oy } = scene.view, age = S.clock - tutoAt, move = input.take();
+  const sway = STILL ? 0 : Math.sin(age * TUTO_PACE) * TUTO_SWAY;
+  tt.x = st.x + sway;
+  tt.tilt = STILL ? 0 : Math.cos(age * TUTO_PACE) * 0.25;
+  tt.thrust = 0.35;
+  ui.tuto.style.top = oy + scale * (st.y + TUTO_DROP) + "px";
+  ui.tuto.style.left = ox + scale * st.x + "px";
+  ui.tutoHand.style.transform = `translateX(${scale * sway}px)`;
+  if (age < TUTO_WAIT_S) return;
+  tutoMoved += Math.hypot(move.x, move.y);
+  if (tutoMoved < TUTO_MOVE) return;
+  st.x = tt.x;
+  S.held = false;
+  ui.tuto.hidden = true;
+  audio.pauseForBackground(false);
+}
+
 export function pauseRun() {
+  if (!ui.tuto.hidden) return;
   S.held = true;
   input.reset();
   ui.holdHint.hidden = false;
@@ -153,7 +185,9 @@ export function avoidHud() {
 
 function menuToastY() {
   const [head, body] = ui.menu.children;
-  const mid = (head.getBoundingClientRect().bottom + body.getBoundingClientRect().top) / 2;
+  const h = head.getBoundingClientRect(), b = body.getBoundingClientRect();
+  if (h.width && b.left >= h.right) return FH * SIDE_BY_SIDE_Y;
+  const mid = (h.bottom + b.top) / 2;
   const { scale, oy } = scene.view;
   return clamp((mid - oy) / scale - MENU_LIFT, FH * 0.25, FH * 0.55);
 }
@@ -197,6 +231,7 @@ function update(dt) {
     }
     return;
   }
+  if (!ui.tuto.hidden) return stepTuto();
   if (S.held) {
     if (!input.poked() && !input.pending()) return;
     S.held = false;

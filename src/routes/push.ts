@@ -100,7 +100,7 @@ async function results(env: Env, now: number) {
     .all<SubRow>();
   await send(env, rows, (r) => {
     const rank = top.findIndex((t) => t.id === r.player_id) + 1;
-    const body = rank === 1 ? "Tu gagnes la soirée ! Passe au bar chercher ton lot." : `Tu finis ${place(rank)} de la soirée : passe au bar chercher ton lot !`;
+    const body = rank === 1 ? "Tu gagnes l'event ! Passe au bar chercher ton lot." : `Tu finis ${place(rank)} de l'event : passe au bar chercher ton lot !`;
     return { title: event.name, body, tag: "resultat", ttl: 6 * 3600 };
   }, now);
   return rows.length;
@@ -117,7 +117,7 @@ async function opening(env: Env, now: number, budget: number) {
     .bind(event.id, ...rows.map((r) => r.token_hash))
     .run();
   const ttl = Math.max(60, Math.round((event.opens_at + OPEN_WINDOW_MS - now) / 1000));
-  await send(env, rows, () => ({ title: event.name, body: "C'est parti ! Les meilleurs temps de la soirée gagnent des consos au bar.", tag: "soiree", ttl }), now);
+  await send(env, rows, () => ({ title: event.name, body: "C'est parti ! Les meilleurs temps de l'event gagnent des consos au bar.", tag: "soiree", ttl }), now);
 }
 
 export async function tick(env: Env, now = Date.now()) {

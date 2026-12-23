@@ -92,3 +92,17 @@ test("chaque élément attendu par screens.js existe dans la page, sinon le jeu 
   assert.ok(ids.length > 100);
   assert.deepEqual(ids.filter((id) => !page.includes(`id="${id}"`)), []);
 });
+
+test("chaque icône demandée par la page ou le code existe dans la page, et aucune ne sert à rien", () => {
+  const drawn = [...page.matchAll(/<symbol id="i-([\w-]+)"/g)].map((m) => m[1]);
+  const code = (file) => read("/js/app/" + file);
+  const asked = [
+    ...[...page.matchAll(/<use href="#i-([\w-]+)"/g)].map((m) => m[1]),
+    ...[...code("guide.js").matchAll(/, "([\w-]+)"\);\n}/g)].map((m) => m[1]),
+    ...[...code("achievements.js").match(/FAMILY_ICONS = \{([^}]*)\}/)[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1]),
+    ...[...code("screens.js").matchAll(/"#i-([\w-]+)"/g)].map((m) => m[1]),
+    ...[...code("profile.js").matchAll(/rankBadge\("([\w-]+)"/g)].map((m) => m[1])
+  ];
+  assert.ok(asked.length > 30);
+  assert.deepEqual([...new Set(asked)].sort(), drawn.sort());
+});

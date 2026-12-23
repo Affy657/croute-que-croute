@@ -36,7 +36,7 @@ test("téléphone : soirée commencée avant que le classement suive, déjà com
   assert.deepEqual(countdown(b, START + MIN), { label: "Fin dans ", target: END });
 });
 
-test("téléphone : « Soirée finie ! » dès zéro, « Bravo » seulement avec un classement relu après les derniers scores", () => {
+test("téléphone : « Event fini ! » dès zéro, « Bravo » seulement avec un classement relu après les derniers scores", () => {
   const old = board({ ev: event(START, END, "open"), now: END - 5e3 });
   assert.equal(closing(old, END - 1), false);
   assert.equal(closing(old, END), true);
@@ -87,8 +87,8 @@ test("écran : les 15 dernières minutes, chrono en grand", () => {
   assert.equal(screenBanner(s, END - 1).final, true);
 });
 
-test("écran : « Soirée finie ! » dès zéro, « Bravo » seulement avec un classement relu après les derniers scores", () => {
-  const over = { text: "Soirée finie !", done: true };
+test("écran : « Event fini ! » dès zéro, « Bravo » seulement avec un classement relu après les derniers scores", () => {
+  const over = { text: "Event fini !", done: true };
   const old = screen({ ev: event(START, END, "open"), now: END - 5e3 });
   assert.equal(screenBanner(old, END - 1).label, "Fin dans ");
   assert.deepEqual(screenBanner(old, END), over);
@@ -106,21 +106,21 @@ test("écran : relecture due au moment où les derniers scores sont sûrs, plus 
   assert.equal(settleDue(screen({ ev: null }), SURE), false);
 });
 
-test("écran : la soirée suivante sous le top de l'ancienne s'annonce « Prochaine soirée dans »", () => {
+test("écran : la soirée suivante sous le top de l'ancienne s'annonce « Prochain event dans »", () => {
   const next = event(END + 2 * HOUR, END + 6 * HOUR, "upcoming");
-  assert.deepEqual(screenBanner(screen({ next }), END), { label: "Prochaine soirée dans ", target: next.opensAt });
+  assert.deepEqual(screenBanner(screen({ next }), END), { label: "Prochain event dans ", target: next.opensAt });
   assert.deepEqual(screenBanner(screen({ ev: null, next }), END), { label: "Début dans ", target: next.opensAt });
 });
 
 test("écran : soirée suivante dans plus de 24 h, sa date en toutes lettres", () => {
   const next = event(END + 2 * SOON_MS, END + 2 * SOON_MS + HOUR, "upcoming");
-  assert.deepEqual(screenBanner(screen({ next }), END), { text: "Prochaine soirée " + when(next.opensAt) });
+  assert.deepEqual(screenBanner(screen({ next }), END), { text: "Prochain event " + when(next.opensAt) });
 });
 
 test("écran : rien à annoncer", () => {
   assert.equal(screenBanner(screen({ ev: null }), END), null);
   assert.equal(screenBanner(screen({ top: [] }), END), null);
-  assert.deepEqual(screenBanner(screen({ top: [], now: END }), END), { text: "Soirée finie !", done: true });
+  assert.deepEqual(screenBanner(screen({ top: [], now: END }), END), { text: "Event fini !", done: true });
 });
 
 test("écran : « Nouveau n°1 » seulement pour un record plus récent que le dernier connu", () => {

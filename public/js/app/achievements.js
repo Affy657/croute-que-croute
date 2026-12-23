@@ -4,9 +4,12 @@ import { PROJECTILES } from "../game/projectiles.js";
 import { SPREADS, GEAR } from "../shared/palette.js";
 import { owned, unlocked } from "./toppings.js";
 import { LOCAL } from "../shared/local.js";
+import { icon } from "./icons.js";
 
+/** @type {Record<string, string>} */
+export const FAMILY_ICONS = { time: "clock", play: "target", collect: "box", loyal: "repeat", event: "event", sky: "planet", secret: "lock" };
 /** @type {[string, string, string?][]} */
-export const FAMILIES = [["time", "Survie"], ["play", "Adresse"], ["collect", "Collection"], ["loyal", "Habitué"], ["event", "Soirées"], ["sky", "Le ciel", "Touche ce qui passe dans le ciel de l'accueil."], ["secret", "Secrets"]];
+export const FAMILIES = [["time", "Survie"], ["play", "Adresse"], ["collect", "Collection"], ["loyal", "Habitué"], ["event", "Events"], ["sky", "Le ciel", "Touche ce qui passe dans le ciel de l'accueil."], ["secret", "Secrets"]];
 /** @type {Steps} */
 const TIMES = [[10, "t10"], [30, "t30"], [60, "t60"], [80, "t90"], [100, "t120"], [120, "t150"]];
 /** @type {Steps} */
@@ -45,9 +48,9 @@ export const ACHIEVEMENTS = [
   { id: "runs10", family: "loyal", name: "Dix tartines", desc: "Jouer 10 parties" },
   { id: "runs50", family: "loyal", name: "Boulangerie", desc: "Jouer 50 parties", gear: "brioche" },
   { id: "runs100", family: "loyal", name: "Accro à la croûte", desc: "Jouer 100 parties", gear: "crustless" },
-  { id: "event1", family: "event", name: "Première soirée", desc: "Jouer pendant une soirée Space Tartinade" },
-  { id: "top10", family: "event", name: "Dans le top", desc: "Entrer dans le top 10 d'une soirée", gear: "neon" },
-  { id: "eventWin", family: "event", name: "Tartine d'or", desc: "Être 1er d'un classement d'au moins " + WIN_MIN + " joueurs (soirée, Mobile ou PC)", gear: "crown" },
+  { id: "event1", family: "event", name: "Premier event", desc: "Jouer pendant un event Space Tartinade" },
+  { id: "top10", family: "event", name: "Dans le top", desc: "Entrer dans le top 10 d'un event", gear: "neon" },
+  { id: "eventWin", family: "event", name: "Tartine d'or", desc: "Être 1er d'un classement d'au moins " + WIN_MIN + " joueurs (event, Mobile ou PC)", gear: "crown" },
   { id: "pumpkin", family: "sky", name: "Des bonbons ou un sort", desc: "Toucher la planète citrouille sur l'accueil", hint: "une citrouille passe parfois.", gear: "witch" },
   { id: "ahoy", family: "sky", name: "À l'abordage", desc: "Toucher la planète pirate sur l'accueil", hint: "un navire croise parfois au large.", gear: "pirate" },
   { id: "hoho", family: "sky", name: "Ho ho ho", desc: "Toucher le père Noël sur l'accueil", hint: "un traîneau traverse parfois.", gear: "santa" },
@@ -69,6 +72,7 @@ const extras = () => owned().filter((k) => !SPREADS[k].free).length;
 /** @param {Steps} steps */
 const reached = (steps) => Math.max(0, ...steps.filter(([, id]) => data.got[id]).map(([n]) => n));
 const bestCs = () => Math.max(data.best, parseInt(store.get(KEYS.localBest) || "0", 10) || 0);
+export const hasPlayed = () => data.runs > 0 || bestCs() > 0;
 /** @type {Record<string, () => Goal>} */
 const GOALS = {
   ...Object.fromEntries(TIMES.map(([s, id]) => [id, () => [Math.max(Math.floor(bestCs() / 100), reached(TIMES)), s, " s"]])),
@@ -387,7 +391,7 @@ export function renderAchievements(list, count) {
     const head = document.createElement("div");
     head.className = "ach-head";
     const h = document.createElement("h3");
-    h.textContent = title;
+    h.append(icon(FAMILY_ICONS[family]), title);
     head.append(h, span("fold-tag" + (got === items.length ? " done" : ""), got + " / " + items.length));
     card.append(head);
     if (note) card.append(line("sub", note));

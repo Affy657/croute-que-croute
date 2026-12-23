@@ -419,6 +419,7 @@ interface Ranked {
   pseudo: string;
   best: number;
   at: number;
+  ach: number;
   me: boolean;
 }
 

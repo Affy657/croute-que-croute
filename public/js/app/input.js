@@ -32,8 +32,9 @@ export function setHold(on) {
 
 export const guessDevice = () => (window.matchMedia("(pointer: coarse)").matches ? "mobile" : "pc");
 
+const TIGHT = ["menu", "over", "qr", "link"];
 /** @param {Element | null} el */
-const scrolls = (el) => !!el && (el.id !== "menu" || el.scrollHeight > el.clientHeight);
+const scrolls = (el) => !!el && (!TIGHT.includes(el.id) || el.scrollHeight > el.clientHeight);
 
 /** @param {HTMLCanvasElement} canvas @param {InputHooks} b */
 export function createInput(canvas, { active, scale, view, toast }) {
@@ -130,7 +131,7 @@ export function createInput(canvas, { active, scale, view, toast }) {
   window.addEventListener("pointerup", end);
   window.addEventListener("pointercancel", end);
   document.addEventListener("touchmove", (e) => {
-    if (!(e.target instanceof Element && scrolls(e.target.closest(".board-list, .info-screen, #menu")))) e.preventDefault();
+    if (!(e.target instanceof Element && scrolls(e.target.closest(".board-list, .info-screen, #menu, .veil")))) e.preventDefault();
   }, { passive: false });
 
   const offAim = () => {
