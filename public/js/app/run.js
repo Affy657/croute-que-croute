@@ -128,6 +128,13 @@ export function start(train = null) {
   return true;
 }
 
+export function pauseRun() {
+  S.held = true;
+  input.reset();
+  ui.holdHint.hidden = false;
+  audio.pauseForBackground(true);
+}
+
 const probe = /** @type {Ctx} */ (document.createElement("canvas").getContext("2d"));
 
 /** @param {Element} el @param {string} text */

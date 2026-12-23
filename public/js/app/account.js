@@ -260,7 +260,7 @@ function showGoogleResult() {
 function googleFromUrl() {
   const m = location.hash.match(/^#google=([a-z]+)$/);
   if (!m) return;
-  history.replaceState(null, "", location.pathname + location.search);
+  history.replaceState(history.state, "", location.pathname + location.search);
   googleResult = m[1];
   showGoogleResult();
 }
@@ -352,7 +352,7 @@ async function leave() {
 function linkFromUrl() {
   const m = location.hash.match(/^#lier=([A-Za-z0-9-]{1,12})$/);
   if (!m) return;
-  history.replaceState(null, "", location.pathname + location.search);
+  history.replaceState(history.state, "", location.pathname + location.search);
   waiting = m[1];
   pickUp();
 }

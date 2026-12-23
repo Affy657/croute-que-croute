@@ -50,6 +50,9 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 - Espace ou Entrée lance une partie depuis l'accueil et l'écran de fin, même après un clic sur un bouton (il rend le focus). Sur Infos, Espace ne relance pas l'entraînement.
 - Échap : « Retour » partout, ferme les skins et la proposition d'installer. Rien dans un champ, et le garder appuyé ne remonte qu'une page. Marche après un curseur et dans l'onglet Admin (`relayEscape`).
 
+- Bouton ou geste « retour » du téléphone (`back.js`) : remonte d'un cran comme le bouton « Retour » de la page, jusqu'à l'accueil. Il ferme l'appli seulement depuis l'accueil. En partie, le premier met en pause (« Touche pour reprendre »), le second abandonne la partie, sans score, et ramène à l'accueil : un geste parti du bord de l'écran ne coûte pas la partie. L'écran de fin ramène à l'accueil.
+- Chaque cran est une entrée d'historique (`history.state.level`), recalée quand l'écran change (`sync`). Réécrire l'adresse garde `history.state` : sinon le recalage recule trop loin et quitte le jeu. Rien dans l'appli installée sur iPhone : elle n'a pas de bouton retour, et un glissé depuis le bord y mettrait la partie en pause.
+
 ### Le ciel
 
 - 25 planètes (`BODIES` dans `planets.js`, dessins dans `sky/`) : 15 normales, 3 extravagantes, 7 drôles (`BODIES.rare`).
@@ -474,7 +477,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 - Chrono réécrit au plus toutes les 30 ms (`DIGITS_MS` dans `run.js`) : chaque réécriture recalcule la page. Mesuré : de 99 à 50 ms par tranche de 5 s sur PC.
 - Calques vides masqués (`fx`, `party`) : sinon deux calques plein écran à assembler à chaque image.
 - Aperçus des attaques d'Infos animés seulement quand Infos est affiché : des Paramètres ouverts par-dessus (code scanné) les laissaient tourner pendant la partie.
-- `modulepreload` des 63 modules dans `index.html` : prêt en 3,9 s au lieu de 4,6 s avec 300 ms de latence.
+- `modulepreload` des 64 modules dans `index.html` : prêt en 3,9 s au lieu de 4,6 s avec 300 ms de latence.
 - iPhone d'avant iOS 15.4 : `Object.hasOwn`, appelé à chaque image, empêchait tout dessin. Remplacé, interdit par `shell.test.mjs`.
 - Essayés et pas gardés : toutes les images de couverts dans un seul canvas, étoiles par paquets, chrono en `contain`, Rust (WebAssembly) : le dessin se fait dans le navigateur, et une vérification d'attaque prend 0,05 ms.
 
@@ -549,7 +552,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.6 | 11/11 | admin : soirée à venir supprimable, onglets Mobile et PC sans plafond ; apostrophe de l'iPhone dans un pseudo, bruitages gardés hors ligne | |
 | 1.7 | 16/11 | classement : les 100 premiers au lieu de 30 | |
 | 1.8 | 23/12 | pseudo guidé (erreur précise en direct, pseudo pris signalé avec 3 variantes libres), insultes refusées dans les pseudos, « Renommer » dans l'admin, notifications push (ouverture de soirée, podium, résultat) | |
-| 1.9 | 23/12 | dessins repris : planètes, couverts, tartine, logo et fond de nuit, 11 nouvelles planètes de base, jeu plus léger ; clic droit qui ne lance plus de partie, reprise espacée sans réseau | |
+| 1.9 | 23/12 | dessins repris : planètes, couverts, tartine, logo et fond de nuit, 11 nouvelles planètes de base, jeu plus léger ; clic droit qui ne lance plus de partie, reprise espacée sans réseau | 1 |
 
 ## Erreurs des joueurs
 

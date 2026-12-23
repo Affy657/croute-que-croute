@@ -15,6 +15,7 @@ import { setInvincible } from "./settings.js";
 import { onInstallChange } from "./install.js";
 import { shareLook, stampOutfit, onAdopt } from "./profile.js";
 import { initAccount } from "./account.js";
+import { initBack } from "./back.js";
 import { finishLoading } from "./loader.js";
 import {
   ui, show, screen, openPage, setText, markInvalid, tickCountdowns, renderMenu, renderPicker, openPicker, pickerIsOpen, renderBoard,
@@ -22,7 +23,7 @@ import {
 } from "./screens.js";
 import { S, scene, input, playing, replay } from "./state.js";
 import { toastAch, gearLabel, renderOverAch } from "./over.js";
-import { start, frame, avoidHud } from "./run.js";
+import { start, frame, avoidHud, pauseRun } from "./run.js";
 import {
   showMenu, maybeSuggest, openBoard, openBoardCard, closeBoardCard, closeBoard, openInfo, closeInfo, showInfoTab, openSettings, closeSettings,
   goHome, openAch, closeAch, goBack
@@ -205,11 +206,7 @@ for (const name of ["pointerup", "touchend", "click", "keydown"]) {
   document.addEventListener(name, audio.unlockAudio, { passive: true });
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && S.mode === "play") {
-    S.held = true;
-    input.reset();
-    ui.holdHint.hidden = false;
-  }
+  if (document.hidden && S.mode === "play") pauseRun();
   audio.pauseForBackground(document.hidden || S.held);
   if (!document.hidden && S.mode !== "play") api.refreshBoard();
 });
@@ -283,6 +280,7 @@ setInterval(() => {
 
 for (const el of document.querySelectorAll(".keys")) el.hidden = !hasMouse();
 showMenu();
+initBack();
 finishLoading(new Promise((ok) => api.on("board", ok)));
 api.refreshBoard();
 initAccount(openSettings, () => !playing() && !typing());
