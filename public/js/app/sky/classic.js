@@ -104,8 +104,8 @@ export function green(ctx, r) {
   ringed(ctx, r, G.light, G.dark, G, 0.3);
 }
 
-/** @param {Ctx} ctx @param {number} s @param {number} light @param {{ crater: string, floor: string, lip: string }} [P] */
-export function crater(ctx, s, light, P = SKY.pancake) {
+/** @param {Ctx} ctx @param {number} s @param {number} light @param {{ crater: string, floor: string, lip: string }} P */
+function crater(ctx, s, light, P) {
   const x = Math.cos(light) * s, y = Math.sin(light) * s;
   ctx.fillStyle = P.lip;
   ctx.globalAlpha *= 0.55;

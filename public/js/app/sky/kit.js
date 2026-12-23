@@ -64,7 +64,7 @@ export function rims(ctx, r) {
 }
 
 /** @param {Ctx} ctx @param {number} r */
-export function tone(ctx, r, depth = 1) {
+export function tone(ctx, r, depth = 1, edges = true) {
   clipped(ctx, r, () => {
     const alpha = ctx.globalAlpha, g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
     g.addColorStop(0, SKY.lit);
@@ -73,7 +73,7 @@ export function tone(ctx, r, depth = 1) {
     ctx.globalAlpha = alpha * depth;
     ctx.fillRect(-r, -r, 2 * r, 2 * r);
     ctx.globalAlpha = alpha;
-    rims(ctx, r);
+    if (edges) rims(ctx, r);
   });
   outline(ctx, r);
 }

@@ -57,7 +57,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 - On revoit une planète après avoir vu toutes les autres de sa catégorie.
 - Planètes à accessoire (grille-pain, citrouille, pirate, œuf, `key`) : un tour sur 5 (`SKIN_ODDS`), soit environ toutes les 13 min de ciel, une planète donnée toutes les 50 min. Les toucher sur l'accueil donne un succès secret.
 - Étoiles filantes (`PASSERS`, `COMET_*`) : première entre 30 s et 3 min, puis toutes les 2 à 4 min, menu compris, en 9 s, dans un ordre au hasard.
-- Dessins du ciel vus légèrement d'en haut : dessus en ellipse aplatie, anneau plus large sur les côtés que devant, objet posé sur la planète et pas collé dessus. La planète pancake suit l'affiche de la 1re soirée (`affiches/`).
+- Dessins du ciel vus légèrement d'en haut : dessus en ellipse aplatie, anneau plus large sur les côtés que devant, objet posé sur la planète et pas collé dessus. La planète pancake garde son dessin d'origine.
 - Canettes : photos de magasin délavées, vérifier les couleurs sur l'image seule. Sans contour et opaques, pour ne pas ressembler à une arme.
 - Fond (`sky/backdrop.js`) : une seule image opaque, peinte une fois par taille d'écran, qui se répète sans raccord et descend lentement. Nuit, voile bleu et violet à peine visible, petites étoiles plus serrées dans le voile. Le voile ne doit jamais se remarquer pendant une partie : couleurs dans `SKY.backdrop`. Quand le fond chauffe, le dégradé chaud le recouvre. Seules les étoiles proches sont dessinées à chaque image.
 - Fenêtre de 0 px de haut : le ciel s'arrête au lieu de se casser, et repart quand elle grandit. Sinon plus aucune planète, affichée ou touchable, jusqu'au rechargement.

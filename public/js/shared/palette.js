@@ -66,10 +66,9 @@ export const SKY = {
   rim: "rgba(255, 240, 214, 0.85)", rimOut: "rgba(255, 240, 214, 0)", bounce: "rgba(150, 110, 255, 0.5)", bounceOut: "rgba(150, 110, 255, 0)",
   backdrop: { night: "#0b0a20", glow: "#281a52", cold: "#17264f", dust: ["#fff6e0", "#cfd8ff", "#cfd8ff", "#ffd9b0", "#d9c4ff"] },
   pancake: {
-    baseLight: "#f0a03c", base: "#b85c1f", crater: "#7a3a17", floor: "#a65a22", lip: "#ee9d58",
-    sideLight: "#c98d4a", side: "#6f3d1a", edge: "#e2b878", topLight: "#d6a864", top: "#9c6230", butter: "#ffe27a",
-    glazeLight: "#8fc23f", glaze: "#3f7a1e", glazeShine: "rgba(230, 255, 170, 0.5)",
-    jarLight: "#c93350", jar: "#5c0d20", lid: "#8e1f38", jam: "#4d0a1b", jamShine: "#b8405c", glass: "rgba(255, 246, 224, 0.4)"
+    base: "#c26d2c", crater: "#7a3a17", floor: "#a65a22",
+    sideLight: "#a77c47", side: "#6f3d1a", topLight: "#b19666", top: "#9c6e39",
+    glazeLight: "#789a38", glaze: "#396318", jarLight: "#9a2a3f", jar: "#580d1e", jam: "#440917"
   },
   violet: { bands: ["#8d5fd0", "#4b2a80", "#a77fe0", "#5b3494", "#c39cf0"], storm: "#ffcf33", stormDark: "#b9743f", ringLight: "#ffe08a", ring: "#d9a02f", ringDark: "#8a5f2a" },
   green: { light: "#5fb35f", dark: "#122b1c", bands: ["#8cc861", "#2f6f45", "#b9dd78", "#3f8a50", "#79b85c"], ringLight: "#eef0a0", ring: "#b7c653", ringDark: "#63793a" },
