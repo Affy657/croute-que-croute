@@ -345,6 +345,7 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 ## Succès
 
 - 35 succès en 7 familles : liste, conditions et objets dans `achievements.js`.
+- Skins de survie : Boosters à 80 s, Surchauffe à 100 s, Pain carbonisé à 120 s. Leurs identifiants `t90`, `t120` et `t150` sont gardés tels quels : les renommer retirerait le succès à ceux qui l'ont.
 - Insaisissable (5 frôlés enchaînés) est très dur : sur 300 parties du robot, x3 dans 10 %, x4 dans 2 %, x5 jamais.
 - En détente : 3 s sans bouger. Un joueur immobile survit 5 s dans 0 % des cas, 3 s dans 5 à 15 %.
 - Le jeu de la tartine : avoir la sauce du chef, rattrapé à la partie suivante pour ceux qui l'ont déjà.
@@ -354,7 +355,7 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 - Retirés, à ne pas refaire : Joyeux Noël et Fidèle du Space (personne ne les avait), Chiffre rond et Ça change du beurre (doublons).
 - Gardés dans `cv-succes`, sans effet sur le classement, copiés sur le serveur (`progress`). Le serveur réunit ceux des appareils (date la plus ancienne), et le téléphone ajoute le total sans fête.
 - Tout vu : vérifié aussi après chaque fusion des attaques vues (serveur, autre onglet) et au chargement. Deux appareils qui avaient chacun vu une attaque manquante à l'autre gardaient la jauge pleine et le succès fermé.
-- Rattrapage de ce que le serveur sait : temps de cuisson d'après le meilleur record à chaque classement ; à l'ouverture, première soirée, top 10, Tartine d'or, Tartinée express et Six Seven (`feats`, `onHistory`). Le reste vit sur le téléphone.
+- Rattrapage de ce que le serveur sait : temps de survie d'après le meilleur record, à l'ouverture pour celui du téléphone et à chaque classement pour celui du compte ; à l'ouverture, première soirée, top 10, Tartine d'or, Tartinée express et Six Seven (`feats`, `onHistory`). Le reste vit sur le téléphone.
 - Objet rattrapé : jamais mis (`synced`), même sur un emplacement vide. Seul un objet gagné en jouant l'est : un appareil neuf mettait la brioche, datait sa tenue et effaçait celle du compte partout.
 
 ## Appli et réseau
