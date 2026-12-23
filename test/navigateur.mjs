@@ -57,16 +57,21 @@ const shown = (id, timeout = WAIT_MS) => $("#" + id).waitFor({ state: "visible",
 const click = (id) => $("#" + id).click();
 const filled = (css) => page.waitForFunction((s) => document.querySelector(s)?.textContent.trim(), css, { timeout: WAIT_MS });
 const pseudo = "Nav" + hex(6);
-
-function dialog(p, accept) {
-  return Promise.race([
-    new Promise((ok) => p.once("dialog", (d) => {
-      ok(d.message());
-      return accept ? d.accept() : d.dismiss();
-    })),
-    wait(WAIT_MS).then(() => { throw new Error("aucune demande de confirmation"); })
-  ]);
-}
+const askedIn = async (p, accept) => {
+  await p.locator("#ask").waitFor({ state: "visible", timeout: WAIT_MS });
+  const question = await p.locator("#ask .box").innerText();
+  await p.locator(accept ? "#askYes" : "#askNo").click();
+  await p.locator("#ask").waitFor({ state: "hidden", timeout: WAIT_MS });
+  return question;
+};
+const loginAdmin = async (p) => {
+  await p.goto(BASE + "/admin");
+  await p.locator("#keyBox summary").click();
+  await p.fill("#loginName", "Navigateur");
+  await p.fill("#loginKey", KEY);
+  await p.locator("#loginForm button").click();
+  await p.locator("#app").waitFor({ state: "visible", timeout: WAIT_MS });
+};
 
 try {
   await step("la page se charge et propose de choisir un pseudo", async () => {
@@ -1273,11 +1278,7 @@ try {
   await step("admin : connexion avec la clé", async () => {
     admin = await browser.newPage();
     watch(admin);
-    await admin.goto(BASE + "/admin");
-    await admin.fill("#loginName", "Navigateur");
-    await admin.fill("#loginKey", KEY);
-    await admin.locator("#loginForm button").first().click();
-    await admin.locator("#app").waitFor({ state: "visible", timeout: WAIT_MS });
+    await loginAdmin(admin);
   });
   await step("admin : retirer et réintégrer demandent confirmation avec le pseudo, « Annuler » ne change rien", async () => {
     const row = admin.locator("#players li", { hasText: pseudo });
@@ -1287,63 +1288,60 @@ try {
       if (await row.waitFor({ timeout: 4000 }).then(() => true, () => false)) break;
     }
     const out = () => row.evaluate((li) => li.classList.contains("out"));
-    let asked = dialog(admin, false);
-    await row.locator("button", { hasNotText: "Renommer" }).click();
-    if (!(await asked).includes(pseudo)) throw new Error("mauvaise question");
+    const act = (name) => admin.locator("#sheetActions button", { hasText: name });
+    await row.locator("button").click();
+    await act("Retirer partout").click();
+    if (!(await askedIn(admin, false)).includes(pseudo)) throw new Error("mauvaise question");
     await wait(500);
     if (await out()) throw new Error("retiré sans confirmation");
-    asked = dialog(admin, true);
-    await row.locator("button", { hasNotText: "Renommer" }).click();
-    await asked;
+    await act("Retirer partout").click();
+    await askedIn(admin, true);
+    await admin.locator("#sheet").waitFor({ state: "hidden", timeout: WAIT_MS });
     await admin.waitForFunction((p) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(p)), pseudo, { timeout: WAIT_MS });
-    asked = dialog(admin, false);
-    await row.locator("button", { hasText: "Réintégrer" }).click();
-    if (!(await asked).includes(pseudo)) throw new Error("mauvaise question");
+    await row.locator("button").click();
+    await act("Réintégrer partout").click();
+    if (!(await askedIn(admin, false)).includes(pseudo)) throw new Error("mauvaise question");
     await wait(500);
     if (!(await out())) throw new Error("réintégré sans confirmation");
-    asked = dialog(admin, true);
-    await row.locator("button", { hasText: "Réintégrer" }).click();
-    await asked;
+    await act("Réintégrer partout").click();
+    await askedIn(admin, true);
     await admin.waitForFunction((p) => [...document.querySelectorAll("#players li:not(.out)")].some((li) => li.textContent.includes(p)), pseudo, { timeout: WAIT_MS });
   });
   await step("admin : « Renommer » change le pseudo, une insulte est refusée avec le message", async () => {
-    const answer = (text) => new Promise((ok) => admin.once("dialog", async (d) => {
-      await d.accept(text);
-      ok(d.message());
-    }));
     const row = (name) => admin.locator("#players li", { hasText: name });
+    const rename = async (from, to) => {
+      await admin.fill("#playerSearch", from);
+      await row(from).locator("button").click();
+      await admin.fill("#renameInput", to);
+      await admin.locator("#renameForm button").click();
+    };
     const renamed = "Re" + pseudo.slice(3);
-    let asked = answer("Gros con");
-    await row(pseudo).locator("button", { hasText: "Renommer" }).click();
-    if (!(await asked).includes(pseudo)) throw new Error("mauvaise question");
-    await admin.locator("#playersMsg", { hasText: "pas accepté" }).waitFor({ timeout: WAIT_MS });
-    asked = answer(renamed);
-    await row(pseudo).locator("button", { hasText: "Renommer" }).click();
-    await asked;
-    await admin.fill("#playerSearch", renamed);
-    await row(renamed).waitFor({ timeout: WAIT_MS });
-    asked = answer(pseudo);
-    await row(renamed).locator("button", { hasText: "Renommer" }).click();
-    await asked;
+    await rename(pseudo, "Gros con");
+    await admin.locator("#sheetMsg", { hasText: "pas accepté" }).waitFor({ timeout: WAIT_MS });
+    await admin.keyboard.press("Escape");
+    await admin.locator("#sheet").waitFor({ state: "hidden", timeout: WAIT_MS });
+    await rename(pseudo, renamed);
+    await admin.locator("#sheet").waitFor({ state: "hidden", timeout: WAIT_MS });
+    await rename(renamed, pseudo);
+    await admin.locator("#sheet").waitFor({ state: "hidden", timeout: WAIT_MS });
     await admin.fill("#playerSearch", pseudo);
     await row(pseudo).waitFor({ timeout: WAIT_MS });
   });
   await step("admin : réunir deux comptes demande confirmation avec les deux pseudos, « Annuler » ne réunit rien, puis réunis", async () => {
     const keepName = "Garde" + hex(4), fromName = "Fond" + hex(4), fromTok = await joinApi(fromName);
     await joinApi(keepName);
-    await admin.locator("#mergeCard").waitFor({ state: "visible", timeout: WAIT_MS });
-    await admin.fill("#mergeKeep", keepName);
+    await admin.locator('.scope[data-scope="general"]').click();
+    await admin.fill("#playerSearch", keepName);
+    await admin.locator("#players li", { hasText: keepName }).locator("button").click({ timeout: WAIT_MS });
     await admin.fill("#mergeFrom", fromName);
-    let asked = dialog(admin, false);
     await admin.locator("#mergeForm button").click();
-    const question = await asked;
+    const question = await askedIn(admin, false);
     if (!question.includes(keepName) || !question.includes(fromName)) throw new Error(question);
     await wait(500);
     if ((await boardOf(fromTok)).pseudo !== fromName) throw new Error("réunis sans confirmation");
-    asked = dialog(admin, true);
     await admin.locator("#mergeForm button").click();
-    await asked;
-    await admin.waitForFunction((t) => document.getElementById("mergeMsg").textContent === t, fromName + " est réuni dans " + keepName + ".", { timeout: WAIT_MS });
+    await askedIn(admin, true);
+    await admin.locator("#toast", { hasText: fromName + " est réuni dans " + keepName + "." }).waitFor({ timeout: WAIT_MS });
     if ((await boardOf(fromTok)).pseudo !== keepName) throw new Error("l'appareil du compte réuni n'est pas sur le compte gardé");
   });
   await step("écran géant : à l'heure du début, la soirée s'affiche tout de suite, pas « Début dans 0:00 »", async () => {
@@ -1381,16 +1379,16 @@ try {
     await admin.fill("#playerSearch", name);
     const row = admin.locator("#players li", { hasText: name });
     await row.waitFor({ timeout: WAIT_MS });
-    let asked = dialog(admin, true);
-    await row.locator("button", { hasNotText: "Renommer" }).click();
-    const question = await asked;
+    await row.locator("button").click();
+    await admin.locator("#sheetActions button", { hasText: "Retirer de l'event" }).click();
+    const question = await askedIn(admin, true);
     if (!question.includes("de l'event") || !question.includes("reste au classement général")) throw new Error(question);
     await admin.waitForFunction((n) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(n) && li.textContent.includes("retiré de l'event")), name, { timeout: WAIT_MS });
     const me = await boardOf(tok);
     if (me.eventRank !== null || !me.rank) throw new Error(`place en soirée ${me.eventRank}, au général ${me.rank}`);
-    asked = dialog(admin, true);
-    await row.locator("button", { hasText: "Réintégrer" }).click();
-    if (!(await asked).includes("au classement de l'event")) throw new Error("mauvaise question");
+    await row.locator("button").click();
+    await admin.locator("#sheetActions button", { hasText: "Réintégrer à l'event" }).click();
+    if (!(await askedIn(admin, true)).includes("au classement de l'event")) throw new Error("mauvaise question");
     await admin.waitForFunction((n) => [...document.querySelectorAll("#players li:not(.out)")].some((li) => li.textContent.includes(n)), name, { timeout: WAIT_MS });
     if (!(await boardOf(tok)).eventRank) throw new Error("pas revenu dans la soirée");
   });
@@ -1506,17 +1504,15 @@ try {
     });
     await admin.locator("#editEndBtn").click();
     await admin.fill("#endAt", await at(Date.now() - 120000));
-    let asked = dialog(admin, false);
     await admin.locator("#endForm button[type=submit]").click();
-    if (!(await asked).includes("déjà passée")) throw new Error("mauvaise question");
+    if (!(await askedIn(admin, false)).includes("déjà passée")) throw new Error("mauvaise question");
     await wait(500);
     if (patched || (await admin.locator("#endForm").isHidden()) || (await status()) !== "Event en cours") throw new Error("soirée modifiée sans confirmation");
-    asked = dialog(admin, true);
     await admin.locator("#endForm button[type=submit]").click();
-    await asked;
+    await askedIn(admin, true);
     await admin.waitForFunction(() => document.getElementById("eventStatus").textContent === "Dernier event", null, { timeout: WAIT_MS });
   });
-  await step("admin dans Paramètres : la page défile d'un seul tenant, « Retour » tout en bas", async () => {
+  await step("Paramètres : « Tableau de bord admin » ouvre la page admin entière, seulement sur un appareil connecté", async () => {
     await admin.goto(BASE + "/");
     await admin.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: WAIT_MS });
     if (await admin.locator("#joinForm").isVisible()) {
@@ -1524,31 +1520,17 @@ try {
       await admin.locator("#joinForm button").first().click();
     }
     await admin.locator("#settingsBtn").click();
-    await admin.locator('#settingsTabs [data-tab="admin"]').click();
-    await admin.frameLocator("#settingsAdmin iframe").locator("#app").waitFor({ state: "visible", timeout: WAIT_MS });
-    await admin.waitForFunction(() => {
-      const frame = document.querySelector("#settingsAdmin iframe"), root = frame.contentDocument.documentElement;
-      return root.scrollHeight <= root.clientHeight && frame.getBoundingClientRect().bottom <= document.getElementById("settingsBack").getBoundingClientRect().top;
-    }, null, { timeout: WAIT_MS });
+    await admin.locator("#settingsAdmin").click();
+    await admin.locator("#app").waitFor({ state: "visible", timeout: WAIT_MS });
+    await page.goto(BASE + "/");
+    await page.waitForFunction(() => document.documentElement.dataset.ready === "1", null, { timeout: WAIT_MS });
+    await click("settingsBtn");
+    await shown("settingsApp");
+    if (await $("#settingsAdmin").isVisible()) throw new Error("lien admin montré à un joueur");
+    await click("settingsBack");
+    await shown("menu");
   });
-  await step("admin dans Paramètres : Échap après un clic dans le tableau de bord revient à l'accueil", async () => {
-    await admin.frameLocator("#settingsAdmin iframe").locator("h2:visible").first().click();
-    await admin.keyboard.press("Escape");
-    await admin.locator("#menu").waitFor({ state: "visible", timeout: WAIT_MS });
-  });
-  await step("admin dans Paramètres sans réseau : l'onglet Admin ne fait pas d'erreur", async () => {
-    const before = problems.length;
-    await admin.context().setOffline(true);
-    try {
-      await admin.locator("#settingsBtn").click();
-      await admin.locator('#settingsTabs [data-tab="admin"]').click();
-      await wait(1500);
-      if (problems.length > before) throw new Error(problems.slice(before).join(" ; "));
-    } finally {
-      await admin.context().setOffline(false);
-      await admin.close();
-    }
-  });
+  await admin.close();
   const back = (p) => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   for (const direct of [true, false]) {
     await step(`écran géant ${direct ? "en direct" : "sans WebSocket, réseau coupé à la fin"} : « Event fini ! » sans confettis à zéro, « Bravo » et confettis sur un classement relu après les derniers scores`, async () => {
@@ -1626,11 +1608,7 @@ try {
   });
   const playersRead = (url) => url.pathname === "/api/admin/players";
   const signIn = async (p) => {
-    await p.goto(BASE + "/admin");
-    await p.fill("#loginName", "Navigateur");
-    await p.fill("#loginKey", KEY);
-    await p.locator("#loginForm button").first().click();
-    await p.locator("#app").waitFor({ state: "visible", timeout: WAIT_MS });
+    await loginAdmin(p);
     await p.waitForLoadState("networkidle");
   };
   await step("admin : relecture toutes les 30 s, tout de suite au retour sur l'onglet, nouvel essai 10 s après un démarrage raté", async () => {
@@ -1659,7 +1637,7 @@ try {
       await other.locator("#playersMsg", { hasText: "réessaie" }).waitFor({ timeout: WAIT_MS });
       await other.unroute(who);
       await other.clock.runFor(11000);
-      await other.locator("#mergeCard").waitFor({ state: "visible", timeout: 3000 });
+      await other.locator("#views").waitFor({ state: "visible", timeout: 3000 });
     } finally {
       await other.close();
     }
@@ -1745,14 +1723,12 @@ try {
       patched = 0;
       await other.locator("#editEndBtn").click();
       await other.fill("#startAt", later.toISOString().slice(0, 16));
-      let asked = dialog(other, false);
       await other.locator("#endForm button[type=submit]").click();
-      if (!(await asked).includes("futur")) throw new Error("mauvaise question");
+      if (!(await askedIn(other, false)).includes("futur")) throw new Error("mauvaise question");
       await wait(500);
       if (patched || (await state()) !== "Event en cours") throw new Error("soirée modifiée sans confirmation");
-      asked = dialog(other, true);
       await other.locator("#endForm button[type=submit]").click();
-      await asked;
+      await askedIn(other, true);
       await other.waitForFunction(() => document.getElementById("eventStatus").textContent === "Prochain event", null, { timeout: WAIT_MS });
       await other.locator("#editEndBtn").click();
       await save();
@@ -1774,19 +1750,17 @@ try {
       await other.locator("#editEndBtn").click();
       const remove = other.locator("#deleteEventBtn");
       await remove.waitFor({ state: "visible", timeout: WAIT_MS });
-      let asked = dialog(other, false);
       await remove.click();
-      if (!(await asked).includes("Soirée à supprimer")) throw new Error("mauvaise question");
+      if (!(await askedIn(other, false)).includes("Soirée à supprimer")) throw new Error("mauvaise question");
       await wait(500);
       if ((await current()).name !== "Soirée à supprimer") throw new Error("supprimée sans confirmation");
       await other.route("**/api/admin/players**", async (route) => {
         await wait(800);
         await route.continue().catch(() => {});
       });
-      asked = dialog(other, true);
       await remove.click();
-      await asked;
-      await other.locator("#eventMsg", { hasText: "Event supprimé." }).waitFor({ timeout: WAIT_MS });
+      await askedIn(other, true);
+      await other.locator("#toast", { hasText: "Event supprimé." }).waitFor({ timeout: WAIT_MS });
       const left = await current();
       if ((left && left.name === "Soirée à supprimer") || (await other.locator("#eventName").textContent()) === "Soirée à supprimer") throw new Error("soirée toujours là");
       if (await other.locator("#endForm").isVisible()) throw new Error("formulaire resté ouvert");
@@ -1805,10 +1779,10 @@ try {
       await other.close();
     }
   });
-  const mockedAdmin = async (viewport, { event: shown, shift, timezoneId } = {}) => {
+  const mockedAdmin = async (viewport, { event: shown, shift, timezoneId, list } = {}) => {
     const HOUR = 3600000, now = Date.now();
     const fake = (i, extra = {}) => ({ id: "f" + i, pseudo: "Joueur" + String(i).padStart(2, "0"), best: 100000 - i * 100, banned: 0, removed: 0, runs: 3, suspect: null, active: false, ...extra });
-    const players = Array.from({ length: 24 }, (_, i) => fake(i + 1)).concat(fake(25, { pseudo: "Élodie", best: 50 }));
+    const players = list ? list.map((extra, i) => fake(i + 1, extra)) : Array.from({ length: 24 }, (_, i) => fake(i + 1)).concat(fake(25, { pseudo: "Élodie", best: 50 }));
     const event = shown || { id: 7, name: "Space Tartinade #3", opensAt: now - HOUR, closesAt: now + 3.5 * HOUR, status: "open" };
     const last = { version: "1.0.0", page: "/", platform: "iPhone", ua: "iPhone", standalone: false, device: "390x844", trail: "", stack: "" };
     const group = (id, onCurrent) => ({ id, kind: "erreur", message: "TypeError " + id, source: "/js/app/main.js:1:1", count: 1, sessions: 1, platforms: { iPhone: 1 }, firstAt: now - HOUR, lastAt: now - 2 * HOUR, versions: 1, onCurrent, last });
@@ -1843,7 +1817,8 @@ try {
     }
   });
   await step("admin : « Nouvel event » en jaune une fois ouvert, nom et fin pré-remplis, « Annuler » referme", async () => {
-    const other = await mockedAdmin();
+    const HOUR = 3600000, ended = Date.now() - 24 * HOUR;
+    const other = await mockedAdmin(undefined, { event: { id: 7, name: "Space Tartinade #3", opensAt: ended - 4.5 * HOUR, closesAt: ended, status: "closed" } });
     const form = () => other.evaluate(() => {
       const ms = (id) => new Date(document.getElementById(id).value).getTime();
       const btn = document.getElementById("newEventBtn");
@@ -1858,11 +1833,9 @@ try {
       await other.fill("#eventEndInput", "2026-12-06T01:00");
       await other.fill("#eventStartInput", "2026-12-05T20:00");
       if ((await other.inputValue("#eventEndInput")) !== "2026-12-06T01:00") throw new Error("fin choisie écrasée");
-      await other.locator("#editEndBtn").click();
-      if (await other.locator("#eventForm").isVisible() || (await other.getAttribute("#newEventBtn", "aria-expanded")) !== "false" || (await other.getAttribute("#editEndBtn", "aria-expanded")) !== "true") throw new Error("deux formulaires ouverts");
-      await other.locator("#endForm [data-close]").click();
-      const closed = await other.evaluate(() => ({ edit: !document.getElementById("endForm").hidden, expanded: document.getElementById("editEndBtn").getAttribute("aria-expanded") }));
-      if (closed.edit || closed.expanded !== "false") throw new Error(JSON.stringify(closed));
+      await other.locator("#eventForm [data-close]").click();
+      const closed = await form();
+      if (closed.open || closed.expanded !== "false") throw new Error(JSON.stringify(closed));
     } finally {
       await other.close();
     }
@@ -1882,10 +1855,9 @@ try {
       await other.locator('.scope[data-scope="general"]').click();
       await other.locator("#playersMsg").waitFor({ state: "visible", timeout: WAIT_MS });
       await other.fill("#playerSearch", "Joueur01");
-      const asked = dialog(other, false);
-      await other.locator("#players li", { hasText: "Joueur01" }).locator("button", { hasNotText: "Renommer" }).click();
-      const question = await asked;
-      if (!question.includes("du classement de l'event")) throw new Error(question);
+      await other.locator("#players li", { hasText: "Joueur01" }).locator("button").click();
+      const labels = await other.locator("#sheetActions button").allTextContents();
+      if (labels.join() !== "Retirer de l'event,Retirer partout") throw new Error(labels.join());
       if ((await other.getAttribute('.scope[data-scope="event"]', "aria-selected")) !== "true") throw new Error("onglet Event plus marqué");
     } finally {
       await other.close();
@@ -1894,11 +1866,6 @@ try {
   await step("admin : état de la soirée et confirmations à l'heure du serveur, pas à celle de l'appareil", async () => {
     const HOUR = 3600000, now = Date.now();
     const other = await mockedAdmin(undefined, { shift: -2 * HOUR, event: { id: 7, name: "Space Tartinade #3", opensAt: now - 3 * HOUR, closesAt: now - HOUR, status: "open" } });
-    const asked = [];
-    other.on("dialog", (d) => {
-      asked.push(d.message());
-      d.dismiss();
-    });
     try {
       const sent = await edited(other);
       const state = await other.evaluate(() => [document.getElementById("eventStatus").textContent, !document.getElementById("editEndBtn").hidden]);
@@ -1907,7 +1874,7 @@ try {
       if (await other.locator("#deleteEventBtn").isVisible()) throw new Error("« Supprimer » proposé pour une soirée ouverte");
       await other.locator("#endForm button[type=submit]").click();
       await other.locator("#endForm").waitFor({ state: "hidden", timeout: WAIT_MS });
-      if (asked.length || sent.length !== 1) throw new Error("confirmation demandée : " + asked.join(" / "));
+      if (await other.locator("#ask").isVisible() || sent.length !== 1) throw new Error("confirmation demandée");
     } finally {
       await other.close();
     }
@@ -1931,16 +1898,80 @@ try {
   await step("admin : erreur « pas revue depuis la dernière mise en ligne » seulement quand c'est vrai, équipe sans lettre de rôle", async () => {
     const other = await mockedAdmin();
     try {
-      await other.locator("#errorsBtn").click();
+      await other.locator('[data-view="errors"]').click();
       await other.locator("#errors li").nth(1).waitFor({ timeout: WAIT_MS });
       const metas = await other.evaluate(() => [...document.querySelectorAll("#errors summary")].map((s) => s.textContent));
       if (metas[0].includes("version en ligne") || metas[0].includes("pas revue") || !metas[1].includes("pas revue depuis la dernière mise en ligne")) throw new Error(JSON.stringify(metas));
+      await other.locator('[data-view="team"]').click();
       await other.locator("#team li").first().waitFor({ timeout: WAIT_MS });
       if (await other.locator("#team .pos").count()) throw new Error("lettre de rôle encore là");
     } finally {
       await other.close();
     }
   });
+  await step("admin : filtres « à vérifier », « actifs » et « retirés » avec leur nombre, vrai rang gardé, filtre vide enlevé", async () => {
+    const other = await mockedAdmin(undefined, { list: [{ suspect: "high" }, { active: true }, { active: true }, { removed: 1 }] });
+    try {
+      const chips = await other.locator("#filters button").allTextContents();
+      if (chips.join() !== "1 à vérifier,2 actifs,1 retiré") throw new Error(chips.join());
+      await other.locator('[data-filter="active"]').click();
+      const rows = await other.locator("#players li .pos").allTextContents();
+      if (rows.join() !== "2,3") throw new Error(rows.join());
+      await other.route(playersRead, (route) => route.fulfill({ json: { scope: "event", event: null, players: [], stats: { players: 0, runs: 0 } } }));
+      await back(other);
+      await other.locator("#filters").waitFor({ state: "hidden", timeout: WAIT_MS });
+      if ((await other.getAttribute('[data-filter="active"]', "aria-pressed")) !== "false") throw new Error("filtre vide gardé");
+    } finally {
+      await other.close();
+    }
+  });
+  await step("admin : « Terminer maintenant » demande confirmation, puis envoie l'heure du serveur comme fin", async () => {
+    const other = await mockedAdmin(undefined, { shift: -600000 });
+    try {
+      const sent = await edited(other);
+      await other.locator("#editEndBtn").click();
+      await other.locator("#closeNowBtn").click();
+      await askedIn(other, false);
+      if (sent.length) throw new Error("terminé sans confirmation");
+      await other.locator("#closeNowBtn").click();
+      await askedIn(other, true);
+      await other.locator("#toast", { hasText: "Event terminé." }).waitFor({ timeout: WAIT_MS });
+      if (sent.length !== 1 || Object.keys(sent[0]).join() !== "closesAt" || Math.abs(sent[0].closesAt - (Date.now() - 600000)) > 10000) throw new Error(JSON.stringify(sent));
+    } finally {
+      await other.close();
+    }
+  });
+  for (const [width, height] of [[320, 568], [390, 844], [820, 1180], [1440, 900]]) {
+    await step(`admin en ${width} px : rien ne dépasse, tout se touche, pseudo de 16 lettres en entier, fiche dans l'écran`, async () => {
+      const long = "Maximilienne-Ann";
+      const other = await mockedAdmin({ width, height }, { list: [{ pseudo: long, suspect: "slow" }, {}] });
+      const fits = async (where) => {
+        const bad = await other.evaluate(() => {
+          const seen = [...document.querySelectorAll("button, a, input, select, summary")].filter((el) => el.offsetParent);
+          return { wide: document.documentElement.scrollWidth - window.innerWidth, small: seen.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.id || el.textContent) };
+        });
+        if (bad.wide > 0 || bad.small.length) throw new Error(where + " : " + JSON.stringify(bad));
+      };
+      try {
+        await fits("event");
+        const name = await other.locator("#players .name").first().evaluate((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth && getComputedStyle(el).overflow !== "visible", lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) }));
+        if (name.text !== long || name.cut || name.lines > (width < 390 ? 2 : 1)) throw new Error(JSON.stringify(name));
+        const side = await other.evaluate(() => document.querySelector(".event").getBoundingClientRect().right <= document.querySelector(".ranking").getBoundingClientRect().left);
+        if (side !== width >= 900) throw new Error("deux colonnes : " + side);
+        await other.locator("#players button").first().click();
+        await fits("fiche");
+        const box = await other.locator("#sheet .box").boundingBox();
+        if (box.y < 0 || box.y + box.height > height + 1) throw new Error("fiche hors de l'écran : " + JSON.stringify(box));
+        await other.locator("#sheet [data-shut]").click();
+        for (const view of ["errors", "team"]) {
+          await other.locator(`[data-view="${view}"]`).click();
+          await fits(view);
+        }
+      } finally {
+        await other.close();
+      }
+    });
+  }
   for (const path of ["/", "/ecran", "/admin", "/confidentialite"]) {
     await step(`police hébergée, rien demandé ailleurs : ${path}`, async () => {
       const context = await browser.newContext(SAFARI ? devices["iPhone 13"] : {});
