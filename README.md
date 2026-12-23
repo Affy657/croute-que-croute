@@ -562,7 +562,7 @@ Après :
 ### Hébergement et quotas
 
 - Cloudflare gratuit : Workers et D1 (Europe de l'Ouest). Jeu en JavaScript sans compilation, API en TypeScript.
-- `wrangler.jsonc` : date de compatibilité 2026-11-03, la plus récente connue de wrangler en local, `no_nodejs_compat`. Pour la monter : la changer, `npm run types`, `npm run test:api`.
+- `wrangler.jsonc` : date de compatibilité 2026-12-17, la plus récente connue de wrangler en local, `no_nodejs_compat`. Pour la monter : la changer, `npm run types`, `npm run test:api`.
 - Limites par jour : 100 000 requêtes, 5 millions de lignes lues, 100 000 écrites. Au-delà, API en erreur jusqu'à 1 h du matin.
 - Requêtes mesurées (hors fichiers) : 6 à l'arrivée, 3,5 par partie, 2 par minute sur l'accueil, 6 sur Classement, rien en veille. 150 personnes à 30 parties : 25 000 requêtes, un quart de la limite. Limite atteinte vers 28 000 parties par jour.
 - Durable Objects, à part : 100 000 demandes et 13 000 Go-s par jour. Une demande par record, joueur, changement admin ou connexion d'écran. Rien en hibernation. Quota tombé : l'écran passe au secours.
