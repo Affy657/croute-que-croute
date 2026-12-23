@@ -1,7 +1,7 @@
-import { dots, FUR, line, oval, own, rr, TAU } from "./kit.js";
+import { dots, FUR, line, oval, own, rr, TAU, volume } from "./kit.js";
 
 /** @type {Record<string, Tint>} */
-const HATS = {
+export const HATS = {
   ninja(ctx, C) {
     ctx.strokeStyle = C.void;
     ctx.lineWidth = 1.6;
@@ -62,6 +62,7 @@ const HATS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    volume(ctx, -5, -8, 13, 16, 0.3);
     ctx.fillStyle = "#e0a640";
     ctx.beginPath();
     ctx.moveTo(-13.5, -1.5);
@@ -94,6 +95,8 @@ const HATS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    volume(ctx, -4, -18, 15, 13);
+    ctx.fillStyle = FUR;
     ctx.beginPath();
     rr(ctx, -11.5, -6, 23, 8, 2);
     ctx.fill();
@@ -136,8 +139,17 @@ const HATS = {
     ctx.lineWidth = 4.8;
     ctx.strokeStyle = C.void;
     ctx.stroke();
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = "#e0a640";
+    ctx.stroke();
+    ctx.lineWidth = 1.7;
     ctx.strokeStyle = "#ffe27a";
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#fffbe0";
+    ctx.beginPath();
+    ctx.ellipse(0, -33, 11, 3.6, 0, Math.PI * 0.55, Math.PI * 0.85);
     ctx.stroke();
   },
   nightcap(ctx, C) {
@@ -155,6 +167,7 @@ const HATS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    volume(ctx, -2, -15, 17, 12, 0.3);
     dots(ctx, C.mustard, [[-8, -9, 1.1], [0, -15, 1], [6, -8, 0.9], [15, -12, 0.9], [21, -3, 0.8]]);
     ctx.fillStyle = FUR;
     ctx.beginPath();
@@ -264,6 +277,7 @@ const HATS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    volume(ctx, -5, -13, 8, 18, 0.35);
     ctx.fillStyle = C.flame;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -294,6 +308,7 @@ const HATS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    volume(ctx, -2, -14, 13, 13, 0.2);
     ctx.strokeStyle = "#9e1426";
     ctx.lineWidth = 1.2;
     line(ctx, [[-6, -4], [-3, -13], [4, -18]]);
@@ -316,7 +331,7 @@ const HATS = {
     ctx.translate(0, -19);
     ctx.strokeStyle = C.void;
     ctx.lineWidth = 1.8;
-    ctx.fillStyle = "#1f1b2b";
+    ctx.fillStyle = "#373050";
     ctx.beginPath();
     ctx.moveTo(-21, 1);
     ctx.quadraticCurveTo(-18, -6, -13, -8);
@@ -327,6 +342,7 @@ const HATS = {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    volume(ctx, -5, -14, 13, 11, 0.2);
     ctx.strokeStyle = C.mustard;
     ctx.lineWidth = 1.4;
     ctx.beginPath();

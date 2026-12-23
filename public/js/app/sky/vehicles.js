@@ -1,9 +1,9 @@
 import { PALETTE } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
-import { disc, INK, TAU } from "./kit.js";
+import { disc, INK, layer, TAU } from "./kit.js";
 
 /** @type {Art} */
-export function roadster(ctx, s) {
+function car(ctx, s) {
   const line = Math.max(1, s * 0.022), suit = "#f1f3f7";
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -32,48 +32,78 @@ export function roadster(ctx, s) {
   ctx.strokeStyle = suit;
   ctx.lineWidth = s * 0.055;
   ctx.stroke();
-  ctx.fillStyle = "rgba(190, 230, 255, 0.45)";
+  ctx.fillStyle = "rgba(190, 230, 255, 0.5)";
   ctx.strokeStyle = INK;
   ctx.lineWidth = line;
   ctx.beginPath();
-  ctx.moveTo(s * 0.13, -s * 0.11);
-  ctx.lineTo(s * 0.05, -s * 0.25);
-  ctx.lineTo(s * 0.03, -s * 0.11);
+  ctx.moveTo(s * 0.2, -s * 0.09);
+  ctx.quadraticCurveTo(s * 0.12, -s * 0.2, s * 0.06, -s * 0.25);
+  ctx.lineTo(s * 0.04, -s * 0.24);
+  ctx.quadraticCurveTo(s * 0.06, -s * 0.16, s * 0.08, -s * 0.09);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  const g = ctx.createLinearGradient(0, -s * 0.12, 0, s * 0.08);
-  g.addColorStop(0, "#ff4a4f");
-  g.addColorStop(1, "#a8141e");
+  const g = ctx.createLinearGradient(0, -s * 0.15, 0, s * 0.1);
+  g.addColorStop(0, "#ff6a63");
+  g.addColorStop(0.45, "#e0202c");
+  g.addColorStop(1, "#7c0d18");
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(-s * 0.5, 0);
-  ctx.quadraticCurveTo(-s * 0.5, -s * 0.1, -s * 0.4, -s * 0.11);
-  ctx.lineTo(-s * 0.1, -s * 0.12);
-  ctx.lineTo(s * 0.1, -s * 0.1);
-  ctx.quadraticCurveTo(s * 0.35, -s * 0.08, s * 0.5, -s * 0.02);
-  ctx.quadraticCurveTo(s * 0.54, s * 0.05, s * 0.46, s * 0.08);
-  ctx.lineTo(-s * 0.46, s * 0.08);
-  ctx.quadraticCurveTo(-s * 0.52, s * 0.06, -s * 0.5, 0);
+  ctx.moveTo(-s * 0.5, -s * 0.02);
+  ctx.bezierCurveTo(-s * 0.51, -s * 0.11, -s * 0.44, -s * 0.15, -s * 0.34, -s * 0.145);
+  ctx.bezierCurveTo(-s * 0.24, -s * 0.14, -s * 0.2, -s * 0.1, -s * 0.12, -s * 0.085);
+  ctx.quadraticCurveTo(0, -s * 0.07, s * 0.1, -s * 0.09);
+  ctx.bezierCurveTo(s * 0.2, -s * 0.13, s * 0.42, -s * 0.12, s * 0.5, -s * 0.03);
+  ctx.quadraticCurveTo(s * 0.55, s * 0.04, s * 0.48, s * 0.09);
+  ctx.lineTo(-s * 0.46, s * 0.09);
+  ctx.quadraticCurveTo(-s * 0.52, s * 0.07, -s * 0.5, -s * 0.02);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
   ctx.beginPath();
-  ctx.moveTo(-s * 0.4, -s * 0.07);
-  ctx.lineTo(s * 0.3, -s * 0.055);
+  ctx.moveTo(-s * 0.45, -s * 0.09);
+  ctx.quadraticCurveTo(-s * 0.36, -s * 0.13, -s * 0.24, -s * 0.095);
+  ctx.moveTo(s * 0.14, -s * 0.075);
+  ctx.quadraticCurveTo(s * 0.3, -s * 0.105, s * 0.42, -s * 0.06);
   ctx.stroke();
+  ctx.strokeStyle = "rgba(60, 5, 14, 0.7)";
+  ctx.beginPath();
+  ctx.moveTo(s * 0.09, -s * 0.06);
+  ctx.quadraticCurveTo(s * 0.12, s * 0.02, s * 0.08, s * 0.06);
+  ctx.lineTo(-s * 0.14, s * 0.06);
+  ctx.quadraticCurveTo(-s * 0.17, 0, -s * 0.15, -s * 0.06);
+  ctx.moveTo(-s * 0.1, -s * 0.015);
+  ctx.lineTo(-s * 0.05, -s * 0.015);
+  ctx.stroke();
+  ctx.fillStyle = "#fff3c4";
+  ctx.beginPath();
+  ctx.ellipse(s * 0.47, -s * 0.02, s * 0.022, s * 0.034, -0.6, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = "#ffb04a";
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.49, -s * 0.01, s * 0.012, s * 0.03, 0, 0, TAU);
+  ctx.fill();
   ctx.strokeStyle = INK;
-  for (const x of [-0.32, 0.32]) {
+  for (const x of [-0.31, 0.32]) {
     ctx.fillStyle = "#17131f";
     ctx.beginPath();
     ctx.arc(x * s, s * 0.08, s * 0.1, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "#b9bec8";
-    disc(ctx, x * s, s * 0.08, s * 0.045);
+    ctx.fillStyle = "#cfd4de";
+    disc(ctx, x * s, s * 0.08, s * 0.062);
+    ctx.fillStyle = "#4b4f60";
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.3;
+      disc(ctx, x * s + Math.cos(a) * s * 0.038, s * 0.08 + Math.sin(a) * s * 0.038, s * 0.013);
+    }
+    disc(ctx, x * s, s * 0.08, s * 0.012);
   }
 }
+
+/** @type {Art} */
+export const roadster = (ctx, s) => layer(ctx, "roadster", s, 0.6, car);
 
 const LIGHTS = ["#ffd84a", "#ff6bb5", "#6be8ff"];
 

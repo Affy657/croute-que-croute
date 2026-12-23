@@ -4,18 +4,17 @@ import { Resvg } from "@resvg/resvg-js";
 const toast = "M-14 21 Q-20 21 -20 15 L-20 -5.04 C-26.4 -26.04 -2.4 -29.4 0 -19.32 C2.4 -29.4 26.4 -26.04 20 -5.04 L20 15 Q20 21 14 21 Z";
 const GAME = { bg: "#0d0b24", star: "#fff6e0" };
 
+const jet = (x, y, w, l, color) => `<path d="M${x - w * 0.8} ${y} C${x - w * 1.5} ${y + l * 0.38} ${x - w * 0.35} ${y + l * 0.62} ${x} ${y + l} C${x + w * 0.35} ${y + l * 0.62} ${x + w * 1.5} ${y + l * 0.38} ${x + w * 0.8} ${y} Z" fill="${color}"/>`;
+
 function svg(pad, theme) {
   const size = 80 + pad * 2;
   const booster = (bx) => `
-    <polygon points="${bx - 4.5},26 ${bx + 4.5},26 ${bx},45" fill="url(#flame)"/>
-    <rect x="${bx - 5}" y="13" width="10" height="14" rx="3" fill="#d5dbe8" stroke="#0d0b24" stroke-width="1.8"/>`;
+    ${[["#ff7a1a", 1], ["#ffcf33", 0.67], ["#fff6e0", 0.35]].map(([color, k]) => jet(bx, 26, 4.4 * k, 19 * k, color)).join("")}
+    <rect x="${bx - 5}" y="13" width="10" height="14" rx="3" fill="#d5dbe8" stroke="#0d0b24" stroke-width="1.8"/>
+    <rect x="${bx + 1.6}" y="21" width="2.5" height="3" fill="#aab3c9"/>
+    <rect x="${bx - 3.4}" y="21" width="1.8" height="3" fill="#f7f9ff"/>
+    <rect x="${bx - 4.1}" y="24" width="8.2" height="1.7" fill="#d08a45"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-40 - pad} ${-32 - pad} ${size} ${size}">
-  <defs>
-    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffcf33"/>
-      <stop offset="1" stop-color="#ff7a1a"/>
-    </linearGradient>
-  </defs>
   <rect x="${-40 - pad}" y="${-32 - pad}" width="${size}" height="${size}" fill="${theme.bg}"/>
   <circle cx="${-24 - pad / 3}" cy="${-20 - pad / 3}" r="1.2" fill="${theme.star}" opacity="0.8"/>
   <circle cx="${27 + pad / 3}" cy="${-12 - pad / 4}" r="0.9" fill="${theme.star}" opacity="0.7"/>
@@ -23,8 +22,14 @@ function svg(pad, theme) {
   ${booster(-12)}
   ${booster(12)}
   <path d="${toast}" fill="#c0712f" stroke="#0d0b24" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="${toast}" transform="translate(0 2) scale(0.78)" fill="#f6c983"/>
-  <rect x="-7" y="-5.5" width="14" height="11" rx="3" fill="#fff1a8" transform="translate(-1 3) rotate(10.3)"/>
+  <path d="${toast}" fill="#3a1018" opacity="0.3"/>
+  <path d="${toast}" transform="translate(-0.7 -0.6) scale(0.93)" fill="#c0712f"/>
+  <path d="${toast}" transform="translate(-0.3 1.6) scale(0.82)" fill="#3a1018" opacity="0.3"/>
+  <path d="${toast}" transform="translate(0 2) scale(0.78)" fill="#e9b26d"/>
+  <path d="${toast}" transform="translate(0.2 2.2) scale(0.69)" fill="#f6c983"/>
+  <rect x="-7" y="-5.5" width="14" height="11" rx="3" fill="#f2c94c" transform="translate(-1 3.8) rotate(10.3)"/>
+  <rect x="-7" y="-5.5" width="14" height="9.5" rx="3" fill="#ffe27a" transform="translate(-1 3) rotate(10.3)"/>
+  <rect x="-5" y="-4" width="6" height="2" rx="1" fill="#fff6c8" transform="translate(-1 3) rotate(10.3)"/>
 </svg>`;
 }
 

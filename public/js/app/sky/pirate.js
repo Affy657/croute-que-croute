@@ -1,6 +1,6 @@
 import { SKY } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
-import { ball, clipped, disc, dots, INK, ink, TAU, tone } from "./kit.js";
+import { ball, clipped, disc, dots, INK, ink, layer, TAU, tone } from "./kit.js";
 
 const SWELL = [[-0.62, 0.3, 0.5], [0.66, 0.3, -0.4]];
 const RING = { rx: 1.45, ry: 0.4, tilt: -0.2, w: 0.2, lap: 0.42 };
@@ -114,8 +114,8 @@ function palmTree(ctx, r, x, y, size, lean, clock, P) {
   ctx.restore();
 }
 
-/** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P */
-function skullIsland(ctx, r, clock, P) {
+/** @param {Ctx} ctx @param {number} r @param {Sky["pirate"]} P */
+function skullIsland(ctx, r, P) {
   ctx.fillStyle = P.shallow;
   ctx.globalAlpha *= 0.7;
   blob(ctx, r, SHORE.map(([x, y, s]) => [x, y, s + 0.08]));
@@ -131,8 +131,6 @@ function skullIsland(ctx, r, clock, P) {
   ctx.fill();
   dots(ctx, r, P.jungleDark, [[-0.36, 0.1, 0.1], [0.4, 0.14, 0.11], [-0.2, 0.3, 0.08], [0.22, 0.32, 0.09], [0.42, -0.18, 0.08], [-0.4, -0.2, 0.08]]);
   skullRock(ctx, r, P);
-  palmTree(ctx, r, -0.5, 0.26, 0.85, -1, clock, P);
-  palmTree(ctx, r, 0.54, 0.28, 0.95, 1, clock, P);
   ctx.strokeStyle = P.mark;
   ctx.lineWidth = Math.max(1, r * 0.035);
   ctx.lineCap = "round";
@@ -144,8 +142,8 @@ function skullIsland(ctx, r, clock, P) {
   ctx.stroke();
 }
 
-/** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P @param {boolean} front */
-function ringHalf(ctx, r, clock, P, front) {
+/** @param {Ctx} ctx @param {number} r @param {Sky["pirate"]} P @param {boolean} front */
+function water(ctx, r, P, front) {
   const { rx, ry, tilt, w } = RING, from = front ? 0 : Math.PI, to = front ? Math.PI : TAU;
   ctx.save();
   ctx.lineCap = "butt";
@@ -161,7 +159,14 @@ function ringHalf(ctx, r, clock, P, front) {
   ctx.lineWidth = w * r * 0.3;
   ctx.globalAlpha *= 0.55;
   ctx.stroke();
-  ctx.globalAlpha /= 0.55;
+  ctx.restore();
+}
+
+/** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P @param {boolean} front */
+function ringHalf(ctx, r, clock, P, front) {
+  const { rx, ry, tilt, w } = RING, from = front ? 0 : Math.PI, to = front ? Math.PI : TAU;
+  layer(ctx, front ? "tide" : "ebb", r, 1.65, (g) => water(g, r, P, front));
+  ctx.save();
   ctx.setLineDash([r * 0.1, r * 0.22]);
   ctx.lineDashOffset = -clock * r * 0.25;
   ctx.strokeStyle = P.foam;
@@ -321,12 +326,14 @@ export function pirate(ctx, r, clock) {
   const P = SKY.pirate, front = Math.sin(clock * RING.lap) > 0;
   ringHalf(ctx, r, clock, P, false);
   if (!front) shipOnRing(ctx, r, clock, P);
-  ball(ctx, r, P.light, P.dark);
+  layer(ctx, "ocean", r, 1.05, (g) => ball(g, r, P.light, P.dark));
+  clipped(ctx, r, () => swell(ctx, r, clock, P));
+  layer(ctx, "island", r, 1.05, (g) => clipped(g, r, () => skullIsland(g, r, P)));
   clipped(ctx, r, () => {
-    swell(ctx, r, clock, P);
-    skullIsland(ctx, r, clock, P);
+    palmTree(ctx, r, -0.5, 0.26, 0.85, -1, clock, P);
+    palmTree(ctx, r, 0.54, 0.28, 0.95, 1, clock, P);
   });
-  tone(ctx, r);
+  layer(ctx, "pirate", r, 1.05, tone);
   ringHalf(ctx, r, clock, P, true);
   if (front) shipOnRing(ctx, r, clock, P);
 }

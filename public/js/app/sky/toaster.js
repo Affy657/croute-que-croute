@@ -1,6 +1,6 @@
 import { SKY } from "../../shared/palette.js";
 import { rr, toastPath } from "../art/kit.js";
-import { clipped, disc, INK, ink, onSphere, TAU } from "./kit.js";
+import { clipped, disc, INK, ink, layer, onSphere, rims, TAU } from "./kit.js";
 
 const POP_S = 6, DROP_S = 0.5, POP_AT = 5, SNAP_S = 0.12, EJECT = 0.6, SHOWN_AT = 3.5, WISPS = 3;
 const SLOTS = [[0.08, -0.74, 0.12, 1], [-0.08, -0.55, 0, -1]];
@@ -66,6 +66,7 @@ function chrome(ctx, r) {
     ctx.fill();
     ctx.restore();
     disc(ctx, -r * 0.22, -r * 0.62, r * 0.035);
+    rims(ctx, r);
   });
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r);
@@ -123,9 +124,9 @@ function steam(ctx, x, y, r, clock, heat, seed) {
   ctx.globalAlpha = base;
 }
 
-/** @type {Move} */
-export function toaster(ctx, r, clock) {
-  const T = SKY.toaster, w = r * 0.56, hop = lever(clock);
+/** @type {Art} */
+function shell(ctx, r) {
+  const T = SKY.toaster;
   chrome(ctx, r);
   onSphere(ctx, r, 0.86, 0.12, () => {
     ctx.fillStyle = T.slot;
@@ -146,6 +147,12 @@ export function toaster(ctx, r, clock) {
     ctx.lineTo(Math.cos(light + 2.2) * r * 0.08, Math.sin(light + 2.2) * r * 0.08);
     ctx.stroke();
   });
+}
+
+/** @type {Move} */
+export function toaster(ctx, r, clock) {
+  const T = SKY.toaster, w = r * 0.56, hop = lever(clock);
+  layer(ctx, "toaster", r, 1.05, shell);
   for (const [x, y, delay, turn] of SLOTS) {
     const g = grill(clock, delay);
     slot(ctx, x * r, y * r, w * 0.64, r);

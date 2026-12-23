@@ -2,7 +2,7 @@ import { fakeCtx } from "./env.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { drawToast, drawProjectile, drawTrail } from "../../public/js/app/sprites.js";
-import { GEAR, SPREADS } from "../../public/js/shared/palette.js";
+import { GEAR, PALETTE, SPREADS } from "../../public/js/shared/palette.js";
 import { PROJECTILES, projectile } from "../../public/js/game/projectiles.js";
 import { BODIES, PASSERS } from "../../public/js/app/planets.js";
 
@@ -43,6 +43,17 @@ test("tartine écrasée avec toute la tenue : pas d'erreur", () => {
   const look = Object.fromEntries(Object.entries(GEAR).map(([kind, g]) => [g.slot, kind]));
   const r = draw(look, [{ dx: 3, dy: 4, r: 5 }]);
   assert.deepEqual(r.bad, []);
+});
+
+test("éclaboussure : couleur de la garniture du couteau, confiture sinon", () => {
+  const fills = (kind) => {
+    const { ctx } = fakeCtx(), seen = [];
+    drawToast(new Proxy(ctx, { set: (o, k, v) => { if (k === "fillStyle") seen.push(v); return Reflect.set(o, k, v); } }), BARE, [{ dx: 3, dy: 4, r: 5, kind }]);
+    return seen;
+  };
+  assert.ok(fills("slime").includes(SPREADS.slime.color));
+  assert.ok(!fills("slime").includes(PALETTE.jam));
+  for (const kind of [null, undefined, "constructor"]) assert.ok(fills(kind).includes(PALETTE.jam));
 });
 
 for (const kind of Object.keys(PROJECTILES)) {
@@ -95,4 +106,37 @@ test("couteau tartiné de chaque garniture : pas d'erreur", () => {
     drawProjectile(ctx, projectile("knife", 120, 80, 0, 600, 0, { spread }));
     assert.deepEqual(bad, [], spread);
   }
+});
+
+test("images gardées : un emplacement par taille, une clé par dessin", () => {
+  const sizes = new Map(), drawings = new Map();
+  const still = (_, slot, key, box, draw) => {
+    const { ctx } = fakeCtx(), calls = [];
+    draw(new Proxy({}, {
+      get: (__, k) => {
+        const v = ctx[k];
+        return typeof v === "function" ? (...args) => (calls.push([k, ...args]), v(...args)) : v;
+      },
+      set: (__, k, v) => (calls.push([k, v]), Reflect.set(ctx, k, v))
+    }));
+    const ops = JSON.stringify(calls), id = slot + " / " + key;
+    assert.deepEqual(box, sizes.get(slot) || box, slot);
+    assert.equal(ops, drawings.get(id) || ops, id);
+    sizes.set(slot, box);
+    drawings.set(id, ops);
+  };
+  const spreads = Object.keys(SPREADS), inSlot = (slot) => [null, ...Object.keys(GEAR).filter((k) => GEAR[k].slot === slot)];
+  const marks = [[], [{ a: 0.5, len: 8 }], [{ a: 0.5, len: 8 }, { a: 2.6, len: 9 }], [{ a: 1.5, len: 8 }]];
+  const { ctx } = fakeCtx();
+  const wear = (look) => drawToast(ctx, { ...BARE, ...look }, null, PALETTE, false, still);
+  for (const bread of inSlot("bread")) {
+    for (const spread of spreads) wear({ bread, spread });
+    for (const head of inSlot("head")) for (const scars of marks) wear({ bread, head, scars });
+  }
+  for (const kind of Object.keys(PROJECTILES)) for (const spread of [null, ...spreads]) {
+    const o = projectile(kind, 120, 80, 300, 600, kind === "whisk" ? 4 : 0, { spread });
+    drawTrail(ctx, o, PALETTE, still);
+    drawProjectile(ctx, o, PALETTE, still);
+  }
+  assert.ok(sizes.size > Object.keys(PROJECTILES).length + 2);
 });

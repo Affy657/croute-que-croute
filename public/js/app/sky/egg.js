@@ -1,5 +1,5 @@
 import { SKY } from "../../shared/palette.js";
-import { dots, INK, ink, TAU, toastie } from "./kit.js";
+import { dots, INK, ink, layer, rims, TAU, toastie } from "./kit.js";
 
 const RIBBON = { rx: 1.38, ry: 0.34, tilt: 0.22, w: 0.13, lap: 0.55 };
 const BULGE = 0.12, ZIG = 8;
@@ -70,6 +70,7 @@ function shell(ctx, r, P) {
   ctx.beginPath();
   ctx.ellipse(-r * 0.36, -r * 0.5, r * 0.12, r * 0.24, 0.5, 0, TAU);
   ctx.fill();
+  rims(ctx, r);
   ctx.restore();
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r);
@@ -146,10 +147,12 @@ function hopper(ctx, r, clock) {
 /** @type {Move} */
 export function egg(ctx, r, clock) {
   const P = SKY.egg, front = Math.sin(clock * RIBBON.lap) > 0;
-  ribbon(ctx, r, P, false);
+  layer(ctx, "ribbon", r, 1.6, (g) => ribbon(g, r, P, false));
   if (!front) hopper(ctx, r, clock);
-  shell(ctx, r, P);
-  ribbon(ctx, r, P, true);
-  knot(ctx, r, P);
+  layer(ctx, "egg", r, 1.6, (g) => {
+    shell(g, r, P);
+    ribbon(g, r, P, true);
+    knot(g, r, P);
+  });
   if (front) hopper(ctx, r, clock);
 }

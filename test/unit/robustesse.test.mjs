@@ -18,6 +18,21 @@ test("netteté baissée (téléphone lent, ou iPhone en économie d'énergie à 
   assert.equal(savedQuality("x:" + now, now), 0);
 });
 
+test("téléphone de 2 Go ou moins : le jeu démarre moins net", () => {
+  const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+  const width = (memory) => {
+    Object.defineProperty(navigator, "deviceMemory", { value: memory, configurable: true });
+    const cv = canvas();
+    createScene(cv, canvas());
+    delete navigator.deviceMemory;
+    return cv.width;
+  };
+  Object.assign(window, { innerWidth: 400, innerHeight: 800, devicePixelRatio: 3, matchMedia: () => ({ matches: false }) });
+  assert.equal(width(2), 600);
+  assert.equal(width(4), 800);
+  assert.equal(width(undefined), 800);
+});
+
 test("partie lancée avec une hauteur invalide (fenêtre de 0 px) : la tartine part d'une vraie place et peut mourir", () => {
   let seed = 7;
   const sim = createSim(() => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296), { y: NaN });

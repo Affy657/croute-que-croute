@@ -53,13 +53,27 @@ export function onSphere(ctx, r, x, y, draw) {
 }
 
 /** @type {Art} */
-export function tone(ctx, r) {
+export function rims(ctx, r) {
+  for (const [side, from, tint, clear] of /** @type {[number, number, string, string][]} */ ([[-1, 1.12, SKY.bounce, SKY.bounceOut], [1, 1.2, SKY.rim, SKY.rimOut]])) {
+    const c = side * r * 0.3, g = ctx.createRadialGradient(c, c, r * from, c, c, r * 1.43);
+    g.addColorStop(0, clear);
+    g.addColorStop(1, tint);
+    ctx.fillStyle = g;
+    ctx.fillRect(-r, -r, 2 * r, 2 * r);
+  }
+}
+
+/** @param {Ctx} ctx @param {number} r */
+export function tone(ctx, r, depth = 1) {
   clipped(ctx, r, () => {
-    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+    const alpha = ctx.globalAlpha, g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
     g.addColorStop(0, SKY.lit);
     g.addColorStop(1, SKY.shade);
     ctx.fillStyle = g;
+    ctx.globalAlpha = alpha * depth;
     ctx.fillRect(-r, -r, 2 * r, 2 * r);
+    ctx.globalAlpha = alpha;
+    rims(ctx, r);
   });
   outline(ctx, r);
 }
@@ -108,3 +122,32 @@ export function toastie(ctx, w, head) {
 }
 
 export const GOLD = "255, 207, 51";
+
+/** @type {Map<string, { cv: HTMLCanvasElement, r: number, sharp: number }>} */
+const LAYERS = new Map();
+
+/** @param {Ctx} ctx */
+export function sharpness(ctx) {
+  const m = ctx.getTransform && ctx.getTransform();
+  return m ? Math.hypot(m.a, m.b) : 0;
+}
+
+/** @param {Ctx} ctx @param {string} name @param {number} r @param {number} reach @param {Art} draw */
+export function layer(ctx, name, r, reach, draw, sharp = sharpness(ctx)) {
+  if (!sharp) {
+    ctx.save();
+    draw(ctx, r);
+    ctx.restore();
+    return;
+  }
+  let l = LAYERS.get(name);
+  const size = Math.ceil(2 * r * reach * sharp), side = size / sharp;
+  if (!l || l.r !== r || l.sharp !== sharp) {
+    const cv = l ? l.cv : document.createElement("canvas"), g = /** @type {Ctx} */ (cv.getContext("2d"));
+    cv.width = cv.height = size;
+    g.setTransform(sharp, 0, 0, sharp, size / 2, size / 2);
+    draw(g, r);
+    LAYERS.set(name, l = { cv, r, sharp });
+  }
+  ctx.drawImage(l.cv, -side / 2, -side / 2, side, side);
+}

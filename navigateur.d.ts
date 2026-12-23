@@ -20,6 +20,7 @@ interface HTMLCanvasElement {
 }
 
 interface Navigator {
+  deviceMemory?: number;
   standalone?: boolean;
   audioSession?: { type: string };
 }
@@ -281,6 +282,7 @@ interface Splash {
   dx: number;
   dy: number;
   r: number;
+  kind?: string | null;
 }
 
 interface Zone {
@@ -314,6 +316,26 @@ interface SkyArt {
   body: Planet | null;
   r: number;
   at: number;
+}
+
+type Box4 = [x: number, y: number, w: number, h: number];
+type Still = (ctx: Ctx, slot: string, key: string, box: Box4, draw: (ctx: Ctx) => void) => void;
+
+interface Stamp {
+  cv: HTMLCanvasElement;
+  g: Ctx;
+  key: string | null;
+}
+
+interface Stamps {
+  still: Still;
+  sharpen(k: number): void;
+}
+
+interface RingPal {
+  ringLight: string;
+  ring: string;
+  ringDark: string;
 }
 
 interface Star extends Pt {

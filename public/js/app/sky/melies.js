@@ -1,6 +1,6 @@
 import { SKY } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
-import { ball, disc, dots, INK, ink, TAU, tone } from "./kit.js";
+import { ball, disc, dots, INK, ink, layer, TAU, tone } from "./kit.js";
 
 const SPLAT = [[0, 0, 0.17], [-0.15, 0.05, 0.08], [0.15, 0.04, 0.07], [0.02, -0.16, 0.07], [-0.17, -0.1, 0.06], [0.13, -0.12, 0.05]];
 const DRIPS = [[-0.08, 0.3, 0.07], [0.06, 0.4, 0.08], [-0.17, 0.18, 0.05]];
@@ -85,11 +85,9 @@ function puffs(ctx, r) {
   ctx.fill();
 }
 
-/** @type {Move} */
-export function melies(ctx, r, clock) {
-  const M = SKY.melies, line = Math.max(1.2, r * 0.045), t = clock % 5;
-  ctx.save();
-  if (t > 4.5) ctx.translate(Math.sin(clock * 70) * r * 0.015, 0);
+/** @type {Art} */
+function face(ctx, r) {
+  const M = SKY.melies, line = Math.max(1.2, r * 0.045);
   ball(ctx, r, M.light, M.dark);
   dots(ctx, r, M.spot, [[0.72, -0.42, 0.07], [0.84, 0.1, 0.06], [-0.8, -0.32, 0.05], [0.5, -0.74, 0.05], [-0.62, 0.42, 0.05]]);
   ctx.save();
@@ -143,6 +141,32 @@ export function melies(ctx, r, clock) {
   ctx.moveTo(-r * 0.13, r * 0.53);
   ctx.quadraticCurveTo(r * 0.02, r * 0.6, r * 0.16, r * 0.52);
   ctx.stroke();
+}
+
+/** @type {Art} */
+function landing(ctx, r) {
+  ctx.save();
+  ctx.translate(-r * 0.3, -r * 0.2);
+  ctx.rotate(-2.5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = ink(r);
+  ctx.lineJoin = "round";
+  capsule(ctx, r);
+  ctx.fillStyle = SKY.melies.goo;
+  disc(ctx, r * 0.02, -r * 0.1, r * 0.06);
+  disc(ctx, r * 0.03, r * 0.11, r * 0.05);
+  ctx.restore();
+  puffs(ctx, r);
+}
+
+/** @type {Move} */
+export function melies(ctx, r, clock) {
+  const M = SKY.melies, line = Math.max(1.2, r * 0.045), t = clock % 5;
+  ctx.save();
+  if (t > 4.5) ctx.translate(Math.sin(clock * 70) * r * 0.015, 0);
+  layer(ctx, "face", r, 1.05, face);
+  ctx.strokeStyle = M.feature;
+  ctx.lineCap = "round";
   if (clock % 4.5 < 0.15) {
     ctx.lineWidth = line * 1.3;
     ctx.beginPath();
@@ -165,19 +189,11 @@ export function melies(ctx, r, clock) {
   ctx.beginPath();
   ctx.arc(r * 0.3, -r * 0.16, r * 0.13, 0.25 * Math.PI, 0.75 * Math.PI);
   ctx.stroke();
-  tone(ctx, r);
+  layer(ctx, "melies", r, 1.05, tone);
   ctx.save();
   ctx.translate(-r * 0.3, -r * 0.2);
   goo(ctx, r, clock);
-  ctx.rotate(-2.5);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = ink(r);
-  ctx.lineJoin = "round";
-  capsule(ctx, r);
-  ctx.fillStyle = SKY.melies.goo;
-  disc(ctx, r * 0.02, -r * 0.1, r * 0.06);
-  disc(ctx, r * 0.03, r * 0.11, r * 0.05);
   ctx.restore();
-  puffs(ctx, r);
+  layer(ctx, "landing", r, 1.35, landing);
   ctx.restore();
 }

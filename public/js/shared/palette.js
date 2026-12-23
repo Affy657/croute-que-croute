@@ -12,9 +12,14 @@ export const PALETTE = {
   butter: "#fff1a8",
   steel: "#d5dbe8",
   "steel-dark": "#7d8499",
+  "steel-light": "#f7f9ff",
+  "steel-mid": "#aab3c9",
   handle: "#4a2c1d",
+  "handle-light": "#7d4e33",
+  copper: "#d08a45",
   ink: "#fff6e0",
   wood: "#d9a066",
+  "wood-light": "#f2c78f",
   "wood-dark": "#a86b3c",
   trail: "rgba(255, 246, 224, 0.6)",
   "trail-end": "rgba(255, 246, 224, 0)"
@@ -58,19 +63,21 @@ export const SKY = {
   lit: "rgba(13, 11, 36, 0)",
   shade: "rgba(13, 11, 36, 0.72)",
   gleam: "rgba(255, 246, 224, 0.14)",
+  rim: "rgba(255, 240, 214, 0.85)", rimOut: "rgba(255, 240, 214, 0)", bounce: "rgba(150, 110, 255, 0.5)", bounceOut: "rgba(150, 110, 255, 0)",
+  backdrop: { night: "#0b0a20", glow: "#281a52", cold: "#17264f", dust: ["#fff6e0", "#cfd8ff", "#cfd8ff", "#ffd9b0", "#d9c4ff"] },
   pancake: {
-    base: "#c26d2c", crater: "#7a3a17", floor: "#a65a22",
+    base: "#c26d2c", crater: "#7a3a17", floor: "#a65a22", lip: "#ee9d58",
     sideLight: "#a77c47", side: "#6f3d1a", topLight: "#b19666", top: "#9c6e39",
     glazeLight: "#789a38", glaze: "#396318", jarLight: "#9a2a3f", jar: "#580d1e", jam: "#440917"
   },
-  violet: { band: "#a77fe0", storm: "rgba(255, 207, 51, 0.4)" },
-  green: { light: "#4f9a55", dark: "#122b1c", band: "#a6d16a", ring: "#c8d65a" },
+  violet: { bands: ["#8d5fd0", "#4b2a80", "#a77fe0", "#5b3494", "#c39cf0"], storm: "#ffcf33", stormDark: "#b9743f", ringLight: "#ffe08a", ring: "#d9a02f", ringDark: "#8a5f2a" },
+  green: { light: "#5fb35f", dark: "#122b1c", bands: ["#8cc861", "#2f6f45", "#b9dd78", "#3f8a50", "#79b85c"], ringLight: "#eef0a0", ring: "#b7c653", ringDark: "#63793a" },
   speakers: {
     base: "#74419f", land: "#4f9a3f", landEdge: "#2f6526",
     box: "#1a1030", rim: "#4e3f75", rimLight: "#9583bd", cone: "#3d3060", wave: "#a77fd0"
   },
-  moons: { light: "#5fa85a", dark: "#143320", crater: "#2c6435", floor: "#468a48" },
-  rock: { light: "#bf6a2c", dark: "#341910", crater: "#713617", floor: "#9c4f22" },
+  moons: { light: "#5fa85a", dark: "#143320", crater: "#2c6435", floor: "#468a48", lip: "#96d68a", sea: "rgba(24, 74, 44, 0.45)" },
+  rock: { light: "#bf6a2c", dark: "#341910", crater: "#713617", floor: "#9c4f22", lip: "#eb9a55", sea: "rgba(84, 36, 14, 0.4)" },
   tung: { light: "#e6bd85", wood: "#bf8a4c", dark: "#6b4421", grain: "#7d5129", bat: "#f0d3a0", batDark: "#b58a52", eye: "#fff6e0", nose: "#8a5a2e" },
   toaster: {
     sky: "#2c2650", skyLight: "#928bc2", horizon: "#d9d3f2", ground: "#1f1a35", groundLight: "#5c5487", rim: "rgba(13, 11, 36, 0.6)", shine: "#ffffff",

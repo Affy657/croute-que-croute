@@ -1,5 +1,5 @@
 import { SKY } from "../../shared/palette.js";
-import { INK, ink, TAU, toastie } from "./kit.js";
+import { INK, ink, layer, rims, TAU, toastie } from "./kit.js";
 
 const RIBS = [[-0.58, 0.44], [0.58, 0.44], [-0.3, 0.5], [0.3, 0.5], [0, 0.52]];
 const CUTS = [[[-0.56, -0.02], [-0.16, -0.06], [-0.4, -0.32]], [[0.56, -0.02], [0.16, -0.06], [0.4, -0.32]], [[-0.08, 0.14], [0.08, 0.14], [0, 0]]];
@@ -56,19 +56,9 @@ function witch(ctx, s, clock) {
   ctx.restore();
 }
 
-/** @type {Move} */
-export function pumpkin(ctx, r, clock) {
-  const P = SKY.pumpkin, a = clock * 0.9, front = Math.sin(a) > 0, t = clock % 4, flicker = 0.82 + 0.18 * Math.sin(clock * 13) * Math.sin(clock * 7.3);
-  const fly = () => {
-    const depth = 0.85 + 0.15 * Math.sin(a);
-    ctx.save();
-    ctx.rotate(-0.2);
-    ctx.translate(Math.cos(a) * r * 1.45, Math.sin(a) * r * 0.42 - r * 0.12);
-    ctx.scale(front ? -depth : depth, depth);
-    witch(ctx, r * 0.55, clock);
-    ctx.restore();
-  };
-  if (!front) fly();
+/** @type {Art} */
+function gourd(ctx, r) {
+  const P = SKY.pumpkin;
   ctx.fillStyle = P.stem;
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r);
@@ -102,6 +92,27 @@ export function pumpkin(ctx, r, clock) {
   shade.addColorStop(1, SKY.shade);
   ctx.fillStyle = shade;
   ctx.fillRect(-r * 1.1, -r, r * 2.2, r * 2);
+  rims(ctx, r * 1.02);
+  ctx.restore();
+}
+
+/** @type {Move} */
+export function pumpkin(ctx, r, clock) {
+  const P = SKY.pumpkin, a = clock * 0.9, front = Math.sin(a) > 0, t = clock % 4, flicker = 0.82 + 0.18 * Math.sin(clock * 13) * Math.sin(clock * 7.3);
+  const fly = () => {
+    const depth = 0.85 + 0.15 * Math.sin(a);
+    ctx.save();
+    ctx.rotate(-0.2);
+    ctx.translate(Math.cos(a) * r * 1.45, Math.sin(a) * r * 0.42 - r * 0.12);
+    ctx.scale(front ? -depth : depth, depth);
+    witch(ctx, r * 0.55, clock);
+    ctx.restore();
+  };
+  if (!front) fly();
+  layer(ctx, "pumpkin", r, 1.3, gourd);
+  ctx.save();
+  ribs(ctx, r, RIBS);
+  ctx.clip();
   const spill = ctx.createRadialGradient(0, r * 0.12, 0, 0, r * 0.12, r * 0.85);
   spill.addColorStop(0, P.spill);
   spill.addColorStop(1, P.spillOut);

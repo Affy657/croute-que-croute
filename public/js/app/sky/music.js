@@ -1,5 +1,5 @@
 import { SKY } from "../../shared/palette.js";
-import { BEAT, clipped, disc, INK, ink, onSphere, TAU, tone } from "./kit.js";
+import { BEAT, clipped, disc, INK, ink, layer, onSphere, sharpness, TAU, tone } from "./kit.js";
 
 const LANDS = [
   { x: -0.45, y: -0.2, parts: [[0, 0, 0.32], [0.22, -0.15, 0.22], [-0.1, 0.25, 0.2], [0.3, 0.15, 0.15]] },
@@ -67,9 +67,8 @@ function land(ctx, r, parts, S = SKY.speakers) {
   for (const [x, y, s] of parts) disc(ctx, x * r, y * r, s * r);
 }
 
-/** @type {Move} */
-export function speakers(ctx, r, clock) {
-  waves(ctx, r, clock);
+/** @type {Art} */
+function loud(ctx, r) {
   ctx.fillStyle = SKY.speakers.base;
   disc(ctx, 0, 0, r);
   clipped(ctx, r, () => {
@@ -79,6 +78,12 @@ export function speakers(ctx, r, clock) {
     onSphere(ctx, r, x, y, (light) => speaker(ctx, s * r, light));
   }
   tone(ctx, r);
+}
+
+/** @type {Move} */
+export function speakers(ctx, r, clock) {
+  waves(ctx, r, clock);
+  layer(ctx, "loud", r, 1.05, loud);
 }
 
 const DUNES = [
@@ -108,18 +113,24 @@ function boom(ctx, r, clock) {
   ctx.restore();
 }
 
-/** @type {Move} */
-export function bass(ctx, r, clock) {
-  const S = SKY.bass, pump = (1 - ((clock / BEAT) % 1)) ** 3, k = 1 + 0.025 * pump;
-  boom(ctx, r, clock);
-  ctx.save();
-  ctx.scale(k, k);
+/** @type {Art} */
+function dunes(ctx, r) {
+  const S = SKY.bass;
   ctx.fillStyle = S.base;
   disc(ctx, 0, 0, r);
   clipped(ctx, r, () => {
     for (const l of DUNES) onSphere(ctx, r, l.x, l.y, () => land(ctx, r, l.parts, S));
   });
+}
+
+/** @type {Move} */
+export function bass(ctx, r, clock) {
+  const S = SKY.bass, sharp = sharpness(ctx), pump = (1 - ((clock / BEAT) % 1)) ** 3, k = 1 + 0.025 * pump;
+  boom(ctx, r, clock);
+  ctx.save();
+  ctx.scale(k, k);
+  layer(ctx, "dunes", r, 1.05, dunes, sharp);
   for (const [x, y, s] of WOOFERS) onSphere(ctx, r, x, y, (light) => speaker(ctx, s * r * (1 + 0.08 * pump), light, S));
-  tone(ctx, r);
+  layer(ctx, "bass", r, 1.05, tone, sharp);
   ctx.restore();
 }

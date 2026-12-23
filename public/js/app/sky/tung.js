@@ -1,7 +1,7 @@
 import { SKY } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
 import { rock } from "./classic.js";
-import { BEAT, INK, TAU } from "./kit.js";
+import { BEAT, INK, layer, TAU } from "./kit.js";
 
 const GRAIN = [[-0.11, -0.05, -0.36, 0.025], [-0.03, -0.03, -0.18, -0.015], [0.09, -0.06, -0.33, -0.02]];
 
@@ -125,7 +125,7 @@ function tung(ctx, s, clock) {
 
 /** @type {Move} */
 export function stage(ctx, r, clock) {
-  rock(ctx, r);
+  layer(ctx, "stage", r, 1.05, rock);
   ctx.save();
   ctx.translate(0, -r * 0.95);
   tung(ctx, r * 2.5, clock);
