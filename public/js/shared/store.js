@@ -26,7 +26,8 @@ export const KEYS = {
   touchHold: "cv-doigt",
   invincible: "cv-invincible",
   diag: "cv-diag",
-  arrival: "cv-arrivee"
+  arrival: "cv-arrivee",
+  push: "cv-notifs"
 };
 
 /** @param {() => Storage} storage @returns {Store} */

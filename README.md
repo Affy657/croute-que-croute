@@ -228,7 +228,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 
 ### Base
 
-- Tables : `profiles` (joueurs), `sessions` (une clé par appareil), `runs` (parties), `events` et `entries` (soirées), `links` (codes de liaison), `signed_out` (clés sorties par « Déconnecter les autres »), `google_states` (demandes Google en cours), `admins` et `admin_invites`, `client_errors`, `sound_reports`. Colonnes dans `migrations/`.
+- Tables : `profiles` (joueurs), `sessions` (une clé par appareil), `runs` (parties), `events` et `entries` (soirées), `links` (codes de liaison), `signed_out` (clés sorties par « Déconnecter les autres »), `google_states` (demandes Google en cours), `admins` et `admin_invites`, `client_errors`, `sound_reports`, `push_subs` (notifications). Colonnes dans `migrations/`.
 - `invalid` à 1 dans `runs` : partie retirée des records, gardée, ignorée par la Progression.
 - Le serveur refuse le départ d'une partie d'une ancienne version, sauf celle de la version juste d'avant (`APP_PREVIOUS`), pour une partie lancée pendant une mise en ligne. Pour nettoyer des records, l'heure de début dit donc sur quel réglage une partie a été jouée, à cette version près.
 
@@ -287,6 +287,25 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 - Hors ligne : « Pas de réseau : classement de 21h04 » après 2 demandes ratées. Le compte à rebours suit l'heure.
 - Heure du serveur : `now` de chaque réponse, décalage pris au milieu de la demande (entre l'envoi et la réception), pour que la latence ne fasse pas reculer le compte à rebours. Le direct n'envoie pas d'heure (« change » et « pong » seulement) : seules les réponses aux demandes recalent l'horloge.
 - Onglet caché : aucune demande. Sans soirée proche : une par minute. Toutes les 10 s, un onglet oublié faisait 17 000 requêtes par jour.
+
+## Notifications
+
+Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications », « Activer » ou « Couper ». Sans les clés VAPID, la carte reste cachée et `PUT /api/me/push` répond 404.
+
+- Trois envois, titre au nom de la soirée :
+  - ouverture : « C'est parti ! », à chaque appareil abonné, dans les 30 min après le début (`OPEN_WINDOW_MS`). Un abonnement pris pendant une soirée ouverte ne la reçoit pas ;
+  - podium : un joueur du top 3 de la soirée qui recule à cause d'une partie reçoit « X te passe devant : tu es 2e » (ou « te sort du podium »). Une fois toutes les 2 min au plus par appareil (`QUIET_MS`) ;
+  - résultat : le top 3, une fois, 30 s après la fin (`RESULTS_AFTER_MS`, les 15 s de marge plus 15 s), pas pour une soirée finie depuis plus d'une heure.
+- Retirés exclus partout, comme dans les classements.
+- Une tâche planifiée tourne chaque minute (`triggers` dans `wrangler.jsonc`, `tick` dans `src/routes/push.ts`). Elle envoie au plus 20 messages (`BATCH`) : chaque envoi chiffre le message (RFC 8291) et le gratuit donne 10 ms de calcul par tâche planifiée. Au-delà de 20 abonnés, l'ouverture part par lots, minute après minute : 600 appareils dans la fenêtre de 30 min.
+- Un abonnement par appareil, rattaché à sa clé (`push_subs.token_hash`) : il suit une fusion de comptes et part avec « Déconnecter les autres ». Une adresse de push ne sert qu'à un appareil. Ménage des abonnements sans clé à chaque heure pile.
+- Adresses de push acceptées : services de Google, Apple, Mozilla et Microsoft seulement, en `https` (`cleanSub`). Sinon n'importe qui ferait envoyer des requêtes au serveur vers l'adresse de son choix.
+- Réponse 404 ou 410 du service : abonnement effacé. Autre erreur : gardé, rien n'est renvoyé.
+- Le téléphone renvoie son abonnement une fois par jour (`keepPush`) : les services en changent parfois, et une clé changée le refait.
+- iPhone : seulement dans l'appli de l'écran d'accueil, iOS 16.4 ou plus. Dans Safari, la carte dit d'installer le jeu. Notifications refusées : la carte dit de les autoriser dans les réglages, le navigateur ne redemande plus.
+- Toucher une notification ouvre le jeu, ou revient sur l'onglet déjà ouvert (`sw.js`).
+- Clés : `npm run cles-push` les crée sans rien écrire sur le disque. En ligne : `npx wrangler secret put VAPID_PUBLIC` et `VAPID_PRIVATE`, posées par le propriétaire. En local : les deux lignes dans `.dev.vars`. Une clé changée : chaque téléphone se réabonne dans la journée.
+- Pas vérifié en vrai : le navigateur des tests refuse l'abonnement. Le chiffrement suit l'exemple de la RFC à l'octet près et l'affichage par `sw.js` est vérifié dans Chromium. Avant la première soirée : s'abonner sur un Android et un iPhone, puis ouvrir une soirée d'essai.
 
 ## Son
 
@@ -523,6 +542,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.5 | 09/11 | admin : recherche d'un pseudo, liste raccourcie, soirée en cours en jaune, formulaires pré-remplis | |
 | 1.6 | 11/11 | admin : soirée à venir supprimable, onglets Mobile et PC sans plafond ; apostrophe de l'iPhone dans un pseudo, bruitages gardés hors ligne | |
 | 1.7 | 16/11 | classement : les 100 premiers au lieu de 30 | |
+| 1.8 | 23/12 | pseudo guidé (erreur précise en direct, pseudo pris signalé avec 3 variantes libres), insultes refusées dans les pseudos, « Renommer » dans l'admin, notifications push (ouverture de soirée, podium, résultat) | |
 
 ## Erreurs des joueurs
 
@@ -569,6 +589,7 @@ Après :
 - `wrangler.jsonc` : date de compatibilité 2026-12-17, la plus récente connue de wrangler en local, `no_nodejs_compat`. Pour la monter : la changer, `npm run types`, `npm run test:api`.
 - Limites par jour : 100 000 requêtes, 5 millions de lignes lues, 100 000 écrites. Au-delà, API en erreur jusqu'à 1 h du matin.
 - Requêtes mesurées (hors fichiers) : 6 à l'arrivée, 3,5 par partie, 2 par minute sur l'accueil, 6 sur Classement, rien en veille. 150 personnes à 30 parties : 25 000 requêtes, un quart de la limite. Limite atteinte vers 28 000 parties par jour.
+- Notifications, avec les clés : 1 440 tâches planifiées par jour (5 permises par compte au gratuit, une seule utilisée), une petite lecture des soirées à chaque fois. Une lecture d'une ligne en plus par partie finie pendant une soirée. Envois limités à 50 requêtes externes par exécution au gratuit, 20 utilisées.
 - Durable Objects, à part : 100 000 demandes et 13 000 Go-s par jour. Une demande par record, joueur, changement admin ou connexion d'écran. Rien en hibernation. Quota tombé : l'écran passe au secours.
 - Pour les tenir : index partout, classement en mémoire mis à jour sur place, rien écran éteint, demandes simultanées sur la même lecture (`cached`).
 - Mesuré sur 24 h (584 parties) : 425 lignes lues et 5,6 écrites par partie, avant la fiche légère : à remesurer en soirée. Pointe : 401 parties en une heure à 10 joueurs.
@@ -595,8 +616,8 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `public/js/game/` : le jeu sans affichage, partagé avec les tests.
 - `public/js/app/` : `main.js` (branchements), `state.js` (état partagé), `run.js` (boucle, partie, mort), `over.js` (écran de fin), `pages.js` (navigation), `screens.js` (affichage), dessin, son, succès, serveur. Dessins dans `art/` et `sky/`.
 - `public/js/admin/`, `ecran/`, `shared/` (stockage, `palette.js`, `banner.js`).
-- `src/` : `worker.ts` (routes), `db.ts` (base et cache), `live.ts` et `slots.ts` (direct), `validate.ts`, `security.ts`.
-- `src/routes/` : `board.ts` (classements, écran), `player.ts` (inscription, reprise, pseudo), `look.ts` (tenue, progression), `card.ts` (fiche), `runs.ts` (parties), `link.ts` (codes, fusion), `google.ts`, `admin.ts`, `diag.ts`, `errors.ts`.
+- `src/` : `worker.ts` (routes et tâche planifiée), `db.ts` (base et cache), `live.ts` et `slots.ts` (direct), `push.ts` (chiffrement et envoi des notifications), `validate.ts`, `security.ts`.
+- `src/routes/` : `board.ts` (classements, écran), `player.ts` (inscription, reprise, pseudo), `look.ts` (tenue, progression), `card.ts` (fiche), `runs.ts` (parties), `link.ts` (codes, fusion), `google.ts`, `push.ts` (abonnements, envois), `admin.ts`, `diag.ts`, `errors.ts`.
 - `CLAUDE.md` et `.claude/` : consignes et réglages de Claude Code. `.worktreeinclude` : fichiers hors git copiés dans un worktree, sans lesquels le jeu n'a ni son ni clés de test.
 
 ### Types
@@ -618,6 +639,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 | Options de `deploy` | `-- --pendant-soiree` en urgence, `-- --sans-github` si GitHub ne répond pas. Un commit README ou images garde le résultat d'avant. Un passage d'Équité reste valable tant qu'aucun fichier de ses `paths` n'a changé |
 | `npm run verif` | Prod en lecture seule : versions, pages, 6 sons, connexion en direct (ping et pong), faux envoi de partie qui doit répondre 401. L'adresse `.fr` ne donne qu'un avertissement, qui ne compte pas comme échec. `npm run verif -- 0.46.1+373facb` exige cette version |
 | `npm run icons`, `npm run qr` | Regénérer icônes et QR codes |
+| `npm run cles-push` | Créer les clés VAPID des notifications (voir Notifications) |
 
 ## Tests
 
@@ -667,6 +689,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `live` : page d'un autre site refusée au direct.
 - `migrations` : au-dessus de la 0015, ni `DROP TABLE`, ni `DROP COLUMN`, ni `RENAME`, sauf fichier écrit dans `ALLOWED`.
 - `move` : changement d'adresse, sonde de l'ancienne adresse, 3 allers-retours, `KEPT` identique, référent, jamais la clé dans le lien, lien fabriqué ou illisible.
+- `notifs` : chiffrement à l'octet près de l'exemple de la RFC 8291, jeton VAPID, adresses de push refusées, un abonnement par appareil, ouverture par lots, podium (déjà sur le podium compris) et pause de 2 min, résultat unique, abonnement disparu, « Déconnecter les autres ». `notifs-telephone` : clé du serveur décodée, carte cachée sans clé.
 - `offline` : record après coupure, pseudo gardé.
 - `palette` : `palette.js` et `tokens.css` identiques, feuilles sans valeur en dur.
 - `record` : classement tardif sans effet sur le record.
