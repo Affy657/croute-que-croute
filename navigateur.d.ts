@@ -764,6 +764,8 @@ interface AdminPlayer {
   active: boolean;
 }
 
+type AdminFilter = "suspect" | "active" | "out";
+
 interface AdminData {
   now?: number;
   scope: "event" | "general" | "pc";

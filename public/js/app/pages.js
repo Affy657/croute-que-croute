@@ -5,7 +5,7 @@ import * as audio from "./audio.js";
 import * as ach from "./achievements.js";
 import { renderWeapons, renderAttacks, renderCredits, animateAttacks } from "./catalog.js";
 import { renderGuide } from "./guide.js";
-import { renderSettings, suggestInstall, leaveSettings } from "./settings.js";
+import { renderSettings, suggestInstall } from "./settings.js";
 import { openCard, closeCard } from "./profile.js";
 import { resetAccount } from "./account.js";
 import { ui, show, screen, openPage, renderMenu, openPicker, pickerIsOpen, renderBoard, renderGoal, renderControls, renderAll, setBoardScope } from "./screens.js";
@@ -162,7 +162,6 @@ export function closeAch() {
 }
 
 export function closeSettings() {
-  leaveSettings();
   backTo(pageFrom);
 }
 
