@@ -239,6 +239,12 @@ export async function rename(pseudo) {
   await refreshBoard();
 }
 
+/** @param {Err} err @returns {RunFail} */
+function refused(err) {
+  if (err.status === 401) refreshBoard();
+  return { error: err.status === 426 ? UPDATED : reason(err, "Hors ligne : score non compté"), status: err.status };
+}
+
 /** @param {unknown} body @returns {Promise<RunTicket | RunFail>} */
 async function launch(body) {
   const until = awake() + START_MS;
@@ -248,10 +254,7 @@ async function launch(body) {
       return await call("POST", "/api/runs", body, Math.max(1, Math.min(START_TRY_MS, until - awake())));
     } catch (e) {
       const err = /** @type {Err} */ (e);
-      if (settled(err.status) || awake() + gap >= until) {
-        if (err.status === 401) refreshBoard();
-        return { error: err.status === 426 ? UPDATED : reason(err, "Hors ligne : score non compté"), status: err.status };
-      }
+      if (settled(err.status) || awake() + gap >= until) return refused(err);
       await pause(gap);
     }
   }
@@ -304,6 +307,9 @@ function applyResult(r) {
   refreshBoard();
 }
 
+/** @param {number} tried */
+const sendGap = (tried) => (tried < SEND_TRIES - 1 ? SEND_GAP_MS : WAIT_GAP_MS);
+
 /** @param {Pending} pending @param {(() => void) | null} onWait @returns {Promise<RunAnswer>} */
 async function deliver(pending, onWait) {
   const { runId, score, device, combo, at } = pending, since = Date.now();
@@ -320,7 +326,7 @@ async function deliver(pending, onWait) {
       }
       if (i === SEND_TRIES - 1 && onWait) onWait();
       if (i >= SEND_TRIES - 1 && Date.now() - since > WAIT_MS) return { error: WAITING, runId };
-      await pause(i < SEND_TRIES - 1 ? SEND_GAP_MS : WAIT_GAP_MS);
+      await pause(sendGap(i));
       continue;
     }
     clearPending(runId);

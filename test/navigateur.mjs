@@ -13,6 +13,9 @@ const WEBKIT_NOISE = [/^Refused to apply a stylesheet because/, /\/api\/\w+ due 
 const noise = (text) => SAFARI && WEBKIT_NOISE.some((known) => known.test(text));
 const KEY = readFileSync(".dev.vars", "utf8").match(/ADMIN_KEY=(\w+)/)[1];
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function until(ready, ms = 5000) {
+  for (const end = Date.now() + ms; Date.now() < end && !ready();) await wait(100);
+}
 const hex = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("");
 const results = [], problems = [];
 let current = "";
@@ -1373,7 +1376,7 @@ try {
       try {
         await other.goto(BASE + "/ecran");
         await other.waitForFunction(() => document.getElementById("title").textContent === "Soirée finale", null, { timeout: WAIT_MS });
-        for (let i = 0; i < 50 && direct && !sockets; i++) await wait(100);
+        if (direct) await until(() => sockets > 0);
         await wait(500);
         closesAt = Date.now() + 1500;
         sure = closesAt + 5000;
