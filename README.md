@@ -348,7 +348,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 
 - Safari ne copie pas le stockage local dans l'appli installée, mais depuis iOS 17.2 il copie les cookies à l'installation. Le serveur range donc la clé dans un cookie (`cv_cle`, `HttpOnly`, `Secure`, `SameSite=Strict`, limité à `/api`, 400 jours). Un téléphone sans clé demande `POST /api/resume`.
 - Sert aussi quand Safari efface le stockage (possible après 7 jours sans visite). Pas pour une appli installée avant le compte, ni avant iOS 17.2 : utiliser le code. En local, `Secure` demande `localhost`.
-- Tant que `resume` n'a pas répondu, pas de choix du pseudo, nouvel essai toutes les 3 s : sinon le joueur se créait un 2e compte. Après une connexion par code dont le classement n'arrive pas, le jeu garde la clé.
+- Tant que `resume` n'a pas répondu, pas de choix du pseudo, nouvel essai après 3 s, puis de plus en plus espacé jusqu'à 30 s, jamais écran éteint : sinon le joueur se créait un 2e compte. Après une connexion par code dont le classement n'arrive pas, le jeu garde la clé.
 
 ### Navigateurs des applis
 
@@ -390,7 +390,7 @@ Active en prod, clés posées. Sans les clés, les 3 routes répondent 404, les 
 
 Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Paramètres, Autre appareil. Se connecter : « J'ai déjà un compte », « Continuer avec Google ». Elle ne crée pas de compte : sans compte lié, le joueur reçoit un message. Un compte Google ne se lie qu'à un joueur.
 
-- Le serveur parle à Google lui-même (`src/routes/google.ts`) : `POST /api/google/start` note la demande dans `google_states` (10 min, un seul usage) et pose le cookie `cv_google`, puis Google renvoie sur `GET /api/google/retour`, qui compare le cookie, échange le code et revient sur `/#google=<résultat>`. Google injoignable ou réponse illisible : retour sur `/#google=erreur`, jamais une page d'erreur brute. Aucun script Google dans la page, la politique de sécurité ne change pas. `start` est limité comme un lieu qui partage une IP (`JOIN_IP_LIMIT`, clé `google:`).
+- Le serveur parle à Google lui-même (`src/routes/google.ts`) : `POST /api/google/start` note la demande dans `google_states` (10 min, un seul usage) et pose le cookie `cv_google`, puis Google renvoie sur `GET /api/google/retour`, qui compare le cookie, échange le code et revient sur `/#google=<résultat>`. Google injoignable, sans réponse en 8 s ou réponse illisible : retour sur `/#google=erreur`, jamais une page d'erreur brute. Aucun script Google dans la page, la politique de sécurité ne change pas. `start` est limité comme un lieu qui partage une IP (`JOIN_IP_LIMIT`, clé `google:`).
 - On demande `openid email`, parce que la documentation de Google l'exige, mais on ne garde que `sha256("google:" + sub)` dans `profiles.google_hash`. L'adresse e-mail n'est jamais enregistrée.
 - Bouton caché sans clés, sur l'ancienne adresse (elle n'est pas déclarée chez Google), dans les navigateurs d'applis (Google y refuse la connexion) et dans l'appli iPhone de l'écran d'accueil (la page de Google s'y ouvre dans un autre stockage : à vérifier sur un vrai iPhone avant de l'ouvrir).
 - En place : projet Google Cloud `croute-que-croute-tts` sur le compte d'Adrien, appli « En production », identifiant OAuth « Application Web », URI de redirection `https://croute-que-croute.tartinesauvage.fr/api/google/retour`, clés posées avec `npx wrangler secret put GOOGLE_CLIENT_ID` et `npx wrangler secret put GOOGLE_CLIENT_SECRET`. Une autre adresse de jeu demande d'ajouter son URI chez Google. Il faut les deux clés : avec l'ID seul, le bouton s'affiche mais la connexion échoue.
@@ -429,7 +429,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 - Bungee est hébergée dans le jeu (`public/fonts/`, `@font-face` en tête de `tokens.css`, `font-display: swap`) : la feuille de Google bloquait tout l'affichage, sans délai maximum. Rien n'est demandé à un autre site au chargement. Police latine dans `SHELL`, latine étendue chargée seulement si un pseudo en a besoin.
 - `sw.js` : renouvelé à chaque version, rempli fichier par fichier avec un 2e essai. Un seul fichier raté faisait tout perdre.
 - Dans le cache : chaque fichier et chaque image de la page (`SHELL`, sinon « img pas chargé » remonte hors ligne), et les bruitages dans une liste à part (`SFX`). Hors git, un bruitage absent est sauté sans bloquer l'installation. Une réponse d'erreur est lâchée aussitôt, à l'installation comme au chargement des sons (`drop` dans `audio.js`) : laissée ouverte, elle gardait une des 6 connexions du navigateur, et sans les bruitages l'installation ne finissait plus.
-- Fichier sans réponse en 3 s (`NET_MS`, wifi saturé) : pris dans le cache, remplacé dès que le réseau arrive.
+- Fichier sans réponse en 3 s (`NET_MS`, wifi saturé) : pris dans le cache, remplacé dès que le réseau arrive. Une copie impossible à garder (stockage plein) est abandonnée sans erreur.
 - Plantage au démarrage (fichiers de deux versions, par exemple l'ancienne page du cache avec du code neuf sur réseau lent) : `boot.js` recharge. Si ça replante dans la minute, il vide le cache, retire le service worker et redemande chaque fichier au serveur avant de recharger, en ligne seulement : sur iPhone, un simple rechargement garde le module déjà en mémoire. Troisième échec : il s'arrête. Une seule recharge laissait le joueur bloqué sur l'écran.
 - Seules comptent les erreurs des fichiers du jeu (`/js/`, ou sans fichier : WebKit n'en donne pas pour un import manquant). Le script de Brave faisait recharger deux fois, cache vidé, quand le jeu chargeait lentement.
 - Une erreur dans une image n'arrête pas l'animation : l'image suivante est demandée avant de dessiner.
@@ -652,7 +652,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `deploy` : refus de `npm run deploy`.
 - `envoi` : départ relancé 12 s écran allumé, score gardé 12 h, un seul envoi à la fois, corps illisible, `waited`, erreur d'affichage sans renvoi.
 - `errors` : plafond de 60 erreurs par heure, limite par IP avant la limite commune. Côté téléphone (`errors.js`) : envoi raté renvoyé, hors ligne, script de Cloudflare ignoré.
-- `google` : empreinte sans e-mail, cookie, usage unique, 10 min, jeton refusé, Google injoignable, délier, limite du lieu, « Déconnecter les autres ».
+- `google` : empreinte sans e-mail, cookie, usage unique, 10 min, jeton refusé, Google injoignable ou muet, délier, limite du lieu, « Déconnecter les autres ».
 - `horloge` : décalage avec l'heure du serveur sans la latence.
 - `http` : IPv6 groupée par /64, plafond de 64 Ko à la lecture.
 - `inapp` : navigateurs des applis (vrais user agents).
@@ -667,6 +667,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `palette` : `palette.js` et `tokens.css` identiques, feuilles sans valeur en dur.
 - `record` : classement tardif sans effet sur le record.
 - `refus` : cause d'un refus du solveur.
+- `reprise` : essais espacés tant que la reprise rate, aucun écran éteint.
 - `resume` : reprise ratée, pas de choix du pseudo.
 - `robustesse` : netteté 12 h, hauteur invalide, ciel d'une fenêtre de 0 px, cache malgré un fichier ou un bruitage raté, seul le jeu retombe sur sa page gardée hors ligne.
 - `routes` : route admin sans `access` refusée.

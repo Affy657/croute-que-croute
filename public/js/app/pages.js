@@ -71,7 +71,7 @@ export function closeBoardCard() {
   renderBoard();
   const row = ui.boardList.querySelector(`li[data-id="${CSS.escape(/** @type {string} */ (id))}"]`);
   if (!row) return;
-  row.focus({ preventScroll: true });
+  row.querySelector(".name").focus({ preventScroll: true });
   row.scrollIntoView({ block: "nearest" });
 }
 

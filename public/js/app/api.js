@@ -9,7 +9,7 @@ import { forgetFeats } from "./achievements.js";
 const RELOAD_GAP = 15000;
 const UPDATED = "Partie pas comptée : le jeu a été mis à jour, il se recharge quand tu rejoues.";
 export const WAITING = "Pas de réseau. Ton score partira dès qu'il revient.";
-const SEND_TRIES = 3, SEND_GAP_MS = 1500, WAIT_GAP_MS = 5000, WAIT_MS = 120000, KEEP_MS = 12 * 3600 * 1000, SEND_TIMEOUT_MS = 8000, CALL_TIMEOUT_MS = 10000, RESUME_RETRY_MS = 3000;
+const SEND_TRIES = 3, SEND_GAP_MS = 1500, WAIT_GAP_MS = 5000, WAIT_MS = 120000, KEEP_MS = 12 * 3600 * 1000, SEND_TIMEOUT_MS = 8000, CALL_TIMEOUT_MS = 10000, RESUME_RETRY_MS = 3000, RESUME_RETRY_MAX_MS = 30000;
 const START_MS = 12000, START_TRY_MS = 3500, START_GAP_MS = 500, START_GAP_MAX_MS = 3000;
 
 /** @param {unknown} e @param {string} [offline] */
@@ -32,7 +32,7 @@ const ACCOUNT_KEYS = [KEYS.localBest, KEYS.myBests, KEYS.achievements, KEYS.topp
 /** @type {Net} */
 export const net = { token: store.get(KEYS.playerToken), board: null, offset: 0, online: true, updatePending: false };
 let localBest = parseInt(store.get(KEYS.localBest) || "0", 10) || 0, saved = readBests();
-let boardAsked = 0, boardShown = 0, /** @type {string | null} */ lastDevice = null, resumed = false, /** @type {Promise<void> | null} */ resuming = null, /** @type {Timer} */ retryTimer = null, /** @type {Record<string, number>} */ runBests = {}, bestsAsked = 0, draining = false;
+let boardAsked = 0, boardShown = 0, /** @type {string | null} */ lastDevice = null, resumed = false, /** @type {Promise<void> | null} */ resuming = null, /** @type {Timer} */ retryTimer = null, /** @type {Record<string, number>} */ runBests = {}, bestsAsked = 0, draining = false, resumeRetries = 0;
 /** @type {Map<string, Promise<RunAnswer>>} */
 const sending = new Map();
 let reloadAsked = false, hiddenFor = 0, hiddenAt = document.hidden ? Date.now() : 0, /** @type {((value?: unknown) => void)[]} */ wakers = [];
@@ -174,8 +174,8 @@ export async function refreshBoard() {
   if (!net.token && !resumed && !retryTimer) {
     retryTimer = setTimeout(() => {
       retryTimer = null;
-      refreshBoard();
-    }, RESUME_RETRY_MS);
+      if (!document.hidden) refreshBoard();
+    }, Math.min(RESUME_RETRY_MS * 2 ** resumeRetries++, RESUME_RETRY_MAX_MS));
   }
   emit("board");
 }

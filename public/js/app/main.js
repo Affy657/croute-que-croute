@@ -40,6 +40,7 @@ window.addEventListener("resize", () => {
 
 /** @param {PointerEvent} e */
 const go = (e) => {
+  if (e.button) return;
   if (start(replay())) {
     input.begin(e);
     e.preventDefault();

@@ -46,7 +46,7 @@ self.addEventListener("fetch", (event) => {
     settled = true;
     if (res.ok) {
       const copy = res.clone();
-      caches.open(CACHE).then((cache) => cache.put(req, copy));
+      event.waitUntil(caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {}));
     }
     return res;
   });

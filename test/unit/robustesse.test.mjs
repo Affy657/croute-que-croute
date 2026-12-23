@@ -63,6 +63,25 @@ test("cache hors ligne : seul le jeu retombe sur sa page gardée, jamais l'écra
   assert.equal(await offlineWorker({ "/": game })("/?diag=son"), game);
 });
 
+test("cache hors ligne : la copie d'un fichier est attendue jusqu'au bout, et un stockage plein ne remonte pas d'erreur", async () => {
+  const source = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
+  for (const full of [false, true]) {
+    const handlers = {}, waits = [], kept = [];
+    const self = { location: { href: "https://jeu.test/sw.js?v=1.0.0", origin: "https://jeu.test" }, addEventListener: (type, fn) => { handlers[type] = fn; } };
+    const put = async (req) => {
+      await new Promise((ok) => setTimeout(ok, 20));
+      if (full) throw new DOMException("plein", "QuotaExceededError");
+      kept.push(req.url);
+    };
+    new Function("self", "caches", "fetch", source)(self, { open: async () => ({ put }), match: async () => undefined }, async () => new Response("neuf"));
+    let answer = null;
+    handlers.fetch({ request: { method: "GET", url: "https://jeu.test/style.css", mode: "no-cors" }, respondWith: (p) => { answer = p; }, waitUntil: (p) => waits.push(p) });
+    assert.equal(await (await answer).text(), "neuf");
+    for (let i = 0; i < waits.length; i++) await waits[i];
+    assert.deepEqual(kept, full ? [] : ["https://jeu.test/style.css"]);
+  }
+});
+
 test("cache hors ligne : l'admin et ses scripts passent toujours par le réseau, jamais par une vieille copie", () => {
   const ask = offlineWorker({});
   assert.equal(ask("/js/admin/admin.js", "same-origin"), null);
