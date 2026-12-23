@@ -349,7 +349,7 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 
 - 35 succès en 7 familles : liste, conditions et objets dans `achievements.js`.
 - Skins de survie : Boosters à 80 s, Surchauffe à 100 s, Pain carbonisé à 120 s. Leurs identifiants `t90`, `t120` et `t150` sont gardés tels quels : les renommer retirerait le succès à ceux qui l'ont.
-- Tous les succès : une étoile à côté du pseudo dans les trois classements, qui scintille (fixe si le téléphone réduit les animations). Sa légende est la dernière ligne de la liste : en bas du défilement, ou juste au-dessus de « Retour » si la liste est courte. Pas de légende sans étoile. La page Succès annonce la récompense. Le serveur envoie le nombre de succès de chaque ligne (`ach`, lu dans `look`), le téléphone le compare au total : un succès ajouté au jeu retire l'étoile jusqu'à ce qu'il soit débloqué. Nombre déclaré par le téléphone, non vérifié, sans effet sur les places.
+- Tous les succès : une étoile à côté du pseudo dans les trois classements, sans animation : elle semblait cliquable. Sa légende est la dernière ligne de la liste : en bas du défilement, ou juste au-dessus de « Retour » si la liste est courte. Pas de légende sans étoile. La page Succès annonce la récompense. Le serveur envoie le nombre de succès de chaque ligne (`ach`, lu dans `look`), le téléphone le compare au total : un succès ajouté au jeu retire l'étoile jusqu'à ce qu'il soit débloqué. Nombre déclaré par le téléphone, non vérifié, sans effet sur les places.
 - Insaisissable (5 frôlés enchaînés) est très dur : sur 300 parties du robot, x3 dans 10 %, x4 dans 2 %, x5 jamais.
 - En détente : 3 s sans bouger. Un joueur immobile survit 5 s dans 0 % des cas, 3 s dans 5 à 15 %.
 - Le jeu de la tartine : avoir la sauce du chef, rattrapé à la partie suivante pour ceux qui l'ont déjà.
@@ -558,6 +558,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.7 | 16/11 | classement : les 100 premiers au lieu de 30 | |
 | 1.8 | 23/12 | pseudo guidé (erreur précise en direct, pseudo pris signalé avec 3 variantes libres), insultes refusées dans les pseudos, « Renommer » dans l'admin, notifications push (ouverture de soirée, podium, résultat) | |
 | 1.9 | 23/12 | dessins repris : planètes, couverts, tartine, logo et fond de nuit, 11 nouvelles planètes de base, jeu plus léger ; clic droit qui ne lance plus de partie, reprise espacée sans réseau | 2 |
+| 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 
 ## Erreurs des joueurs
 
