@@ -35,6 +35,7 @@ interface PlayerAdminRow {
   removed?: number;
   run_count: number;
   best_elapsed: number | null;
+  checked: number;
   last_at: number | null;
 }
 
@@ -109,7 +110,7 @@ function farAhead(rows: PlayerAdminRow[]) {
 }
 
 function suspect(p: PlayerAdminRow, ahead: string | null) {
-  if (!p.best) return null;
+  if (!p.best || p.checked === p.best) return null;
   if (p.id === ahead) return "high";
   if (p.best_elapsed !== null && p.best_elapsed > p.best * 10 * SUSPECT_RATIO + SUSPECT_MS) return "slow";
   return null;
@@ -138,8 +139,8 @@ export async function players({ req, env }: Ctx) {
   const asked = new URL(req.url).searchParams.get("scope");
   const board = asked === "general" || asked === "pc" ? asked : null;
   const event = (await pendingEvent(env, now)) ?? (await lastEvent(env));
-  const [best, at, elapsed] = board === "pc" ? ["pc_best", "pc_best_at", "pc_best_elapsed"] : ["best", "best_at", "best_elapsed"];
-  const cols = `id, pseudo, ${best} AS best, banned, run_count, ${elapsed} AS best_elapsed, last_at FROM profiles`;
+  const [best, at, elapsed, checked] = board === "pc" ? ["pc_best", "pc_best_at", "pc_best_elapsed", "pc_checked"] : ["best", "best_at", "best_elapsed", "checked"];
+  const cols = `id, pseudo, ${best} AS best, banned, run_count, ${elapsed} AS best_elapsed, ${checked} AS checked, last_at FROM profiles`;
   const joined = env.DB.prepare(
     `SELECT ${cols} INDEXED BY profiles_joined WHERE created_at > ? AND banned = 0 ORDER BY created_at DESC LIMIT 50`,
   ).bind(now - JOINED_MS);
@@ -157,7 +158,7 @@ export async function players({ req, env }: Ctx) {
   } else if (event) {
     const [entries, recent, counted] = await env.DB.batch<PlayerAdminRow>([
       env.DB.prepare(
-        `SELECT p.id, p.pseudo, e.best, p.banned, e.removed, e.run_count, e.best_elapsed, p.last_at FROM entries e JOIN profiles p ON p.id = e.player_id
+        `SELECT p.id, p.pseudo, e.best, p.banned, e.removed, e.run_count, e.best_elapsed, e.checked, p.last_at FROM entries e JOIN profiles p ON p.id = e.player_id
          WHERE e.event_id = ?
          ORDER BY p.banned ASC, e.removed ASC, e.best DESC, e.best_at ASC`,
       ).bind(event.id),
@@ -288,6 +289,23 @@ export async function ban({ req, env, params, exec }: Ctx) {
   if (!res.meta.changes) return fail(404, "Joueur inconnu.");
   forgetCaches();
   tell(env, exec);
+  return json({ ok: true });
+}
+
+export async function checkRecord({ req, env, params }: Ctx) {
+  const { scope, event, best } = await readJson(req);
+  if (typeof best !== "number" || !Number.isInteger(best) || best <= 0) return fail(400, "Record manquant.");
+  if (scope !== "event" && scope !== "general" && scope !== "pc") return fail(400, "Classement inconnu.");
+  if (scope === "event" && !Number.isInteger(event)) return fail(400, "Event manquant.");
+  const id = params[0];
+  const profile = env.DB.prepare("UPDATE profiles SET checked = best WHERE id = ? AND best = ?").bind(id, best);
+  const statements = {
+    pc: [env.DB.prepare("UPDATE profiles SET pc_checked = pc_best WHERE id = ? AND pc_best = ?").bind(id, best)],
+    general: [profile, env.DB.prepare("UPDATE entries SET checked = best WHERE player_id = ? AND best = ?").bind(id, best)],
+    event: [env.DB.prepare("UPDATE entries SET checked = best WHERE player_id = ? AND best = ? AND event_id = ?").bind(id, best, scope === "event" ? event : 0), profile],
+  }[scope];
+  const [shown] = await env.DB.batch(statements);
+  if (!shown.meta.changes) return fail(409, "Le record a changé entre-temps : regarde le nouveau avant de valider.");
   return json({ ok: true });
 }
 

@@ -278,6 +278,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 - Liste : les 20 premiers, puis « Voir les N autres » (`LIMIT` dans `admin/tools.js`). « Chercher un pseudo », sans accents ni majuscules, montre toutes les lignes trouvées avec leur vrai rang. Sur 164 joueurs, la page faisait 19 000 px et cachait les autres cartes. Chaque onglet reçoit tout son classement, sans plafond, pour que la recherche trouve tout le monde : une ligne lue par joueur à chaque relecture.
 - Réunir deux comptes (propriétaire, définitif) : depuis la fiche du compte à garder, taper le pseudo à faire disparaître, confirmation avec les deux comptes. Même fusion que côté joueur (`mergeInto`), sans plafond de parties. Refusé si l'un est retiré. `POST /api/admin/merge` sans `confirm: true` renvoie seulement l'aperçu.
 - Filtres au-dessus de la liste, avec leur nombre, cachés à zéro : à vérifier, actifs, retirés (`FILTERS` dans `admin/tools.js`). Un record à vérifier au-delà du 20e reste ainsi à un appui. La raison est dans la fiche.
+- « C'est vérifié », dans la fiche d'un joueur à vérifier (`POST /api/admin/players/<id>/verifie`, admins compris) : l'alerte part pour tous les admins, sans confirmation. Elle vaut pour ce record précis (`checked`, `pc_checked`) : un nouveau record suspect alerte à nouveau. Mobile et soirée se valident ensemble si c'est le même score, PC à part. Refusé si le record a changé depuis l'affichage. Après une réunion de comptes, l'alerte peut revenir.
 - Joueurs actifs : point jaune pour une partie finie ces 10 dernières minutes (`ACTIVE_MS`), rien d'écrit en plus.
 - Nouveaux pseudos des 15 dernières minutes listés même sans partie et sans score, pour retirer un pseudo déplacé affiché sur l'écran géant. Sans score, ils sont en fin de liste : les chercher par leur pseudo.
 - Relecture toutes les 30 s, jamais onglet caché : relire toute la soirée pèse sur le quota de lectures. Tout de suite après une action et au retour sur l'onglet. Démarrage raté : nouvel essai après 10 s.
@@ -565,6 +566,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.9 | 23/12 | dessins repris : planètes, couverts, tartine, logo et fond de nuit, 11 nouvelles planètes de base, jeu plus léger ; clic droit qui ne lance plus de partie, reprise espacée sans réseau | 2 |
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
+| 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
 
 ## Erreurs des joueurs
 

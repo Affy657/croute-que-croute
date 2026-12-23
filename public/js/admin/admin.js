@@ -1,4 +1,4 @@
-import { fmtCs, clock } from "../shared/format.js";
+import { fmtCs, clock, ord } from "../shared/format.js";
 import { VERSION } from "../version.js";
 import { call, serverNow, session, setToken, since, syncClock } from "./api.js";
 import { $, ask, button, cell, closeModal, closeModals, day, hour, openModal, say, toast } from "./dom.js";
@@ -152,11 +152,27 @@ function tick() {
 }
 
 /** @param {AdminPlayer} p */
-const outLabel = (p) => (p.banned ? "retiré partout" : p.removed ? "retiré de l'event" : "");
+function outLabel(p) {
+  if (p.banned) return "retiré partout";
+  return p.removed ? "retiré de l'event" : "";
+}
+
+/** @param {AdminPlayer} p */
+function rowClass(p) {
+  if (FILTERS.out(p)) return "out";
+  return p.suspect ? "suspect" : "";
+}
+
+/** @param {AdminPlayer} p */
+function sheetState(p) {
+  if (p.banned) return "Retiré de tous les classements.";
+  if (p.removed) return "Retiré de l'event.";
+  return p.suspect ? SUSPECT_LABELS[p.suspect] : "";
+}
 
 /** @param {{ player: AdminPlayer, rank: number }} row */
 function playerRow({ player: p, rank }) {
-  const li = cell("li", p.banned || p.removed ? "out" : p.suspect ? "suspect" : "", "");
+  const li = cell("li", rowClass(p), "");
   const row = cell("button", "player", "");
   row.type = "button";
   row.dataset.id = p.id;
@@ -232,6 +248,18 @@ function openSheet(id) {
   openModal($("sheet"));
 }
 
+/** @param {AdminPlayer} p @param {AdminEvent | null} event */
+function sheetActions(p, event) {
+  const actions = [];
+  if (event && !p.banned) actions.push(p.removed
+    ? moveButton("Réintégrer à l'event", "ghost", p, "/soiree", { event: event.id, removed: false }, "Ce pseudo revient au classement de l'event, avec son record d'avant.", p.pseudo + " est de retour dans l'event.")
+    : moveButton("Retirer de l'event", "ghost", p, "/soiree", { event: event.id, removed: true }, "Ce pseudo quitte le classement de l'event, et reste au classement général.", p.pseudo + " est retiré de l'event."));
+  actions.push(p.banned
+    ? moveButton("Réintégrer partout", "ghost", p, "/ban", { banned: false }, "Ce pseudo revient dans tous les classements.", p.pseudo + " est de retour partout.")
+    : moveButton("Retirer partout", "danger", p, "/ban", { banned: true }, "Ce pseudo quitte tous les classements, events compris.", p.pseudo + " est retiré partout."));
+  return actions;
+}
+
 function renderSheet() {
   const p = playerOf(openId);
   if (!p || !data) {
@@ -240,17 +268,11 @@ function renderSheet() {
   }
   const { rank } = visiblePlayers(data.players, "", true).rows.find((r) => r.player === p) || { rank: 0 };
   $("sheetName").textContent = p.pseudo;
-  $("sheetFacts").textContent = [rank ? (rank === 1 ? "1er" : rank + "e") : "", p.best ? fmtCs(p.best) + " s" : "Pas de record", runsLabel(p.runs), p.active ? "actif" : ""].filter(Boolean).join(" · ");
-  say($("sheetState"), p.banned ? "Retiré de tous les classements." : p.removed ? "Retiré de l'event." : p.suspect ? SUSPECT_LABELS[p.suspect] : "");
+  $("sheetFacts").textContent = [rank ? ord(rank) : "", p.best ? fmtCs(p.best) + " s" : "Pas de record", runsLabel(p.runs), p.active ? "actif" : ""].filter(Boolean).join(" · ");
+  say($("sheetState"), sheetState(p));
+  $("checkBtn").hidden = !FILTERS.suspect(p);
   $("mergeForm").hidden = !isOwner() || !!p.banned;
-  const event = data.scope === "event" ? data.event : null, actions = [];
-  if (event && !p.banned) actions.push(p.removed
-    ? moveButton("Réintégrer à l'event", "ghost", p, "/soiree", { event: event.id, removed: false }, "Ce pseudo revient au classement de l'event, avec son record d'avant.", p.pseudo + " est de retour dans l'event.")
-    : moveButton("Retirer de l'event", "ghost", p, "/soiree", { event: event.id, removed: true }, "Ce pseudo quitte le classement de l'event, et reste au classement général.", p.pseudo + " est retiré de l'event."));
-  actions.push(p.banned
-    ? moveButton("Réintégrer partout", "ghost", p, "/ban", { banned: false }, "Ce pseudo revient dans tous les classements.", p.pseudo + " est de retour partout.")
-    : moveButton("Retirer partout", "danger", p, "/ban", { banned: true }, "Ce pseudo quitte tous les classements, events compris.", p.pseudo + " est retiré partout."));
-  $("sheetActions").replaceChildren(...actions);
+  $("sheetActions").replaceChildren(...sheetActions(p, data.scope === "event" ? data.event : null));
 }
 
 /**
@@ -278,6 +300,23 @@ function moveButton(label, cls, p, path, body, text, done) {
   });
   return btn;
 }
+
+$("checkBtn").addEventListener("click", async () => {
+  const p = playerOf(openId);
+  if (!p || !data) return;
+  $("checkBtn").disabled = true;
+  try {
+    await call("POST", "/api/admin/players/" + p.id + "/verifie", { scope: data.scope, event: data.event ? data.event.id : null, best: p.best });
+    closeModal($("sheet"));
+    await load();
+    toast("Record de " + p.pseudo + " vérifié.");
+  } catch (e) {
+    await load();
+    say($("sheetMsg"), reason(e));
+  } finally {
+    $("checkBtn").disabled = false;
+  }
+});
 
 onSubmit("renameForm", async () => {
   const p = playerOf(openId), pseudo = $("renameInput").value;
@@ -542,8 +581,7 @@ onSubmit("endForm", async () => {
   const change = { name: $("editName").value };
   if ($("startAt").value !== shownStart) change.opensAt = fromInput($("startAt").value);
   if ($("endAt").value !== shownEnd) change.closesAt = fromInput($("endAt").value);
-  const opensAt = change.opensAt !== undefined ? change.opensAt : ev ? ev.opensAt : NaN;
-  const closesAt = change.closesAt !== undefined ? change.closesAt : ev ? ev.closesAt : NaN;
+  const { opensAt, closesAt } = { opensAt: NaN, closesAt: NaN, ...ev, ...change };
   if (closesAt <= now && !(await ask({ title: "Terminer l'event ?", text: "Cette fin est déjà passée : le classement se ferme tout de suite et ne pourra plus être rouvert.", yes: "Terminer", danger: true }))) return;
   if (ev && ev.opensAt <= now && now < ev.closesAt && opensAt > now && !(await ask({ title: "Repousser le début ?", text: "Ce début est dans le futur : l'event quitte l'écran géant et ne compte plus de parties jusqu'à cette heure.", yes: "Repousser", danger: true }))) return;
   try {
