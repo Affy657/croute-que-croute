@@ -549,6 +549,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.6 | 11/11 | admin : soirée à venir supprimable, onglets Mobile et PC sans plafond ; apostrophe de l'iPhone dans un pseudo, bruitages gardés hors ligne | |
 | 1.7 | 16/11 | classement : les 100 premiers au lieu de 30 | |
 | 1.8 | 23/12 | pseudo guidé (erreur précise en direct, pseudo pris signalé avec 3 variantes libres), insultes refusées dans les pseudos, « Renommer » dans l'admin, notifications push (ouverture de soirée, podium, résultat) | |
+| 1.9 | 23/12 | dessins repris : planètes, couverts, tartine, logo et fond de nuit, 11 nouvelles planètes de base, jeu plus léger ; clic droit qui ne lance plus de partie, reprise espacée sans réseau | |
 
 ## Erreurs des joueurs
 
