@@ -283,7 +283,7 @@ export function renderTally(button) {
 
 export function renderGoal() {
   const { got, total } = progress();
-  ui.achGoal.lastElementChild.textContent = got >= total ? "Ton étoile brille au classement." : "Débloque tout pour avoir ton étoile au classement.";
+  ui.achGoal.textContent = got >= total ? "Ton étoile brille au classement." : "Débloque tout pour avoir ton étoile au classement.";
 }
 
 /** @param {number} score @param {boolean} newBest */

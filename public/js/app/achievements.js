@@ -11,7 +11,7 @@ export const FAMILY_ICONS = { time: "clock", play: "target", collect: "box", loy
 /** @type {[string, string, string?][]} */
 export const FAMILIES = [["time", "Survie"], ["play", "Adresse"], ["collect", "Collection"], ["loyal", "Habitué"], ["event", "Events"], ["sky", "Le ciel", "Touche ce qui passe dans le ciel de l'accueil."], ["secret", "Secrets"]];
 /** @type {Steps} */
-const TIMES = [[10, "t10"], [30, "t30"], [60, "t60"], [80, "t90"], [100, "t120"], [120, "t150"]];
+const TIMES = [[30, "t30"], [60, "t60"], [80, "t90"], [90, "t120"], [100, "t150"]];
 /** @type {Steps} */
 const NEARS = [[20, "near20"]];
 /** @type {Steps} */
@@ -30,12 +30,11 @@ const SKY_IDS = Object.values(SKY_TOUCH);
 
 /** @type {Feat[]} */
 export const ACHIEVEMENTS = [
-  { id: "t10", family: "time", name: "Premiers pas", desc: "Tenir 10 s" },
   { id: "t30", family: "time", name: "Croustillante", desc: "Tenir 30 s" },
   { id: "t60", family: "time", name: "Une minute de gloire", desc: "Tenir 60 s" },
   { id: "t90", family: "time", name: "Dorée à point", desc: "Tenir 80 s", gear: "boosters" },
-  { id: "t120", family: "time", name: "Bien grillée", desc: "Tenir 100 s", gear: "heat" },
-  { id: "t150", family: "time", name: "Tartine de légende", desc: "Tenir 120 s", gear: "burnt" },
+  { id: "t120", family: "time", name: "Bien grillée", desc: "Tenir 90 s", gear: "heat" },
+  { id: "t150", family: "time", name: "Tartine de légende", desc: "Tenir 100 s", gear: "burnt" },
   { id: "combo5", family: "play", name: "Insaisissable", desc: "Enchaîner " + COMBO + " frôlés", gear: "ninja" },
   { id: "combo10", family: "play", name: "Intouchable", desc: "Enchaîner " + COMBO_MAX + " frôlés", gear: "volt" },
   { id: "near20", family: "play", name: "Ça passe crème", desc: "Faire 20 frôlés dans une partie", gear: "hitbox" },

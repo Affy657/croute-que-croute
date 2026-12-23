@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { database } from "./d1.mjs";
 
 const LAST_FREE = 15;
 const ALLOWED = [];
@@ -25,4 +26,16 @@ test("le contrôle reconnaît chaque écriture qui casse la version d'avant", ()
 
 test("le contrôle laisse passer ce qui garde la version d'avant en marche", () => {
   for (const sql of ["ALTER TABLE profiles ADD COLUMN steps TEXT;", "CREATE INDEX runs_player ON runs (player_id);", "DROP INDEX runs_player;", "-- pas de DROP COLUMN ici\nCREATE TABLE sortis (token_hash TEXT PRIMARY KEY);"]) assert.ok(!breaks(sql), sql);
+});
+
+test("Premiers pas retiré : un succès de moins au compte de ceux qui l'avaient, sinon le serveur garde l'ancien nombre et l'étoile s'affiche à tort", () => {
+  const { db } = database();
+  const add = (id, look, progress) => db.prepare("INSERT INTO profiles (id, token, pseudo, pseudo_key, created_at, look, progress) VALUES (?1, ?1, ?1, ?1, 1, ?2, ?3)").run(id, look && JSON.stringify(look), progress && JSON.stringify(progress));
+  add("avec", { ach: 34, head: "crown" }, { got: { t10: 5, t30: 5 } });
+  add("sans", { ach: 3 }, { got: { zen: 5 } });
+  add("zero", { ach: 0 }, { got: { t10: 5 } });
+  add("neuf", null, null);
+  db.exec(readFileSync("migrations/0018_premiers_pas.sql", "utf8"));
+  const looks = Object.fromEntries(db.prepare("SELECT id, look FROM profiles").all().map((r) => [r.id, JSON.parse(r.look)]));
+  assert.deepEqual(looks, { avec: { ach: 33, head: "crown" }, sans: { ach: 3 }, zero: { ach: 0 }, neuf: null });
 });

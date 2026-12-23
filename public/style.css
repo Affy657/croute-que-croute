@@ -1361,8 +1361,7 @@ a.ghost {
 }
 
 .board-list .full,
-.board-list .legend .icon,
-.ach-goal .icon {
+.board-list .legend .icon {
   color: var(--mustard);
 }
 
