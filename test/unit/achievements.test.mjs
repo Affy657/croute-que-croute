@@ -33,12 +33,12 @@ test("hors partie, rien ne se débloque", () => {
   tick(200, 50, false, 10);
   A.runCombo(20);
   A.runEnd(6700, { kind: "knife", spread: "dog" });
-  for (const id of ["t10", "near20", "zen", "combo5", "sixSeven", "woof", "runs10"]) assert.ok(!has(id), id);
+  for (const id of ["t30", "near20", "zen", "combo5", "sixSeven", "woof", "runs10"]) assert.ok(!has(id), id);
 });
 
 test("records rendus par le serveur : paliers de temps débloqués, signalés comme synchronisés", () => {
   A.onBoard({ me: { best: 3050, pcBest: 0, runs: 0 }, count: 1, eventCount: 0, pcCount: 0 });
-  assert.ok(has("t10") && has("t30") && !has("t60"));
+  assert.ok(has("t30") && !has("t60"));
   assert.deepEqual(heardOf("t30"), [{ id: "t30", synced: true }]);
 });
 
@@ -49,7 +49,7 @@ test("paliers de temps pendant la partie, au centième près", () => {
   tick(60, 1);
   assert.ok(has("t60") && !has("t90"));
   assert.deepEqual(heardOf("t60"), [{ id: "t60", synced: false }]);
-  for (const [s, id] of [[80, "t90"], [100, "t150"]]) {
+  for (const [s, id] of [[80, "t90"], [90, "t120"], [100, "t150"]]) {
     tick(s - 0.01, 1);
     assert.ok(!has(id), id);
     tick(s, 1);
@@ -60,16 +60,16 @@ test("paliers de temps pendant la partie, au centième près", () => {
   ended++;
 });
 
-test("skins de survie : boosters à 60 s, Surchauffe à 80 s, pain carbonisé à 100 s, rien au-delà", () => {
+test("skins de survie : boosters à 80 s, Surchauffe à 90 s, pain carbonisé à 100 s, rien au-delà", () => {
   const steps = A.ACHIEVEMENTS.filter((a) => a.family === "time" && a.gear).map((a) => [a.gear, a.desc]);
-  assert.deepEqual(steps, [["boosters", "Tenir 60 s"], ["heat", "Tenir 80 s"], ["burnt", "Tenir 100 s"]]);
+  assert.deepEqual(steps, [["boosters", "Tenir 80 s"], ["heat", "Tenir 90 s"], ["burnt", "Tenir 100 s"]]);
   assert.equal(A.ACHIEVEMENTS.filter((a) => a.family === "time").at(-1).gear, "burnt");
 });
 
 test("records déjà faits : skins de survie rattrapés d'après le classement ou le téléphone, sans être portés", async () => {
   const saved = localStorage.getItem(KEYS.achievements), best = localStorage.getItem(KEYS.localBest);
   const old = (data) => localStorage.setItem(KEYS.achievements, JSON.stringify({ got: { t10: 5, t30: 5, t60: 5 }, seen: 1, ...data }));
-  const times = (m) => ["t90", "t150"].filter((id) => m.has(id));
+  const times = (m) => ["t90", "t120", "t150"].filter((id) => m.has(id));
   try {
     localStorage.removeItem(KEYS.localBest);
     old({});
@@ -77,18 +77,16 @@ test("records déjà faits : skins de survie rattrapés d'après le classement o
     board.onUnlock((a, synced) => got.push({ id: a.id, synced }));
     board.onBoard({ me: { best: 7999, pcBest: 0, runs: 0 }, count: 1, eventCount: 0, pcCount: 0 });
     assert.deepEqual(times(board), []);
-    board.onBoard({ me: { best: 7999, pcBest: 10000, runs: 0 }, count: 1, eventCount: 0, pcCount: 0 });
-    assert.deepEqual(got, [{ id: "t90", synced: true }, { id: "t150", synced: true }]);
+    board.onBoard({ me: { best: 7999, pcBest: 9000, runs: 0 }, count: 1, eventCount: 0, pcCount: 0 });
+    assert.deepEqual(got, [{ id: "t90", synced: true }, { id: "t120", synced: true }]);
     old({ best: 9999 });
-    assert.deepEqual(times(await import("../../public/js/app/achievements.js?record-99")), ["t90"]);
+    assert.deepEqual(times(await import("../../public/js/app/achievements.js?record-99")), ["t90", "t120"]);
     old({ best: 10000 });
-    assert.deepEqual(times(await import("../../public/js/app/achievements.js?record-100")), ["t90", "t150"]);
+    assert.deepEqual(times(await import("../../public/js/app/achievements.js?record-100")), ["t90", "t120", "t150"]);
     old({ got: { t10: 5, t30: 5, t60: 5, t90: 5 } });
     assert.deepEqual(times(await import("../../public/js/app/achievements.js?deja-gagne")), ["t90"]);
-    old({ got: { t10: 5, t30: 5, t60: 5, t90: 5, t120: 5 }, best: 10500 });
-    const retired = await import("../../public/js/app/achievements.js?retire");
-    assert.equal(retired.progress().got, 5);
-    assert.deepEqual(times(retired), ["t90", "t150"]);
+    old({});
+    assert.equal((await import("../../public/js/app/achievements.js?retire")).progress().got, 2, "Premiers pas ne compte plus");
   } finally {
     localStorage.setItem(KEYS.achievements, saved);
     if (best === null) localStorage.removeItem(KEYS.localBest);
@@ -336,12 +334,12 @@ test("Tartine de minuit : seulement entre minuit et 3 h", () => {
 });
 
 test("succès reçus du serveur : seuls les vrais, la date locale gardée", () => {
-  const t10 = A.forSync().got.t10;
-  A.absorb({ got: { hoho: 123, bidon: 5, ahoy: "hier", eggHunt: NaN, t10: 1 }, attacks: ["rain", 5] });
+  const t30 = A.forSync().got.t30;
+  A.absorb({ got: { hoho: 123, bidon: 5, ahoy: "hier", eggHunt: NaN, t30: 1 }, attacks: ["rain", 5] });
   assert.ok(has("hoho") && !has("ahoy") && !has("eggHunt") && !has("bidon"));
   const sync = A.forSync();
   assert.equal(sync.got.hoho, 123);
-  assert.equal(sync.got.t10, t10);
+  assert.equal(sync.got.t30, t30);
   assert.ok(sync.attacks.includes("rain") && !sync.attacks.includes(5));
   A.absorb({ got: {} });
   A.absorb(null);
