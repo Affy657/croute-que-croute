@@ -1,7 +1,7 @@
 {
   "name": "croute-que-croute",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "deploy": "node scripts/deploy.mjs",
     "icons": "node scripts/icons.mjs",
     "qr": "node scripts/qr.mjs",
+    "cles-push": "node scripts/cles-push.mjs",
     "types": "wrangler types",
     "check": "tsc --noEmit && tsc -p tsconfig.navigateur.json",
     "test": "node --test \"test/unit/*.test.mjs\"",

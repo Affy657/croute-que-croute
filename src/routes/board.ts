@@ -2,6 +2,7 @@ import { json, bearer, keyCookie, withKey } from "../http";
 import { sha256 } from "../security";
 import { events, findProfile, entryMark, generalRanking, generalCount, generalRank, eventRanking, eventCount, rankIn, rivalIn, seated, LATE_MS, type EventRow, type Profile, type Ranked } from "../db";
 import type { Ctx } from "../router";
+import { pushReady } from "../push";
 
 const TOP = 100;
 const FEED_MS = 15 * 60 * 1000, FEED_SIZE = 6, SCREEN_TOP = 10;
@@ -38,6 +39,7 @@ export async function board({ req, env }: Ctx) {
     now,
     version: env.APP_VERSION,
     google: !!env.GOOGLE_CLIENT_ID,
+    push: pushReady(env) ? env.VAPID_PUBLIC : null,
     event: view.open ? eventInfo(view.open, "open") : eventInfo(view.recent, "closed"),
     next: eventInfo(view.next, "upcoming"),
     top: topOf(general, me),

@@ -39,6 +39,7 @@
 <link rel="modulepreload" href="/js/app/catalog.js">
 <link rel="modulepreload" href="/js/app/guide.js">
 <link rel="modulepreload" href="/js/app/settings.js">
+<link rel="modulepreload" href="/js/app/notifs.js">
 <link rel="modulepreload" href="/js/app/inapp.js">
 <link rel="modulepreload" href="/js/app/install.js">
 <link rel="modulepreload" href="/js/app/profile.js">
@@ -328,6 +329,14 @@
           <button id="outNo" class="ghost" type="button">Annuler</button>
         </div>
       </div>
+    </section>
+    <section id="pushCard" class="card" hidden>
+      <h2>Notifications</h2>
+      <p id="pushHint" class="sub"></p>
+      <div class="card-actions">
+        <button id="pushBtn" class="ghost" type="button" hidden>Activer</button>
+      </div>
+      <p id="pushNote" class="note" hidden></p>
     </section>
     <section class="card">
       <h2>Son</h2>
