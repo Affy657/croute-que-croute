@@ -3,7 +3,7 @@ import { events, findProfile, generalRanking, generalCount, generalRank, eventRa
 import type { Ctx } from "../router";
 
 export const SIX_SEVEN_CS = 6700;
-const CARD_MS = 10000, CARD_RECORDS = 10, EXPRESS_CS = 200, EVENT_TOP = 10, WIN_MIN = 10;
+const CARD_MS = 10000, CARD_RECORDS = 10, EXPRESS_CS = 200, EVENT_TOP = 10, WIN_MIN = 10, WIN_TOP = 3;
 const SETTLED_MS = 60 * 1000, SETTLED_KEEP_MS = 10 * 60 * 1000;
 
 interface Totals {
@@ -130,7 +130,7 @@ async function loadCard(env: Env, id: string) {
       express: p.lowest !== null && p.lowest < EXPRESS_CS,
       sixSeven: !!p.six_seven,
       top10: places.some((e) => e.place <= EVENT_TOP),
-      eventWin: [...places.map((e) => [e.place, e.players]), [rank, count], [pcRank, pcCount]].some(([place, n]) => place === 1 && (n ?? 0) >= WIN_MIN),
+      eventWin: [...places.map((e) => [e.place, e.players]), [rank, count], [pcRank, pcCount]].some(([place, n]) => !!place && place <= WIN_TOP && (n ?? 0) >= WIN_MIN),
     },
   };
 }

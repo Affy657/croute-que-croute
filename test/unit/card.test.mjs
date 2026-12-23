@@ -58,3 +58,11 @@ test("fiche : un changement admin vide aussi le classement gardé 10 min", async
   await open(env);
   assert.equal(env.reads, 2);
 });
+
+for (const [ahead, others, won] of [[2, 9, true], [3, 9, false], [2, 8, false]]) {
+  test(`fiche : Tartine d'or à la place ${ahead + 1} sur ${others + 1} joueurs = ${won}`, async (t) => {
+    const env = setup(t, 5 * MINUTE);
+    for (let i = 0; i < others; i++) env.DB.db.prepare("INSERT INTO profiles (id, pseudo, pseudo_key, token, created_at, best, best_at) VALUES (?1, ?1, ?1, ?1, 0, ?2, 1)").run("j" + i, i < ahead ? 900 : 100);
+    assert.equal((await open(env)).feats.eventWin, won);
+  });
+}

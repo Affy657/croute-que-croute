@@ -16,7 +16,7 @@ const TIMES = [[30, "t30"], [60, "t60"], [80, "t90"], [90, "t120"], [100, "t150"
 const NEARS = [[20, "near20"]];
 /** @type {Steps} */
 const RUNS = [[10, "runs10"], [50, "runs50"], [100, "runs100"]];
-const SIX_SEVEN_S = 67, STILL_S = 3, TWIN_S = 10, COMBO = 5, COMBO_MAX = 7, CAREFUL_S = 60, NIGHT_FROM_H = 22, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10;
+const SIX_SEVEN_S = 67, STILL_S = 3, TWIN_S = 10, COMBO = 5, COMBO_MAX = 7, CAREFUL_S = 60, NIGHT_FROM_H = 22, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10, WIN_TOP = 3;
 /** @type {Steps} */
 const COMBOS = [[COMBO, "combo5"], [COMBO_MAX, "combo10"]];
 const LIVE = ATTACKS.filter((a) => !a.lab);
@@ -49,7 +49,7 @@ export const ACHIEVEMENTS = [
   { id: "runs100", family: "loyal", name: "Accro à la croûte", desc: "Jouer 100 parties", gear: "crustless" },
   { id: "event1", family: "event", name: "Premier event", desc: "Jouer pendant un event Space Tartinade" },
   { id: "top10", family: "event", name: "Dans le top", desc: "Entrer dans le top 10 d'un event", gear: "neon" },
-  { id: "eventWin", family: "event", name: "Tartine d'or", desc: "Être 1er d'un classement d'au moins " + WIN_MIN + " joueurs (event, Mobile ou PC)", gear: "crown" },
+  { id: "eventWin", family: "event", name: "Tartine d'or", desc: "Entrer dans le top " + WIN_TOP + " d'un classement d'au moins " + WIN_MIN + " joueurs (event, Mobile ou PC)", gear: "crown" },
   { id: "pumpkin", family: "sky", name: "Des bonbons ou un sort", desc: "Toucher la planète citrouille sur l'accueil", hint: "une citrouille passe parfois.", gear: "witch" },
   { id: "ahoy", family: "sky", name: "À l'abordage", desc: "Toucher la planète pirate sur l'accueil", hint: "un navire croise parfois au large.", gear: "pirate" },
   { id: "hoho", family: "sky", name: "Ho ho ho", desc: "Toucher le père Noël sur l'accueil", hint: "un traîneau traverse parfois.", gear: "santa" },
@@ -240,7 +240,7 @@ function countRuns(n, synced = false) {
 }
 
 /** @param {number | null | undefined} rank @param {number} [count] */
-const first = (rank, count) => rank === 1 && /** @type {number} */ (count) >= WIN_MIN;
+const podium = (rank, count) => !!rank && rank <= WIN_TOP && /** @type {number} */ (count) >= WIN_MIN;
 
 export function countToppings() {
   const n = extras();
@@ -314,7 +314,7 @@ export function runEnd(score, killer, device) {
 export function afterSubmit(r) {
   if (!r || r.error) return;
   if (r.eventRank && r.eventRank <= TOP) unlock("top10");
-  if (first(r.eventRank, r.eventCount) || first(r.rank, r.count) || first(r.pcRank, r.pcCount)) unlock("eventWin");
+  if (podium(r.eventRank, r.eventCount) || podium(r.rank, r.count) || podium(r.pcRank, r.pcCount)) unlock("eventWin");
 }
 
 /** @param {Board | null} b */
@@ -328,7 +328,7 @@ export function onBoard(b) {
     });
   }
   checkTimes(top);
-  if (b && b.me && !b.me.banned && (first(b.me.eventRank, b.eventCount) || first(b.me.rank, b.count) || first(b.me.pcRank, b.pcCount))) unlock("eventWin", true);
+  if (b && b.me && !b.me.banned && (podium(b.me.eventRank, b.eventCount) || podium(b.me.rank, b.count) || podium(b.me.pcRank, b.pcCount))) unlock("eventWin", true);
   checkSky(true);
 }
 

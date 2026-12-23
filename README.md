@@ -218,7 +218,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 - Une seule soirée à la fois, créée à l'avance dans l'admin pour être annoncée.
 - Mobile ou PC : les joueurs sur PC faisaient bien mieux. L'appareil vient de ce qui a bougé la tartine (souris ou doigt), sinon de l'écran. Une partie sur PC ne compte qu'au général PC. Adrien pense tout remettre à zéro avant la soirée. Limite : un tricheur décidé peut faire passer son PC pour un téléphone.
 - Écran Classement : les 100 premiers (`TOP` dans `src/routes/board.ts`, `BOARD_TOP` dans `screens.js`), puis ta place, ligne toujours visible. Onglet PC d'office depuis un PC.
-- Tartine d'or : 1er d'un classement d'au moins 10 joueurs (`WIN_MIN`), soirée, Mobile ou PC, à n'importe quel moment.
+- Tartine d'or : top 3 (`WIN_TOP`) d'un classement d'au moins 10 joueurs (`WIN_MIN`), pour qu'un joueur dominant ne prive pas les autres de l'étoile, soirée, Mobile ou PC, à n'importe quel moment.
 - Fin stricte : seules comptent les parties finies avant la fin, plus 15 s de marge réseau (`LATE_MS` dans `src/db.ts`). Une partie encore en cours compte au général, et le téléphone le dit.
 - « En retard » se juge sur la soirée où la partie a commencé, pas sur la dernière du classement : avec deux soirées à moins de 12 h d'écart et un classement pas relu à l'ouverture de la 2e, ce serait la 1re, déjà finie, et le téléphone dirait « Soirée finie » en début de soirée.
 - Compte à rebours à l'heure du serveur : le décalage se prend au milieu de l'aller-retour du classement. Pris à la réception, il garderait toute la latence, et la fin reculerait après une réponse lente.

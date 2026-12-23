@@ -144,7 +144,7 @@ function nights() {
     "Pendant un event Space Tartinade, un classement à part s'ouvre : c'est lui qui compte pour le lot.",
     "Les parties sur PC n'y comptent pas.",
     "Seules les parties finies avant la fin comptent, à 15 s près. Le gagnant est annoncé ensuite.",
-    "Succès à la clé : Premier event, Dans le top (top 10) et Tartine d'or (1er d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
+    "Succès à la clé : Premier event, Dans le top (top 10) et Tartine d'or (top 3 d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
   )), "event");
 }
 

@@ -288,13 +288,13 @@ test("appareil sorti du compte en pleine partie : succès oubliés, et plus rien
   }
 });
 
-test("Tartine d'or : 1er d'au moins 10 joueurs, jamais si retiré", () => {
+test("Tartine d'or : top 3 d'au moins 10 joueurs, jamais si retiré", () => {
   const board = (me, eventCount) => ({ me: { best: 0, pcBest: 0, runs: 0, ...me }, count: 3, eventCount, pcCount: 0 });
   A.onBoard(board({ eventRank: 1, banned: true }, 50));
   A.onBoard(board({ eventRank: 1 }, 9));
-  A.onBoard(board({ eventRank: 2 }, 50));
+  A.onBoard(board({ eventRank: 4 }, 50));
   assert.ok(!has("eventWin"));
-  A.onBoard(board({ eventRank: 1 }, 10));
+  A.onBoard(board({ eventRank: 3 }, 10));
   assert.ok(has("eventWin"));
   assert.deepEqual(heardOf("eventWin"), [{ id: "eventWin", synced: true }]);
 });
@@ -306,9 +306,9 @@ test("Tartine d'or gagnée par la partie qui vient de finir : portée tout de su
     const B = await import("../../public/js/app/achievements.js?neuf");
     const got = [];
     B.onUnlock((a, synced) => got.push({ id: a.id, synced }));
-    B.afterSubmit({ eventRank: 1, eventCount: 9, rank: 2, count: 50 });
+    B.afterSubmit({ eventRank: 1, eventCount: 9, rank: 4, count: 50 });
     assert.ok(!B.has("eventWin"));
-    B.afterSubmit({ eventRank: 1, eventCount: 10 });
+    B.afterSubmit({ eventRank: 3, eventCount: 10 });
     assert.deepEqual(got.filter((h) => h.id === "eventWin"), [{ id: "eventWin", synced: false }]);
   } finally {
     localStorage.setItem(KEYS.achievements, saved);
