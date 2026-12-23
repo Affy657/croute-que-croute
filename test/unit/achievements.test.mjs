@@ -1,4 +1,5 @@
 import { storageListeners } from "./env.mjs";
+import { readFileSync } from "node:fs";
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { KEYS } from "../../public/js/shared/store.js";
@@ -126,13 +127,14 @@ test("En détente : 3 s sans bouger d'affilée, remis à zéro dès qu'on bouge"
   ended++;
 });
 
-test("combos de 5 et de 10 frôlés", () => {
+test("combos de 5 et de 7 frôlés", () => {
   A.runStart(null);
   A.runCombo(4);
   assert.ok(!has("combo5"));
   A.runCombo(5);
+  A.runCombo(6);
   assert.ok(has("combo5") && !has("combo10"));
-  A.runCombo(10);
+  A.runCombo(7);
   assert.ok(has("combo10"));
   A.runEnd(500, null);
   ended++;
@@ -151,6 +153,41 @@ test("Six Seven : seulement entre 67,00 s et 67,99 s", () => {
   assert.ok(!has("sixSeven"));
   play(6799);
   assert.ok(has("sixSeven"));
+});
+
+test("Tranches jumelles : deux parties de suite à la même seconde, 10 s au moins, même après un rechargement", async () => {
+  const saved = localStorage.getItem(KEYS.achievements);
+  try {
+    localStorage.removeItem(KEYS.achievements);
+    const load = (name) => import("../../public/js/app/achievements.js?jumelles-" + name);
+    const finish = (m, ...scores) => {
+      for (const score of scores) {
+        m.runStart(null);
+        m.runEnd(score, null, "mobile");
+      }
+      return m.has("twins");
+    };
+    const first = await load("avant");
+    assert.ok(!finish(first, 999, 950), "sous 10 s");
+    assert.ok(!finish(first, 3000, 4000, 3050), "pas deux de suite");
+    assert.ok(!finish(first, 2999, 3100), "secondes voisines");
+    assert.ok(finish(await load("apres"), 3199));
+  } finally {
+    localStorage.setItem(KEYS.achievements, saved);
+  }
+});
+
+test("ciel : une surprise compte comme touchée après l'appui, une canette jamais", async () => {
+  const saved = localStorage.getItem(KEYS.achievements);
+  try {
+    const sky = await import("../../public/js/app/achievements.js?ciel");
+    assert.ok(!sky.skyTouched("santa"));
+    sky.touchSky("santa");
+    assert.ok(sky.skyTouched("santa") && !sky.skyTouched("egg"));
+    assert.ok(!sky.skyTouched("maxi") && !sky.skyTouched(undefined));
+  } finally {
+    localStorage.setItem(KEYS.achievements, saved);
+  }
 });
 
 test("Tartinée express : moins de 2 s", () => {
@@ -323,14 +360,59 @@ test("Le jeu de la tartine : gagné avec la sauce du chef, pas avec une autre ga
   assert.ok(has("locker"));
 });
 
-test("Tartine de minuit : seulement entre minuit et 3 h", () => {
+test("Oiseau de nuit : seulement entre 22 h et 3 h, donc possible avant la fin d'une soirée", async () => {
   assert.ok(!has("night"), "parties jouées à midi");
-  mock.timers.setTime(new Date(2026, 10, 2, 3, 0).getTime());
+  const at = (day, hour, minute) => mock.timers.setTime(new Date(2026, 10, day, hour, minute).getTime());
+  at(2, 3, 0);
+  play(5000);
+  at(2, 21, 59);
   play(5000);
   assert.ok(!has("night"));
-  mock.timers.setTime(new Date(2026, 10, 2, 1, 30).getTime());
+  const saved = localStorage.getItem(KEYS.achievements);
+  try {
+    const late = await import("../../public/js/app/achievements.js?nuit");
+    at(3, 2, 59);
+    late.runStart(null);
+    assert.ok(late.has("night"));
+  } finally {
+    localStorage.setItem(KEYS.achievements, saved);
+  }
+  at(2, 22, 0);
   play(5000);
   assert.ok(has("night"));
+});
+
+test("frôlés enchaînés rattrapés d'après la fiche du compte, sans être portés", async () => {
+  const saved = localStorage.getItem(KEYS.achievements);
+  try {
+    localStorage.removeItem(KEYS.achievements);
+    const m = await import("../../public/js/app/achievements.js?fiche"), got = [];
+    m.onUnlock((a, synced) => got.push([a.id, synced]));
+    m.onHistory({ combo: 6 });
+    assert.deepEqual(got, [["combo5", true]]);
+    m.onHistory({ combo: 7 });
+    assert.deepEqual(got, [["combo5", true], ["combo10", true]]);
+  } finally {
+    localStorage.setItem(KEYS.achievements, saved);
+  }
+});
+
+test("garnitures à trouver : celles qui manquent, et la pâtée pour chien jusqu'à Ouaf", async () => {
+  const saved = localStorage.getItem(KEYS.achievements), mine = localStorage.getItem(KEYS.toppings), extras = Object.keys(SPREADS).filter((k) => !SPREADS[k].free);
+  try {
+    localStorage.removeItem(KEYS.achievements);
+    const m = await import("../../public/js/app/achievements.js?manquantes");
+    localStorage.setItem(KEYS.toppings, "[]");
+    assert.deepEqual(m.spreadsDue().sort(), [...extras].sort());
+    localStorage.setItem(KEYS.toppings, JSON.stringify(extras.filter((k) => k !== "slime")));
+    assert.deepEqual(m.spreadsDue().sort(), ["dog", "slime"]);
+    m.runStart(null);
+    m.runEnd(5000, { kind: "knife", spread: "dog" }, "mobile");
+    assert.deepEqual(m.spreadsDue(), ["slime"]);
+  } finally {
+    localStorage.setItem(KEYS.achievements, saved);
+    localStorage.setItem(KEYS.toppings, mine);
+  }
 });
 
 test("succès reçus du serveur : seuls les vrais, la date locale gardée", () => {
@@ -371,4 +453,8 @@ test("chaque succès n'est annoncé qu'une fois", () => {
   const counts = {};
   for (const h of heard) counts[h.id] = (counts[h.id] || 0) + 1;
   assert.deepEqual(Object.entries(counts).filter(([, n]) => n > 1), []);
+});
+
+test("le jeu demande les garnitures manquantes aux couteaux garnis", () => {
+  assert.match(readFileSync(new URL("../../public/js/app/run.js", import.meta.url), "utf8"), /due: ach\.spreadsDue/);
 });

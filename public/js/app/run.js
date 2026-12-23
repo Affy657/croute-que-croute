@@ -105,7 +105,7 @@ export function start(train = null) {
   if (api.reloading() || (api.net.updatePending && api.applyUpdate())) return false;
   const t0 = train ? train.from : 0, y = S.mode === "menu" ? S.toast.y : S.menuY;
   const immortal = () => testing.invincible;
-  game.sim = createSim(Math.random, train ? { only: train.id, t0, y, immortal } : { y, immortal });
+  game.sim = createSim(Math.random, train ? { only: train.id, t0, y, immortal } : { y, immortal, due: ach.spreadsDue });
   Object.assign(S, { mode: "play", dieT: 0, freeze: 0, splat: null, chain: 0, combo: 0, nearAt: -Infinity, lap: 0, train, t0, newBest: false, score: 0, submit: null, gotToppings: [], scope: api.myScope(), guess: !api.net.board, late: false, held: false });
   Object.assign(S.toast, { x: game.sim.state.toast.x, y: game.sim.state.toast.y, tilt: 0, thrust: 0, scars: [] });
   scene.clear();

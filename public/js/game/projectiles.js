@@ -1,7 +1,7 @@
 import { FW, segDist2 } from "./field.js";
 import { SPREADS } from "../shared/palette.js";
 
-const RARE_CHANCE = 1 / 10;
+const RARE_CHANCE = 1 / 6;
 const RARE_SPREADS = Object.keys(SPREADS).filter((k) => !SPREADS[k].free);
 
 /** @type {Record<string, Weapon>} */
@@ -40,11 +40,12 @@ export function projectile(kind, x, y, vx, vy, spin = 0, extra = {}) {
   return { kind, x, y, vx, vy, a, spin, len, rad, near: false, spread: null, bounces: 0, ...extra };
 }
 
-/** @param {Warn[]} items */
-export function sprinkleRare(items) {
+/** @param {Warn[]} items @param {string[]} [due] */
+export function sprinkleRare(items, due = []) {
   const knives = items.flatMap((w) => w.obs.filter((o) => o.kind === "knife"));
   if (!knives.length || Math.random() >= RARE_CHANCE) return;
-  knives[Math.floor(Math.random() * knives.length)].spread = RARE_SPREADS[Math.floor(Math.random() * RARE_SPREADS.length)];
+  const from = due.length ? due : RARE_SPREADS;
+  knives[Math.floor(Math.random() * knives.length)].spread = from[Math.floor(Math.random() * from.length)];
 }
 
 /** @param {Shot} o @param {number} dt */

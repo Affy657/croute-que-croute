@@ -16,7 +16,7 @@ const TIMES = [[30, "t30"], [60, "t60"], [80, "t90"], [90, "t120"], [100, "t150"
 const NEARS = [[20, "near20"]];
 /** @type {Steps} */
 const RUNS = [[10, "runs10"], [50, "runs50"], [100, "runs100"]];
-const SIX_SEVEN_S = 67, STILL_S = 3, COMBO = 5, COMBO_MAX = 10, CAREFUL_S = 60, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10;
+const SIX_SEVEN_S = 67, STILL_S = 3, TWIN_S = 10, COMBO = 5, COMBO_MAX = 7, CAREFUL_S = 60, NIGHT_FROM_H = 22, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10;
 /** @type {Steps} */
 const COMBOS = [[COMBO, "combo5"], [COMBO_MAX, "combo10"]];
 const LIVE = ATTACKS.filter((a) => !a.lab);
@@ -61,12 +61,14 @@ export const ACHIEVEMENTS = [
   { id: "express", family: "secret", name: "Tartinée express", desc: "Se faire tartiner en moins de 2 s", hint: "il y a des records qu'on ne cherche pas.", gear: "halo" },
   { id: "zen", family: "secret", name: "En détente", desc: "Rester " + STILL_S + " s sans bouger", hint: "le meilleur coup, c'est parfois de ne rien faire.", gear: "nightcap" },
   { id: "sixSeven", family: "secret", name: "Six Seven", desc: "Finir une partie à " + SIX_SEVEN_S + " s", hint: "un chiffre que tout le monde mime avec les mains.", gear: "sixseven" },
+  { id: "twins", family: "secret", name: "Tranches jumelles", desc: "Finir deux parties de suite à la même seconde (" + TWIN_S + " s ou plus)", hint: "deux tranches, la même cuisson." },
   { id: "locker", family: "secret", name: "Le jeu de la tartine", desc: "Récupérer la sauce du chef sur un couteau", hint: "une vieille tradition de vestiaire." },
   { id: "woof", family: "secret", name: "Ouaf", desc: "Se faire tartiner par un couteau à la pâtée pour chien", hint: "ça sent un peu le chien.", gear: "dog" },
-  { id: "night", family: "secret", name: "Tartine de minuit", desc: "Jouer entre minuit et " + NIGHT_UNTIL_H + " h", hint: "les chauves-souris sortent la nuit.", gear: "bat" }
+  { id: "night", family: "secret", name: "Oiseau de nuit", desc: "Jouer entre " + NIGHT_FROM_H + " h et " + NIGHT_UNTIL_H + " h", hint: "les chauves-souris sortent la nuit.", gear: "bat" }
 ];
 /** @type {Record<string, Feat>} */
 const BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+export const spreadsDue = () => Object.keys(SPREADS).filter((k) => !unlocked(k) || (k === "dog" && !data.got.woof));
 const extras = () => owned().filter((k) => !SPREADS[k].free).length;
 /** @param {Steps} steps */
 const reached = (steps) => Math.max(0, ...steps.filter(([, id]) => data.got[id]).map(([n]) => n));
@@ -96,7 +98,7 @@ function load() {
     const d = JSON.parse(store.get(KEYS.achievements) || "{}");
     if (!d || typeof d !== "object" || Array.isArray(d)) return blank();
     const got = d.got && typeof d.got === "object" && !Array.isArray(d.got) ? d.got : {};
-    return { ...d, got, attacks: names(d.attacks), events: names(d.events), killers: names(d.killers), runs: total(d.runs), best: total(d.best), seen: total(d.seen) };
+    return { ...d, got, attacks: names(d.attacks), events: names(d.events), killers: names(d.killers), runs: total(d.runs), best: total(d.best), last: total(d.last), seen: total(d.seen) };
   } catch (e) {
     return blank();
   }
@@ -211,6 +213,9 @@ export const forSync = () => ({ got: { ...data.got }, attacks: data.attacks.slic
 export const onUnlock = (fn) => listeners.push(fn);
 
 /** @param {string | undefined} key */
+export const skyTouched = (key) => !!data.got[SKY_TOUCH[/** @type {string} */ (key)]];
+
+/** @param {string | undefined} key */
 export function touchSky(key) {
   const id = SKY_TOUCH[/** @type {string} */ (key)];
   if (!id) return null;
@@ -248,7 +253,8 @@ export function runStart(eventKey) {
   run = { still: 0, eventKey };
   fresh = [];
   countToppings();
-  if (new Date().getHours() < NIGHT_UNTIL_H) unlock("night");
+  const hour = new Date().getHours();
+  if (hour >= NIGHT_FROM_H || hour < NIGHT_UNTIL_H) unlock("night");
 }
 
 /** @param {number} chain */
@@ -282,15 +288,18 @@ export function runEnd(score, killer, device) {
   if (!run) return;
   const { eventKey } = run;
   run = null;
+  const second = Math.floor(score / 100), twins = second >= TWIN_S && second === data.last;
   change((d) => {
     d.runs++;
+    d.last = second;
     d.best = Math.max(d.best, score);
     if (eventKey && device !== "pc" && !d.events.includes(eventKey)) d.events.push(eventKey);
   });
   if (data.events.length) unlock("event1");
   countRuns(data.runs);
   if (score < EXPRESS_CS) unlock("express");
-  if (Math.floor(score / 100) === SIX_SEVEN_S) unlock("sixSeven");
+  if (second === SIX_SEVEN_S) unlock("sixSeven");
+  if (twins) unlock("twins");
   if (killer && killer.spread === "dog") unlock("woof");
   if (killer && WEAPONS.includes(killer.kind) && !data.killers.includes(killer.kind)) {
     change((d) => {
@@ -326,6 +335,7 @@ export function onBoard(b) {
 /** @param {PlayerCard} c */
 export function onHistory(c) {
   if (c.events) unlock("event1", true);
+  for (const [n, id] of COMBOS) if (c.combo >= n) unlock(id, true);
   for (const [id, done] of Object.entries(c.feats || {})) if (done && BY_ID[id]) unlock(id, true);
 }
 

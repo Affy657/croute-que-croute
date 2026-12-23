@@ -187,6 +187,7 @@ interface SimOptions {
   t0?: number;
   y?: number;
   immortal?: () => boolean;
+  due?: () => string[];
   audit?: boolean;
 }
 
@@ -612,6 +613,7 @@ interface FeatData {
   killers: string[];
   runs: number;
   best: number;
+  last?: number;
   seen?: number;
 }
 

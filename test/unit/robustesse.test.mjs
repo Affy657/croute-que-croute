@@ -6,7 +6,7 @@ import { createSim } from "../../public/js/game/sim.js";
 import { STEP } from "../../public/js/game/field.js";
 
 const { savedQuality, createScene, dealer } = await import("../../public/js/app/scene.js");
-const { BODIES } = await import("../../public/js/app/planets.js");
+const { BODIES, PASSERS } = await import("../../public/js/app/planets.js");
 
 test("netteté baissée (téléphone lent, ou iPhone en économie d'énergie à 30 images par seconde) : gardée 12 h, puis le jeu remesure", () => {
   const now = Date.UTC(2026, 10, 7, 21);
@@ -164,4 +164,51 @@ test("planètes normales : chacune a un genre, et aucun genre ne dépasse un tie
   for (const { kin } of BODIES.normal) count[kin] = (count[kin] || 0) + 1;
   assert.ok(!("undefined" in count));
   assert.ok(Math.max(...Object.values(count)) <= BODIES.normal.length / 3);
+});
+
+test("surprises du ciel : celles déjà touchées laissent la place aux manquantes, puis toutes reviennent", () => {
+  const touched = new Set(["a", "b"]), next = dealer(["a", "b", "c", "d", "canette"], 1, (b) => b, (b) => touched.has(b));
+  const seen = (n) => new Set(Array.from({ length: n }, next));
+  assert.deepEqual([...seen(30)].sort(), ["c", "canette", "d"]);
+  touched.add("c");
+  assert.deepEqual([...seen(30)].sort(), ["canette", "d"]);
+  for (let i = 0; i < 50; i++) {
+    const gone = new Set(), deal = dealer(["a", "b", "c", "d"], 1, (b) => b, (b) => gone.has(b));
+    const first = deal(), other = first === "a" ? "b" : "a";
+    gone.add(first).add(other);
+    assert.ok(!gone.has(deal()) && !gone.has(deal()), "touchée en cours de tour");
+  }
+  const all = dealer(["a", "b"], 1, (b) => b, () => true);
+  assert.deepEqual(new Set(Array.from({ length: 10 }, all)), new Set(["a", "b"]));
+});
+
+for (const reduce of [false, true]) {
+  test(`père Noël, soucoupe et Tesla touchables ${reduce ? "avec les animations réduites, sans traverser l'écran" : "en traversant l'écran"}`, () => {
+    Object.assign(window, { innerWidth: 390, innerHeight: 844, devicePixelRatio: 1, matchMedia: () => ({ matches: reduce }) });
+    const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+    const scene = createScene(canvas(), canvas()), found = new Set(), places = {};
+    for (let i = 0; i < 4000 && found.size < 3; i++) {
+      scene.update(1, 0, false);
+      for (let x = 0; x < 390; x += 26) for (let y = 0; y < 844; y += 26) {
+        const key = scene.bodyAt(x, y)?.key;
+        if (!Object.hasOwn(PASSERS, key) || !["santa", "saucer", "tesla"].includes(key)) continue;
+        found.add(key);
+        (places[key] ||= new Set()).add(x);
+      }
+    }
+    assert.deepEqual([...found].sort(), ["santa", "saucer", "tesla"]);
+    if (reduce) for (const xs of Object.values(places)) assert.ok(Math.max(...xs) - Math.min(...xs) < 200, "immobile");
+  });
+}
+
+test("ciel du jeu : une étoile filante et une planète déjà touchées ne repassent pas tant qu'il en manque", () => {
+  Object.assign(window, { innerWidth: 390, innerHeight: 844, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
+  const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+  const scene = createScene(canvas(), canvas(), (key) => ["santa", "saucer", "egg", "pirate", "toaster"].includes(key)), found = new Set();
+  for (let i = 0; i < 12000; i++) {
+    scene.update(1, 0.5, false);
+    if (i % 2) for (let x = 0; x < 390; x += 39) for (let y = 40; y < 844; y += 60) found.add(scene.bodyAt(x, y)?.key);
+  }
+  for (const key of ["tesla", "pumpkin"]) assert.ok(found.has(key), key);
+  for (const key of ["santa", "saucer", "egg", "pirate", "toaster"]) assert.ok(!found.has(key), key);
 });
