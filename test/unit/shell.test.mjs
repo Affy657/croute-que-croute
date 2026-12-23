@@ -100,6 +100,7 @@ test("chaque icône demandée par la page ou le code existe dans la page, et auc
     ...[...page.matchAll(/<use href="#i-([\w-]+)"/g)].map((m) => m[1]),
     ...[...code("guide.js").matchAll(/, "([\w-]+)"\);\n}/g)].map((m) => m[1]),
     ...[...code("achievements.js").match(/FAMILY_ICONS = \{([^}]*)\}/)[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1]),
+    ...[...code("screens.js").matchAll(/"#i-([\w-]+)"/g)].map((m) => m[1]),
     ...[...code("profile.js").matchAll(/rankBadge\("([\w-]+)"/g)].map((m) => m[1])
   ];
   assert.ok(asked.length > 30);

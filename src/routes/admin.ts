@@ -191,7 +191,7 @@ export async function players({ req, env }: Ctx) {
   });
 }
 
-const NAME_ERROR = "Nom de soirée de 1 à 60 caractères.";
+const NAME_ERROR = "Nom d'événement de 1 à 60 caractères.";
 
 function eventName(value: unknown) {
   const name = typeof value === "string" ? value.trim() : "";
@@ -218,8 +218,8 @@ export async function createEvent({ req, env, exec }: Ctx) {
     return fail(
       409,
       current && current.opens_at > now
-        ? "Une soirée est déjà prévue. Modifie-la, ou supprime-la dans « Modifier »."
-        : "Une soirée est déjà en cours. Modifie-la, ou ferme-la en avançant sa fin à maintenant.",
+        ? "Un événement est déjà prévu. Modifie-le, ou supprime-le dans « Modifier »."
+        : "Un événement est déjà en cours. Modifie-le, ou ferme-le en avançant sa fin à maintenant.",
     );
   }
   forgetCaches();
@@ -228,7 +228,7 @@ export async function createEvent({ req, env, exec }: Ctx) {
 }
 
 export async function deleteEvent({ env, params, exec }: Ctx) {
-  if (!/^\d{1,15}$/.test(params[0])) return fail(404, "Soirée inconnue.");
+  if (!/^\d{1,15}$/.test(params[0])) return fail(404, "Événement inconnu.");
   const id = Number(params[0]), now = Date.now();
   const res = await env.DB.prepare(
     `DELETE FROM events WHERE id = ?1 AND opens_at > ?2
@@ -242,15 +242,15 @@ export async function deleteEvent({ env, params, exec }: Ctx) {
     return json({ ok: true });
   }
   const event = await eventById(env, id);
-  if (!event) return fail(404, "Soirée inconnue.");
-  if (event.closes_at <= now) return fail(409, "Cette soirée est finie, elle ne se supprime plus.");
-  if (event.opens_at <= now) return fail(409, "Cette soirée a déjà commencé : ferme-la en avançant sa fin à maintenant.");
-  return fail(409, "Cette soirée a déjà des parties ou des joueurs, elle ne se supprime plus.");
+  if (!event) return fail(404, "Événement inconnu.");
+  if (event.closes_at <= now) return fail(409, "Cet événement est fini, il ne se supprime plus.");
+  if (event.opens_at <= now) return fail(409, "Cet événement a déjà commencé : ferme-le en avançant sa fin à maintenant.");
+  return fail(409, "Cet événement a déjà des parties ou des joueurs, il ne se supprime plus.");
 }
 
 export async function updateEvent({ req, env, exec }: Ctx) {
   const event = await pendingEvent(env);
-  if (!event) return fail(404, "Aucune soirée en cours ou prévue.");
+  if (!event) return fail(404, "Aucun événement en cours ou prévue.");
   const body = await readJson(req);
   const name = body.name === undefined ? event.name : eventName(body.name);
   if (!name) return fail(400, NAME_ERROR);
@@ -268,14 +268,14 @@ export async function updateEvent({ req, env, exec }: Ctx) {
 export async function removeFromEvent({ req, env, params, exec }: Ctx) {
   const body = await readJson(req);
   const eventId = body.event;
-  if (!Number.isInteger(eventId)) return fail(400, "Soirée manquante.");
+  if (!Number.isInteger(eventId)) return fail(400, "Événement manquant.");
   if (typeof body.removed !== "boolean") return fail(400, "Retirer ou réintégrer : choix manquant.");
   const res = await env.DB.prepare(
     `INSERT INTO entries (event_id, player_id, removed) SELECT ?1, ?2, ?3
      WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1) AND EXISTS (SELECT 1 FROM profiles WHERE id = ?2)
      ON CONFLICT (event_id, player_id) DO UPDATE SET removed = excluded.removed`,
   ).bind(eventId, params[0], body.removed ? 1 : 0).run();
-  if (!res.meta.changes) return fail(404, "Joueur ou soirée inconnus.");
+  if (!res.meta.changes) return fail(404, "Joueur ou événement inconnu.");
   forgetCaches();
   tell(env, exec);
   return json({ ok: true });

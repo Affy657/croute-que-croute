@@ -44,7 +44,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 ### Commandes
 
-- Le geste est expliqué sur l'accueil (doigt ou souris selon l'appareil) tant qu'aucune partie n'a été jouée. Caché sur un téléphone couché, où la place manque.
+- Mini tuto (`stepTuto` dans `run.js`) : au premier « Jouer », la partie est figée à 0, la tartine et un doigt (ou une souris) vont de gauche à droite. Elle part quand le joueur glisse, après 1 s au moins. Il revient tant qu'aucune partie n'a été finie, jamais en entraînement.
 - Doigt, « Joystick » (par défaut) : partout, la tartine suit à 1,8 fois le mouvement pour ne pas être cachée. « Sensibilité » de 0,8 à 2,8.
 - Doigt, « Tenir » : la tartine va sous le doigt, dès qu'il se pose, à la vitesse maximale du jeu (`MOVE_MAX`), donc sans avantage. Le doigt la cache. Réglage montré sur les écrans tactiles (`any-pointer: coarse`), gardé dans `cv-doigt`, suivi au changement d'adresse. Une partie au doigt reste au classement Mobile.
 - Souris : « Glisser » (comme le doigt) ou « Viser » (la tartine va où pointe la souris, curseur caché). Sortir de la fenêtre ne fait pas sauter la tartine.
@@ -207,6 +207,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 
 ## Soirées et classements
 
+- Le joueur et l'admin lisent « événement » partout. « Soirée » reste le mot de ce README et des commandes. Exceptions voulues : « soirées Space Tartinade » et « Néon de soirée ».
 - Pas de compte à créer : le téléphone garde un jeton pour toujours. Le même téléphone qui retape son pseudo retrouve son compte.
 - Pseudo unique, 2 à 16 caractères : lettres latines, chiffres, espaces, tirets et `_ . '`. L'apostrophe courbe du clavier de l'iPhone devient `'`. Majuscules et accents ne comptent pas pour l'unicité.
 - Règles du pseudo dans `shared/pseudo.js`, lues par le serveur et le téléphone : même message des deux côtés. Le message nomme le caractère refusé, dès la frappe, à l'inscription comme au changement de pseudo. « Trop court » attend l'envoi.
@@ -220,7 +221,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 - Fin stricte : seules comptent les parties finies avant la fin, plus 15 s de marge réseau (`LATE_MS` dans `src/db.ts`). Une partie encore en cours compte au général, et le téléphone le dit.
 - « En retard » se juge sur la soirée où la partie a commencé, pas sur la dernière du classement : avec deux soirées à moins de 12 h d'écart et un classement pas relu à l'ouverture de la 2e, ce serait la 1re, déjà finie, et le téléphone dirait « Soirée finie » en début de soirée.
 - Compte à rebours à l'heure du serveur : le décalage se prend au milieu de l'aller-retour du classement. Pris à la réception, il garderait toute la latence, et la fin reculerait après une réponse lente.
-- Gagnant : à zéro, « Soirée finie ! » partout. « Bravo » attend un classement relu au moins 12 s après les 15 s de marge (`SETTLE_MS`, plus que les 10 s en mémoire du serveur) : 27 s après la fin sur l'écran géant, 27 à 57 s sur les téléphones. Le dernier reçu, parfois vieux de 40 s, annonçait le mauvais gagnant, et un joueur peut encore passer 1er pendant la marge.
+- Gagnant : à zéro, « Événement fini ! » partout. « Bravo » attend un classement relu au moins 12 s après les 15 s de marge (`SETTLE_MS`, plus que les 10 s en mémoire du serveur) : 27 s après la fin sur l'écran géant, 27 à 57 s sur les téléphones. Le dernier reçu, parfois vieux de 40 s, annonçait le mauvais gagnant, et un joueur peut encore passer 1er pendant la marge.
 - Relecture : toutes les 10 s, 30 s sur l'accueil, jamais écran éteint. Serveur : 10 s en mémoire, général 60 s pendant une soirée. Ta place après une partie est à jour tout de suite.
 - Place et rival se calculent sur une copie du classement où ton record frais est inséré, égalités comprises (`seated`). La liste en mémoire peut dater d'avant ton record, sur une autre copie du serveur ou pendant une relecture, et elle n'est pas modifiée.
 - Une lecture abandonnée par le serveur n'est plus attendue au-delà de 5 s (`LOAD_MS`) : sinon ce classement restait bloqué pour de bon sur cette copie du serveur.
@@ -281,9 +282,9 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 ## Écran géant
 
 - `/ecran`, en paysage : top 10 de la soirée (du général hors soirée), QR code, nombre de joueurs, fil des 6 derniers records et nouveaux pseudos des 15 dernières minutes. Pendant une soirée, un joueur retiré de la soirée n'est pas accueilli dans le fil, comme un joueur retiré partout.
-- Pendant une soirée, sous son nom : « Au bar : 3 consos au 1er, 2 au 2e, 1 au 3e » (`#prizes`, écrit dans `ecran.html`, le même pour toutes les soirées). Cachée avec le grand titre pendant le dernier quart d'heure (`FINAL_MS`), à « Soirée finie ! » et au « Bravo » (`body.hot`), pour que le top 10 tienne. Pas de badge sur les lignes : il coupait le pseudo du 1er.
-- Dernier quart d'heure : chiffres rouges qui tremblent. À zéro : « Soirée finie ! », sans confettis.
-- 27 s après la fin : l'écran relit le classement de lui-même, WebSocket ou pas, puis « Bravo X ! », confettis et rebond de la 1re ligne. Sans réseau, il reste sur « Soirée finie ! » et réessaie toutes les 2 s : pas de gagnant sans classement relu. Une demande légère (`?v=`) qui passe les 27 s ne tranche jamais : elle lance une relecture complète du top, car le repère ne bouge pas pour un 1er retiré ou renommé.
+- Pendant une soirée, sous son nom : « Au bar : 3 consos au 1er, 2 au 2e, 1 au 3e » (`#prizes`, écrit dans `ecran.html`, le même pour toutes les soirées). Cachée avec le grand titre pendant le dernier quart d'heure (`FINAL_MS`), à « Événement fini ! » et au « Bravo » (`body.hot`), pour que le top 10 tienne. Pas de badge sur les lignes : il coupait le pseudo du 1er.
+- Dernier quart d'heure : chiffres rouges qui tremblent. À zéro : « Événement fini ! », sans confettis.
+- 27 s après la fin : l'écran relit le classement de lui-même, WebSocket ou pas, puis « Bravo X ! », confettis et rebond de la 1re ligne. Sans réseau, il reste sur « Événement fini ! » et réessaie toutes les 2 s : pas de gagnant sans classement relu. Une demande légère (`?v=`) qui passe les 27 s ne tranche jamais : elle lance une relecture complète du top, car le repère ne bouge pas pour un 1er retiré ou renommé.
 - « Nouveau n°1 » pendant 6 s, seulement pour un record plus récent que le dernier connu (`at`, `last`), pas pour un 1er retiré ou réintégré. Comparer à l'heure de lecture ratait un record enregistré pendant la lecture.
 - « Plein écran » empêche la veille. Après une mise en ligne, la page se recharge seule, sauf en plein écran : elle attend qu'on en sorte.
 - Direct : pendant une soirée, 1 min après ses derniers scores et dans les 24 h avant, WebSocket (`/api/live`) vers un Durable Object (`Live`, hibernation). À chaque record, joueur, pseudo, retrait, fusion ou soirée modifiée, il dit « change » et les écrans relisent `GET /api/ecran` (une fois par seconde au plus). Un record s'affiche en moins de 1,5 s.
@@ -348,12 +349,13 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 
 - 35 succès en 7 familles : liste, conditions et objets dans `achievements.js`.
 - Skins de survie : Boosters à 80 s, Surchauffe à 100 s, Pain carbonisé à 120 s. Leurs identifiants `t90`, `t120` et `t150` sont gardés tels quels : les renommer retirerait le succès à ceux qui l'ont.
+- Tous les succès : une étoile à côté du pseudo dans les trois classements, avec sa légende dès qu'une ligne en a une. La page Succès annonce la récompense. Le serveur envoie le nombre de succès de chaque ligne (`ach`, lu dans `look`), le téléphone le compare au total : un succès ajouté au jeu retire l'étoile jusqu'à ce qu'il soit débloqué. Nombre déclaré par le téléphone, non vérifié, sans effet sur les places.
 - Insaisissable (5 frôlés enchaînés) est très dur : sur 300 parties du robot, x3 dans 10 %, x4 dans 2 %, x5 jamais.
 - En détente : 3 s sans bouger. Un joueur immobile survit 5 s dans 0 % des cas, 3 s dans 5 à 15 %.
 - Le jeu de la tartine : avoir la sauce du chef, rattrapé à la partie suivante pour ceux qui l'ont déjà.
 - Six Seven : finir de 67,00 à 67,99 s. Tartine de minuit : heure du téléphone, de minuit à 3 h.
 - Ciel : toucher grille-pain, citrouille, pirate, œuf, père Noël, soucoupe ou Tesla sur l'accueil (`touchSky`, `passerAt`).
-- Première soirée : seulement au doigt, comptée à la fin de la partie, car la soirée ne compte que les téléphones.
+- Premier événement : seulement au doigt, comptée à la fin de la partie, car la soirée ne compte que les téléphones.
 - Retirés, à ne pas refaire : Joyeux Noël et Fidèle du Space (personne ne les avait), Chiffre rond et Ça change du beurre (doublons).
 - Gardés dans `cv-succes`, sans effet sur le classement, copiés sur le serveur (`progress`). Le serveur réunit ceux des appareils (date la plus ancienne), et le téléphone ajoute le total sans fête.
 - Tout vu : vérifié aussi après chaque fusion des attaques vues (serveur, autre onglet) et au chargement. Deux appareils qui avaient chacun vu une attaque manquante à l'autre gardaient la jauge pleine et le succès fermé.
@@ -421,7 +423,7 @@ Le stockage d'un navigateur et le cookie `cv_cle` sont liés à l'adresse. Pour 
 
 Active en prod, clés posées. Sans les clés, les 3 routes répondent 404, les boutons restent cachés et un `#google=` tapé à la main est ignoré.
 
-Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Paramètres, Autre appareil. Se connecter : « J'ai déjà un compte », « Continuer avec Google ». Elle ne crée pas de compte : sans compte lié, le joueur reçoit un message. Un compte Google ne se lie qu'à un joueur.
+Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Paramètres, Autre appareil, où une ligne dit si un compte Google est lié. Se connecter : « J'ai déjà un compte », « Continuer avec Google ». Elle ne crée pas de compte : sans compte lié, le joueur reçoit un message. Un compte Google ne se lie qu'à un joueur.
 
 - Le serveur parle à Google lui-même (`src/routes/google.ts`) : `POST /api/google/start` note la demande dans `google_states` (10 min, un seul usage) et pose le cookie `cv_google`, puis Google renvoie sur `GET /api/google/retour`, qui compare le cookie, échange le code et revient sur `/#google=<résultat>`. Google injoignable, sans réponse en 8 s ou réponse illisible : retour sur `/#google=erreur`, jamais une page d'erreur brute. Aucun script Google dans la page, la politique de sécurité ne change pas. `start` est limité comme un lieu qui partage une IP (`JOIN_IP_LIMIT`, clé `google:`).
 - On demande `openid email`, parce que la documentation de Google l'exige, mais on ne garde que `sha256("google:" + sub)` dans `profiles.google_hash`. L'adresse e-mail n'est jamais enregistrée.
@@ -616,7 +618,9 @@ Après :
 
 - Tout passe par `public/tokens.css`, chargé en premier partout : couleurs, tailles, espacements, rayons, durées, calques, opacités, `--tap` 44 px. Vérifié par `palette.test.mjs`.
 - Icônes : une forme `i-nom` par icône dans le bloc `sprite` de `index.html`, appelée par `<use>` dans la page ou `icon("nom")` (`icons.js`) dans le code. Elles prennent la couleur et la taille du texte, toujours à côté d'un mot, et sont cachées aux lecteurs d'écran. Même sujet, même icône partout.
-- Texte d'aide de plus d'une ligne : police normale (`.note.plain`), pas Bungee, tout en capitales.
+- Boutons de l'accueil : icônes pleines, sans détail, de la couleur du texte. Textes hors cartes en Bungee, donc courts.
+- Accueil d'un téléphone couché : titre à gauche, tartine et « Skins » au milieu, boutons à droite.
+- Croix en haut à droite de chaque longue page. Les boutons musique et sons ne sont que sur l'accueil et l'écran de fin.
 - `.veil` (fin, QR code, code de liaison) : centré s'il tient dans l'écran, sinon il défile.
 - Rouges : `--jam` titres, `--jam-deep` sous un texte crème (5,4:1), `--jam-light` texte d'erreur (6,5:1).
 

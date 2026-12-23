@@ -284,7 +284,7 @@ test("Dans le top : top 10 de la soirée, pas sur une erreur", () => {
   assert.ok(has("top10"));
 });
 
-test("Première soirée : pas pour une partie jouée sur PC pendant la soirée", () => {
+test("Premier événement : pas pour une partie jouée sur PC pendant la soirée", () => {
   play(5000, null, "soiree-1", "pc");
   assert.ok(!has("event1"));
   A.runStart("soiree-1");
@@ -295,7 +295,7 @@ test("Première soirée : pas pour une partie jouée sur PC pendant la soirée",
   assert.deepEqual(stored().events, []);
 });
 
-test("Première soirée : partie jouée sur téléphone pendant une soirée", () => {
+test("Premier événement : partie jouée sur téléphone pendant une soirée", () => {
   play(5000, null, "soiree-1");
   assert.ok(has("event1"));
   assert.deepEqual(stored().events, ["soiree-1"]);

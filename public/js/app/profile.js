@@ -182,7 +182,7 @@ function render(c) {
     card("Parties", tiles(
       tile("Jouées", String(c.runs)),
       tile("Temps de jeu", duration(c.played)),
-      tile("Soirées", String(c.events)),
+      tile("Événements", String(c.events)),
       tile("Meilleure place", c.eventBest ? ord(c.eventBest.place) : NONE),
       tile("Meilleur frôlé", c.combo ? "x" + c.combo : NONE)
     )),

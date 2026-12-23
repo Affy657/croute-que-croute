@@ -74,7 +74,7 @@ function toppings() {
       "Touche « Skins » sur l'accueil pour changer de garniture."
     ),
     gallery(kinds.map((k) => item(toastArt({ spread: k }, 1.2), SPREADS[k].name, null, unlocked(k))))
-  ), "jar");
+  ), "toast");
 }
 
 function gear() {
@@ -132,20 +132,20 @@ function sky() {
 
 function boards() {
   return fold("Classements", null, () => body(bullets(
-    "Trois classements : Soirée, Mobile et PC. Il te faut un pseudo pour y entrer.",
+    "Trois classements : Événement, Mobile et PC. Il te faut un pseudo pour y entrer.",
     "Le jeu voit si tu joues au doigt ou à la souris. Une partie à la souris compte seulement au classement PC.",
     "À égalité, le premier à avoir fait le temps passe devant.",
     "Touche un joueur pour ouvrir sa fiche."
-  )), "trophy");
+  )), "podium");
 }
 
 function nights() {
-  return fold("Soirées", null, () => body(bullets(
-    "Pendant une soirée Space Tartinade, un classement à part s'ouvre : c'est lui qui compte pour le lot.",
+  return fold("Événements", null, () => body(bullets(
+    "Pendant un événement Space Tartinade, un classement à part s'ouvre : c'est lui qui compte pour le lot.",
     "Les parties sur PC n'y comptent pas.",
     "Seules les parties finies avant la fin comptent, à 15 s près. Le gagnant est annoncé ensuite.",
-    "Succès à la clé : Première soirée, Dans le top (top 10) et Tartine d'or (1er d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
-  )), "moon");
+    "Succès à la clé : Premier événement, Dans le top (top 10) et Tartine d'or (1er d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
+  )), "event");
 }
 
 function account() {

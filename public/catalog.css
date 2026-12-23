@@ -53,10 +53,28 @@
   border-top: var(--border-thin) solid var(--line);
 }
 
-#outRow .ghost,
-#googleBox .ghost {
+#outRow .ghost {
   flex: 1;
   padding-inline: var(--inset-sm);
+}
+
+#googleBox:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: var(--border-thin) solid var(--line);
+}
+
+.account-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.account-row .ghost {
+  padding-inline: var(--inset-md);
 }
 
 .catalog .slider-ends {

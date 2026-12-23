@@ -75,11 +75,9 @@ try {
     await shown("joinForm");
   });
   await step("inscription : le bouton Jouer apparaît", async () => {
-    await shown("menuGesture");
     await page.fill("#pseudo", pseudo);
     await $("#joinForm button").click();
     await shown("play");
-    await shown("menuGesture");
   });
   await step("accueil : les planètes avancent à chaque image, sans à-coups", async () => {
     const seen = await page.evaluate(() => new Promise((done) => {
@@ -177,7 +175,20 @@ try {
   await step("une partie se lance et finit sur l'écran de fin", async () => {
     await click("play");
     await shown("hud");
+    await shown("tuto");
+    await wait(1500);
+    if ((await $("#time").textContent()) !== "0,00") throw new Error("le chrono tourne pendant le tuto");
+    await page.mouse.move(120, 400);
+    await page.mouse.move(260, 420, { steps: 8 });
+    await $("#tuto").waitFor({ state: "hidden", timeout: WAIT_MS });
     await shown("fx");
+    await shown("over", RUN_MS);
+    await page.waitForFunction(() => !document.getElementById("again").disabled, null, { timeout: WAIT_MS });
+  });
+  await step("mini tuto : plus jamais après une première partie", async () => {
+    await click("again");
+    await shown("hud");
+    if (await $("#tuto").isVisible()) throw new Error("tuto encore là");
     await shown("over", RUN_MS);
   });
   await step("le score est envoyé au serveur", async () => {
@@ -358,6 +369,7 @@ try {
     const context = await browser.newContext({ ...(viewport ? { ...base, viewport } : base), ...options });
     await context.addInitScript((t) => {
       localStorage.setItem("cv-install-asked", "1");
+      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
       if (t) localStorage.setItem("cv-token", t);
     }, token);
     const p = await context.newPage();
@@ -386,6 +398,7 @@ try {
     await context.addInitScript(({ host, t }) => {
       if (location.hostname !== host || localStorage.getItem("cv-sensibilite")) return;
       localStorage.setItem("cv-install-asked", "1");
+      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
       localStorage.setItem("cv-sensibilite", "2.2");
       if (t) localStorage.setItem("cv-token", t);
     }, { host: new URL(BASE).hostname, t: token });
@@ -468,6 +481,7 @@ try {
         if (sessionStorage.getItem("essai")) return;
         sessionStorage.setItem("essai", "1");
         localStorage.setItem("cv-install-asked", "1");
+      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
         localStorage.setItem("cv-token", t);
         localStorage.setItem("cv-garnitures", '["jam"]');
       }, token);
@@ -491,6 +505,7 @@ try {
       sessionStorage.setItem("essai", "1");
       sessionStorage.setItem("cv-invincible", "1");
       localStorage.setItem("cv-install-asked", "1");
+      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
       localStorage.setItem("cv-token", t);
       localStorage.setItem("cv-succes", JSON.stringify({ got: { pumpkin: 1, t90: 1, runs10: 1 }, attacks: ["knife"], events: [], killers: [], runs: 12, best: 9000, seen: 1 }));
       localStorage.setItem("cv-garnitures", '["jam","choco","sauce"]');
@@ -564,6 +579,7 @@ try {
   await step("script ajouté par le navigateur (portefeuille de Brave) ou par Cloudflare (analyse) pendant un chargement lent : pas de rechargement, rien dans les erreurs des joueurs", async () => {
     const { context, reports, p } = await slowStart(() => {
       localStorage.setItem("cv-install-asked", "1");
+      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
       document.addEventListener("readystatechange", () => {
         if (document.readyState !== "interactive") return;
         dispatchEvent(new ErrorEvent("error", { message: "TypeError: undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')", filename: location.href, lineno: 1, colno: 16 }));
@@ -588,6 +604,7 @@ try {
   await step("téléphone trop ancien (avant iOS 14.5) : un message par-dessus tout, pas de rechargement quand le code plante", async () => {
     const { context, p } = await slowStart(() => {
       localStorage.setItem("cv-install-asked", "1");
+      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
       CSS.supports = () => false;
       document.addEventListener("readystatechange", () => {
         if (document.readyState === "interactive") dispatchEvent(new ErrorEvent("error", { message: "SyntaxError: Unexpected token '?'", filename: location.origin + "/js/app/state.js", lineno: 1, colno: 1 }));
@@ -729,7 +746,6 @@ try {
       const score = (await p.locator("#final").textContent()).replace(/\s/g, "");
       await p.locator("#overHome").click();
       await p.waitForFunction((s) => document.getElementById("menuBest").textContent.replace(/\s/g, "") === s, score, { timeout: WAIT_MS });
-      if (await p.locator("#menuGesture").isVisible()) throw new Error("geste encore expliqué après une partie");
     } finally {
       await context.close();
     }
@@ -806,6 +822,15 @@ try {
       await p.setViewportSize({ width: 844, height: 390 });
       await p.goto(BASE + "/");
       await see("play");
+      await wait(800);
+      const over = await p.evaluate(() => {
+        const box = (id) => document.getElementById(id).getBoundingClientRect(), skins = box("pickSkins");
+        return ["play", "menuBoard", "menuAch", "menuStats"].filter((id) => {
+          const b = box(id);
+          return b.width && b.left < skins.right && b.right > skins.left && b.top < skins.bottom && b.bottom > skins.top;
+        });
+      });
+      if (over.length) throw new Error("Skins recouvre " + over.join(", "));
       await tap("settingsBtn");
       for (const [button, id] of [["qrBtn", "qr"], ["linkBtn", "link"]]) {
         await tap(button);
@@ -1345,9 +1370,9 @@ try {
     await admin.fill("#eventEndInput", await at(Date.now() + 3600000));
     await admin.locator("#eventForm button[type=submit]").click();
     await admin.waitForFunction(() => document.getElementById("eventName").textContent === "Soirée du navigateur", null, { timeout: WAIT_MS });
-    if ((await status()) !== "Soirée en cours") throw new Error(await status());
+    if ((await status()) !== "Événement en cours") throw new Error(await status());
   });
-  await step("admin, onglet Soirée : « Retirer » ne retire que de la soirée, le joueur reste au général", async () => {
+  await step("admin, onglet Événement : « Retirer » ne retire que de la soirée, le joueur reste au général", async () => {
     const name = "Fete" + hex(4), tok = await joinApi(name);
     const auth = { ...apiHeaders, authorization: "Bearer " + tok };
     const { runId } = await (await fetch(BASE + "/api/runs", { method: "POST", headers: auth, body: "{}" })).json();
@@ -1359,13 +1384,13 @@ try {
     let asked = dialog(admin, true);
     await row.locator("button", { hasNotText: "Renommer" }).click();
     const question = await asked;
-    if (!question.includes("de la soirée") || !question.includes("reste au classement général")) throw new Error(question);
-    await admin.waitForFunction((n) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(n) && li.textContent.includes("retiré de la soirée")), name, { timeout: WAIT_MS });
+    if (!question.includes("de l'événement") || !question.includes("reste au classement général")) throw new Error(question);
+    await admin.waitForFunction((n) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(n) && li.textContent.includes("retiré de l'événement")), name, { timeout: WAIT_MS });
     const me = await boardOf(tok);
     if (me.eventRank !== null || !me.rank) throw new Error(`place en soirée ${me.eventRank}, au général ${me.rank}`);
     asked = dialog(admin, true);
     await row.locator("button", { hasText: "Réintégrer" }).click();
-    if (!(await asked).includes("au classement de la soirée")) throw new Error("mauvaise question");
+    if (!(await asked).includes("au classement de l'événement")) throw new Error("mauvaise question");
     await admin.waitForFunction((n) => [...document.querySelectorAll("#players li:not(.out)")].some((li) => li.textContent.includes(n)), name, { timeout: WAIT_MS });
     if (!(await boardOf(tok)).eventRank) throw new Error("pas revenu dans la soirée");
   });
@@ -1485,11 +1510,11 @@ try {
     await admin.locator("#endForm button[type=submit]").click();
     if (!(await asked).includes("déjà passée")) throw new Error("mauvaise question");
     await wait(500);
-    if (patched || (await admin.locator("#endForm").isHidden()) || (await status()) !== "Soirée en cours") throw new Error("soirée modifiée sans confirmation");
+    if (patched || (await admin.locator("#endForm").isHidden()) || (await status()) !== "Événement en cours") throw new Error("soirée modifiée sans confirmation");
     asked = dialog(admin, true);
     await admin.locator("#endForm button[type=submit]").click();
     await asked;
-    await admin.waitForFunction(() => document.getElementById("eventStatus").textContent === "Dernière soirée", null, { timeout: WAIT_MS });
+    await admin.waitForFunction(() => document.getElementById("eventStatus").textContent === "Dernier événement", null, { timeout: WAIT_MS });
   });
   await step("admin dans Paramètres : la page défile d'un seul tenant, « Retour » tout en bas", async () => {
     await admin.goto(BASE + "/");
@@ -1526,7 +1551,7 @@ try {
   });
   const back = (p) => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   for (const direct of [true, false]) {
-    await step(`écran géant ${direct ? "en direct" : "sans WebSocket, réseau coupé à la fin"} : « Soirée finie ! » sans confettis à zéro, « Bravo » et confettis sur un classement relu après les derniers scores`, async () => {
+    await step(`écran géant ${direct ? "en direct" : "sans WebSocket, réseau coupé à la fin"} : « Événement fini ! » sans confettis à zéro, « Bravo » et confettis sur un classement relu après les derniers scores`, async () => {
       const other = await browser.newPage({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
       watch(other);
       let sockets = 0;
@@ -1551,13 +1576,13 @@ try {
         closesAt = Date.now() + 1500;
         sure = closesAt + 5000;
         await back(other);
-        await banner("Soirée finie !").waitFor({ timeout: WAIT_MS });
+        await banner("Événement fini !").waitFor({ timeout: WAIT_MS });
         if ((await party()).some(Boolean)) throw new Error("fête avant les derniers scores");
         if (!direct) {
           down = true;
           await other.locator("#offline").waitFor({ state: "visible", timeout: WAIT_MS });
           await wait(Math.max(0, sure - Date.now()) + 2500);
-          if (!(await banner("Soirée finie !").count())) throw new Error("gagnant annoncé sans classement relu");
+          if (!(await banner("Événement fini !").count())) throw new Error("gagnant annoncé sans classement relu");
           down = false;
         }
         await banner("Bravo Max !").waitFor({ timeout: WAIT_MS });
@@ -1590,7 +1615,7 @@ try {
       closesAt = Date.now() + 1500;
       sure = closesAt + 9000;
       await back(other);
-      await banner("Soirée finie !").waitFor({ timeout: WAIT_MS });
+      await banner("Événement fini !").waitFor({ timeout: WAIT_MS });
       gone = true;
       await banner("Bravo").waitFor({ timeout: WAIT_MS });
       const text = await other.locator("#countdown").textContent();
@@ -1657,7 +1682,7 @@ try {
       await other.close();
     }
   });
-  await step("admin : premier chargement raté, pas de « Aucune soirée » inventé, le texte vient du serveur", async () => {
+  await step("admin : premier chargement raté, pas de « Aucun événement » inventé, le texte vient du serveur", async () => {
     const other = await browser.newPage({ serviceWorkers: "block" });
     watch(other);
     let answer = (route) => route.abort();
@@ -1667,15 +1692,15 @@ try {
       await other.locator("#playersMsg").waitFor({ state: "visible", timeout: WAIT_MS });
       await wait(1200);
       const name = await other.locator("#eventName").textContent(), end = await other.locator("#eventEnd").textContent(), count = await other.locator("#statPlayers").textContent();
-      if (name.includes("Aucune soirée") || end.includes("Crée une soirée") || count !== "-") throw new Error([name, end, count].join(" / "));
+      if (name.includes("Aucun événement") || end.includes("Crée un événement") || count !== "-") throw new Error([name, end, count].join(" / "));
       answer = (route) => route.fulfill({ json: { scope: "event", event: null, players: [], stats: { players: 0, runs: 0 } } });
       await back(other);
-      await other.locator("#eventName", { hasText: "Aucune soirée" }).waitFor({ timeout: WAIT_MS });
+      await other.locator("#eventName", { hasText: "Aucun événement" }).waitFor({ timeout: WAIT_MS });
     } finally {
       await other.close();
     }
   });
-  await step("admin : réponse 200 illisible (portail wifi), « Pas de réseau » au lieu de « Aucune soirée » ou d'une erreur de code", async () => {
+  await step("admin : réponse 200 illisible (portail wifi), « Pas de réseau » au lieu de « Aucun événement » ou d'une erreur de code", async () => {
     const other = await browser.newPage({ serviceWorkers: "block" });
     watch(other);
     const portal = (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html>Portail du wifi</html>" });
@@ -1724,11 +1749,11 @@ try {
       await other.locator("#endForm button[type=submit]").click();
       if (!(await asked).includes("futur")) throw new Error("mauvaise question");
       await wait(500);
-      if (patched || (await state()) !== "Soirée en cours") throw new Error("soirée modifiée sans confirmation");
+      if (patched || (await state()) !== "Événement en cours") throw new Error("soirée modifiée sans confirmation");
       asked = dialog(other, true);
       await other.locator("#endForm button[type=submit]").click();
       await asked;
-      await other.waitForFunction(() => document.getElementById("eventStatus").textContent === "Prochaine soirée", null, { timeout: WAIT_MS });
+      await other.waitForFunction(() => document.getElementById("eventStatus").textContent === "Prochain événement", null, { timeout: WAIT_MS });
       await other.locator("#editEndBtn").click();
       await save();
     } finally {
@@ -1761,7 +1786,7 @@ try {
       asked = dialog(other, true);
       await remove.click();
       await asked;
-      await other.locator("#eventMsg", { hasText: "Soirée supprimée." }).waitFor({ timeout: WAIT_MS });
+      await other.locator("#eventMsg", { hasText: "Événement supprimé." }).waitFor({ timeout: WAIT_MS });
       const left = await current();
       if ((left && left.name === "Soirée à supprimer") || (await other.locator("#eventName").textContent()) === "Soirée à supprimer") throw new Error("soirée toujours là");
       if (await other.locator("#endForm").isVisible()) throw new Error("formulaire resté ouvert");
@@ -1805,7 +1830,7 @@ try {
         status: document.getElementById("eventStatus").textContent,
         color: getComputedStyle(document.getElementById("eventStatus")).color
       }));
-      if (first.rows !== 20 || first.more !== "Voir les 5 autres" || new Set(first.tabs).size !== 1 || first.status !== "Soirée en cours" || first.color !== "rgb(255, 207, 51)") throw new Error(JSON.stringify(first));
+      if (first.rows !== 20 || first.more !== "Voir les 5 autres" || new Set(first.tabs).size !== 1 || first.status !== "Événement en cours" || first.color !== "rgb(255, 207, 51)") throw new Error(JSON.stringify(first));
       await other.fill("#playerSearch", "ELO");
       const found = await other.evaluate(() => [...document.querySelectorAll("#players li")].map((li) => li.querySelector(".pos").textContent + " " + li.querySelector(".name").textContent));
       if (found.join() !== "25 Élodie" || await other.locator("#moreBtn").isVisible()) throw new Error(JSON.stringify(found));
@@ -1817,7 +1842,7 @@ try {
       await other.close();
     }
   });
-  await step("admin : « Nouvelle soirée » en jaune une fois ouvert, nom et fin pré-remplis, « Annuler » referme", async () => {
+  await step("admin : « Nouvel événement » en jaune une fois ouvert, nom et fin pré-remplis, « Annuler » referme", async () => {
     const other = await mockedAdmin();
     const form = () => other.evaluate(() => {
       const ms = (id) => new Date(document.getElementById(id).value).getTime();
@@ -1860,8 +1885,8 @@ try {
       const asked = dialog(other, false);
       await other.locator("#players li", { hasText: "Joueur01" }).locator("button", { hasNotText: "Renommer" }).click();
       const question = await asked;
-      if (!question.includes("du classement de la soirée")) throw new Error(question);
-      if ((await other.getAttribute('.scope[data-scope="event"]', "aria-selected")) !== "true") throw new Error("onglet Soirée plus marqué");
+      if (!question.includes("du classement de l'événement")) throw new Error(question);
+      if ((await other.getAttribute('.scope[data-scope="event"]', "aria-selected")) !== "true") throw new Error("onglet Événement plus marqué");
     } finally {
       await other.close();
     }
@@ -1877,7 +1902,7 @@ try {
     try {
       const sent = await edited(other);
       const state = await other.evaluate(() => [document.getElementById("eventStatus").textContent, !document.getElementById("editEndBtn").hidden]);
-      if (state[0] !== "Soirée en cours" || !state[1]) throw new Error(JSON.stringify(state));
+      if (state[0] !== "Événement en cours" || !state[1]) throw new Error(JSON.stringify(state));
       await other.locator("#editEndBtn").click();
       if (await other.locator("#deleteEventBtn").isVisible()) throw new Error("« Supprimer » proposé pour une soirée ouverte");
       await other.locator("#endForm button[type=submit]").click();
@@ -2133,6 +2158,32 @@ try {
       await context.close();
     }
   });
+  await step("classement : une étoile pour qui a tous les succès, entière même avec un long pseudo à 320 px", async () => {
+    const { context, p } = await freshPage(await joinApi("Etoile" + hex(4)), null, { serviceWorkers: "block" });
+    try {
+      let full = true;
+      await p.route((url) => url.pathname === "/api/board", async (route) => {
+        const res = await route.fetch(), rows = [99, 0].map((ach, i) => ({ rank: i + 1, id: "x" + i, pseudo: "WWWWWWWWWWWWWWWW", best: 12345, at: 1, ach: full ? ach : 0, me: false }));
+        await route.fulfill({ response: res, json: { ...(await res.json()), top: rows, pcTop: rows, eventTop: rows } });
+      });
+      await p.setViewportSize({ width: 320, height: 640 });
+      await p.goto(BASE + "/");
+      await p.locator("#menuBoard").click({ timeout: WAIT_MS });
+      await p.locator("#boardList li").first().waitFor({ state: "visible", timeout: WAIT_MS });
+      const state = await p.evaluate(() => {
+        const [a, b] = document.querySelectorAll("#boardList li"), box = (/** @type {string} */ css) => a.querySelector(css).getBoundingClientRect();
+        return { other: !!b.querySelector(".full"), star: box(".full").width, over: box(".name").right > box(".full").left || box(".full").right > box(".val").left || box(".val").right > a.getBoundingClientRect().right, legend: !document.getElementById("boardFull").hidden };
+      });
+      if (state.other || state.star < 16 || state.over || !state.legend) throw new Error(JSON.stringify(state));
+      full = false;
+      await p.reload();
+      await p.locator("#menuBoard").click({ timeout: WAIT_MS });
+      await p.locator("#boardList li").first().waitFor({ state: "visible", timeout: WAIT_MS });
+      if (await p.locator("#boardFull").isVisible()) throw new Error("légende affichée sans étoile");
+    } finally {
+      await context.close();
+    }
+  });
   await step("« Déconnecter les autres » : le classement est relu, l'état Google affiché suit", async () => {
     const { context, p } = await freshPage(await joinApi("Lie" + hex(4)), null, { serviceWorkers: "block" });
     try {
@@ -2148,13 +2199,28 @@ try {
       });
       await p.goto(BASE + "/");
       await p.locator("#settingsBtn").click({ timeout: WAIT_MS });
-      await p.waitForFunction(() => document.getElementById("googleLabel").textContent === "Délier mon compte Google", null, { timeout: WAIT_MS });
-      const widths = await p.evaluate(() => ["googleBtn", "outBtn"].map((id) => document.getElementById(id).getBoundingClientRect().width));
-      if (!widths[0] || Math.abs(widths[0] - widths[1]) > 1) throw new Error(`bouton Google large de ${widths[0]} px, « Déconnecter les autres » de ${widths[1]} px`);
+      await p.waitForFunction(() => document.getElementById("googleLabel").textContent === "Délier", null, { timeout: WAIT_MS });
+      for (const width of [320, 390]) {
+        await p.setViewportSize({ width, height: 740 });
+        const bad = await p.evaluate(() => {
+          const box = (/** @type {Element} */ e) => e.getBoundingClientRect(), gap = 8;
+          const parts = [...document.querySelectorAll("#linkCard > *, #googleBox > *, #linkCard .card-foot > *")].filter((e) => box(e).height), out = [];
+          for (let i = 1; i < parts.length; i++) {
+            const prev = parts[i].previousElementSibling;
+            if (prev && box(prev).height && box(parts[i]).top - box(prev).bottom < gap) out.push(parts[i].id || parts[i].className);
+          }
+          const [text, button] = ["googleText", "googleBtn"].map((id) => box(document.getElementById(id)));
+          if (text.right + gap > button.left) out.push("googleText sur googleBtn");
+          if (button.height > 60) out.push("googleBtn sur deux lignes");
+          return out;
+        });
+        if (bad.length) throw new Error(`à ${width} px, trop serrés : ${bad.join(", ")}`);
+      }
+      if ((await p.locator("#googleText").textContent()) !== "Compte Google lié.") throw new Error("la carte propose encore de lier Google");
       await p.locator("#outBtn").click();
       await p.waitForFunction(() => document.getElementById("outNote").textContent.endsWith("Ton compte Google sera aussi délié."), null, { timeout: WAIT_MS });
       await p.locator("#outYes").click({ timeout: WAIT_MS });
-      await p.waitForFunction(() => document.getElementById("googleLabel").textContent === "Lier mon compte Google", null, { timeout: WAIT_MS });
+      await p.waitForFunction(() => document.getElementById("googleLabel").textContent === "Lier", null, { timeout: WAIT_MS });
     } finally {
       await context.close();
     }

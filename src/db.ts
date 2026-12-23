@@ -30,6 +30,7 @@ export interface Ranked {
   pseudo: string;
   best: number;
   at: number | null;
+  ach?: number;
 }
 
 export interface EventView {
@@ -44,6 +45,7 @@ const LOAD_MS = 5000;
 export const RECENT_MS = 12 * 3600 * 1000;
 const LIST_LIMIT = 1000;
 const CACHE_KEEP = 300;
+const ACH = "COALESCE(json_extract(look, '$.ach'), 0) AS ach";
 const EVENT_COLS = "id, name, opens_at, closes_at";
 const EVENT_ROWS = "FROM entries e JOIN profiles p ON p.id = e.player_id WHERE e.event_id = ? AND e.best > 0 AND p.banned = 0 AND e.removed = 0";
 const COLS: Record<Board, { best: string; at: string }> = { general: { best: "best", at: "best_at" }, pc: { best: "pc_best", at: "pc_best_at" } };
@@ -130,7 +132,7 @@ export const generalRanking = (env: Env, during = false, board: Board = "general
   const { best, at } = COLS[board];
   return cached(board, during ? EVENT_GENERAL_MS : CACHE_MS, async () =>
     (await env.DB.prepare(
-      `SELECT id, pseudo, ${best} AS best, ${at} AS at FROM profiles WHERE banned = 0 AND ${best} > 0 ORDER BY ${best} DESC, ${at} ASC LIMIT ?`,
+      `SELECT id, pseudo, ${best} AS best, ${at} AS at, ${ACH} FROM profiles WHERE banned = 0 AND ${best} > 0 ORDER BY ${best} DESC, ${at} ASC LIMIT ?`,
     )
       .bind(LIST_LIMIT)
       .all<Ranked>()).results);
@@ -152,7 +154,7 @@ export async function generalRank(env: Env, list: Ranked[], playerId: string, be
 export const eventRanking = (env: Env, eventId: number, maxAge = CACHE_MS) =>
   cached("event:" + eventId, maxAge, async () =>
     (await env.DB.prepare(
-      `SELECT e.player_id AS id, p.pseudo, e.best, e.best_at AS at ${EVENT_ROWS}
+      `SELECT e.player_id AS id, p.pseudo, e.best, e.best_at AS at, ${ACH} ${EVENT_ROWS}
        ORDER BY e.best DESC, e.best_at ASC LIMIT ?`,
     )
       .bind(eventId, LIST_LIMIT)
@@ -169,7 +171,7 @@ const behind = (r: Ranked, row: Ranked) => r.best < row.best || (r.best === row.
 export function withRow(list: Ranked[], row: Ranked) {
   const others = list.filter((r) => r.id !== row.id);
   const spot = others.findIndex((r) => behind(r, row));
-  others.splice(spot < 0 ? others.length : spot, 0, row);
+  others.splice(spot < 0 ? others.length : spot, 0, { ach: list.find((r) => r.id === row.id)?.ach ?? 0, ...row });
   return others.slice(0, LIST_LIMIT);
 }
 

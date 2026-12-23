@@ -65,9 +65,9 @@ export function settleDue(b, now) {
 export function screenBanner(b, now) {
   const ev = b.event, next = b.next;
   if (ev && now < ev.closesAt) return { label: "Fin dans ", target: ev.closesAt, final: ev.closesAt - now <= FINAL_MS };
-  if (next && next.opensAt - now < SOON_MS) return { label: ev ? "Prochaine soirée dans " : "Début dans ", target: next.opensAt };
-  if (next) return { text: "Prochaine soirée " + when(next.opensAt) };
-  if (ev && !settled(b, ev)) return { text: "Soirée finie !", done: true };
+  if (next && next.opensAt - now < SOON_MS) return { label: ev ? "Prochain événement dans " : "Début dans ", target: next.opensAt };
+  if (next) return { text: "Prochain événement " + when(next.opensAt) };
+  if (ev && !settled(b, ev)) return { text: "Événement fini !", done: true };
   if (ev && b.top[0]) return { text: "Bravo " + b.top[0].pseudo + " !", win: true };
   return null;
 }

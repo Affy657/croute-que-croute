@@ -2,12 +2,13 @@ import { fmtCs, ord, clock, when } from "../shared/format.js";
 import { countdown, champion, closing } from "../shared/banner.js";
 import { net, serverNow, registered, joinReady, isOpen, recentEvent, upcomingEvent, standing, knownBest, onPc } from "./api.js";
 import { prefs, musicAvailable } from "./audio.js";
-import { hasPlayed, progress } from "./achievements.js";
+import { progress } from "./achievements.js";
 import { PROJECTILES } from "../game/projectiles.js";
 import { GEAR, SLOTS, SPREADS } from "../shared/palette.js";
 import { owned, chosen } from "./toppings.js";
 import { store, KEYS } from "../shared/store.js";
 import { gearOwned, gearTotal, chosenGear } from "./gear.js";
+import { icon } from "./icons.js";
 
 /** @param {string} id */
 const $ = (id) => document.getElementById(id);
@@ -16,30 +17,31 @@ const BOARD_TOP = 100, PODIUM = 3;
 export const ui = {
   menu: $("menu"), over: $("over"), board: $("board"), hud: $("hud"), time: $("time"), hudBest: $("hudBest"),
   brand: $("brand"), menuStats: $("menuStats"), menuBestBox: $("menuBestBox"), menuBest: $("menuBest"),
-  menuRankBox: $("menuRankBox"), menuRank: $("menuRank"), menuInfo: $("menuInfo"), menuPitch: $("menuPitch"), menuGesture: $("menuGesture"),
+  menuRankBox: $("menuRankBox"), menuRank: $("menuRank"), menuInfo: $("menuInfo"), menuPitch: $("menuPitch"),
   joinForm: $("joinForm"), pseudo: $("pseudo"), joinError: $("joinError"), joinSuggest: $("joinSuggest"), haveAccount: $("haveAccount"),
   linkForm: $("linkForm"), linkInput: $("linkInput"), linkError: $("linkError"), newAccount: $("newAccount"),
   inApp: $("inApp"), inAppText: $("inAppText"), inAppCopy: $("inAppCopy"),
   linkCard: $("linkCard"), linkBtn: $("linkBtn"), link: $("link"), linkQr: $("linkQr"), linkCode: $("linkCode"), linkTime: $("linkTime"), linkCopy: $("linkCopy"), linkFail: $("linkFail"), linkBack: $("linkBack"),
   mergeBtn: $("mergeBtn"), mergeHelp: $("mergeHelp"), mergeForm: $("mergeForm"), mergeInput: $("mergeInput"), mergeNote: $("mergeNote"), mergeAsk: $("mergeAsk"), mergeYes: $("mergeYes"), mergeNo: $("mergeNo"),
-  googleLogin: $("googleLogin"), googleBox: $("googleBox"), googleBtn: $("googleBtn"), googleLabel: $("googleLabel"), googleNote: $("googleNote"),
+  googleLogin: $("googleLogin"), googleBox: $("googleBox"), googleBtn: $("googleBtn"), googleLabel: $("googleLabel"), googleText: $("googleText"), googleNote: $("googleNote"),
   outRow: $("outRow"), outBtn: $("outBtn"), outNote: $("outNote"), outAsk: $("outAsk"), outYes: $("outYes"), outNo: $("outNo"),
   menuActions: $("menuActions"), play: $("play"), menuBoard: $("menuBoard"), menuAch: $("menuAch"), menuCountdown: $("menuCountdown"), settingsBtn: $("settingsBtn"),
   final: $("final"), overBy: $("overBy"), newBest: $("newBest"), overNote: $("overNote"), overRival: $("overRival"),
   overStats: $("overStats"), overBestBox: $("overBestBox"), overBest: $("overBest"), overRankBox: $("overRankBox"), overRank: $("overRank"),
   again: $("again"), overBoard: $("overBoard"), overAchBtn: $("overAchBtn"), overHome: $("overHome"), overCountdown: $("overCountdown"),
-  boardTabs: $("boardTabs"), boardEvent: $("boardEvent"), boardCountdown: $("boardCountdown"), boardList: $("boardList"), boardEmpty: $("boardEmpty"), boardBack: $("boardBack"),
+  boardTabs: $("boardTabs"), boardEvent: $("boardEvent"), boardCountdown: $("boardCountdown"), boardList: $("boardList"), boardEmpty: $("boardEmpty"), boardFull: $("boardFull"), boardBack: $("boardBack"),
   music: $("music"), sfx: $("sfx"),
   info: $("info"), infoBtn: $("infoBtn"), closeBtn: $("closeBtn"), infoTabs: $("infoTabs"), infoBody: $("infoBody"), infoBack: $("infoBack"),
   settings: $("settings"), settingsBar: $("settingsBar"), settingsTabs: $("settingsTabs"), settingsApp: $("settingsApp"), settingsAdmin: $("settingsAdmin"),
   settingsBack: $("settingsBack"), installCard: $("installCard"), installHint: $("installHint"), installBtn: $("installBtn"), shareBtn: $("shareBtn"), qrBtn: $("qrBtn"),
   qr: $("qr"), qrHost: $("qrHost"), qrCopy: $("qrCopy"), qrBack: $("qrBack"),
-  ach: $("ach"), achCount: $("achCount"), achList: $("achList"), achBack: $("achBack"), achToast: $("achToast"), menuToast: $("menuToast"), holdHint: $("holdHint"), overAch: $("overAch"), overTry: $("overTry"), musicVol: $("musicVol"), sfxVol: $("sfxVol"), sensVol: $("sensVol"), mouseRow: $("mouseRow"), mouseTabs: $("mouseTabs"), mouseHint: $("mouseHint"), touchRow: $("touchRow"), touchTabs: $("touchTabs"), touchHint: $("touchHint"),
+  ach: $("ach"), achCount: $("achCount"), achGoal: $("achGoal"), achList: $("achList"), achBack: $("achBack"), achToast: $("achToast"), menuToast: $("menuToast"), holdHint: $("holdHint"), overAch: $("overAch"), overTry: $("overTry"), musicVol: $("musicVol"), sfxVol: $("sfxVol"), sensVol: $("sensVol"), mouseRow: $("mouseRow"), mouseTabs: $("mouseTabs"), mouseHint: $("mouseHint"), touchRow: $("touchRow"), touchTabs: $("touchTabs"), touchHint: $("touchHint"),
   pushCard: $("pushCard"), pushHint: $("pushHint"), pushBtn: $("pushBtn"), pushNote: $("pushNote"),
   renameCard: $("renameCard"), renameForm: $("renameForm"), newPseudo: $("newPseudo"), renameNote: $("renameNote"),
   picker: $("picker"), pickToast: $("pickToast"), pickLabel: $("pickLabel"), pickPrev: $("pickPrev"), pickNext: $("pickNext"), pickName: $("pickName"), pickCount: $("pickCount"), pickSkins: $("pickSkins"), pickDot: $("pickDot"),
   gearRows: $("gearRows"), profile: $("profile"), profileName: $("profileName"), profileBack: $("profileBack"), testCard: $("testCard"), godTabs: $("godTabs"), godPill: $("godPill"),
   installPop: $("installPop"), installPopText: $("installPopText"), installYes: $("installYes"), installLater: $("installLater"),
+  tuto: $("tuto"), tutoHand: $("tutoHand"), tutoTitle: $("tutoTitle"), tutoGo: $("tutoGo"),
   versionNote: $("versionNote")
 };
 
@@ -61,7 +63,7 @@ export function show(name) {
   for (const id of PAGES) ui[id].hidden = !SCREENS[name].includes(id);
   ui.infoBtn.hidden = name !== "menu" && name !== "over";
   ui.settingsBtn.hidden = ui.infoBtn.hidden;
-  ui.closeBtn.hidden = name !== "info" && name !== "settings" && name !== "ach" && name !== "profile";
+  ui.closeBtn.hidden = name !== "info" && name !== "settings" && name !== "ach" && name !== "profile" && name !== "board";
 }
 
 /** @param {HTMLElement} el @param {string} text */
@@ -139,7 +141,6 @@ export function renderMenu() {
   const b = net.board;
   const me = b && b.me;
   ui.menuPitch.hidden = !!net.token || registered();
-  setText(ui.menuGesture, hasPlayed() || (needJoin() && linking) ? "" : onPc() ? "Bouge la souris, la tartine suit." : "Glisse ton doigt pour bouger la tartine.");
   ui.joinForm.hidden = !needJoin() || linking;
   ui.linkForm.hidden = !needJoin() || !linking;
   ui.menuActions.hidden = needJoin();
@@ -150,9 +151,9 @@ export function renderMenu() {
   const champ = champion(/** @type {Board} */ (b), serverNow());
   if (!b && !net.online) info = "Hors ligne";
   else if (me && me.banned) info = "Retiré du classement";
-  else if (b && isOpen() && onPc()) info = "Sur PC : hors classement de la soirée";
+  else if (b && isOpen() && onPc()) info = "Sur PC : hors classement de l'événement";
   else if (champ) info = "Bravo " + champ + " !";
-  else if (b && closing(b, serverNow())) info = "Soirée finie !";
+  else if (b && closing(b, serverNow())) info = "Événement fini !";
   setText(ui.menuInfo, info);
   renderTally(ui.menuAch);
   setCountdown(ui.menuCountdown);
@@ -197,9 +198,9 @@ export function renderPicker() {
 }
 
 /** @param {number} rank @param {string} pseudo @param {number} best @param {boolean} me @param {string} id */
-function boardRow(rank, pseudo, best, me, id) {
+function boardRow(rank, pseudo, best, me, id, full = false) {
   const li = document.createElement("li");
-  li.className = [me ? "me" : "", rank <= PODIUM ? "podium p" + rank : ""].join(" ").trim();
+  li.className = [me ? "me" : "", rank <= PODIUM ? "podium p" + rank : "", full ? "starred" : ""].join(" ").trim();
   if (id) Object.assign(li.dataset, { id, pseudo });
   for (const [cls, text] of [["pos", String(rank)], ["name", pseudo], ["val", fmtCs(best)]]) {
     const span = document.createElement("span");
@@ -210,6 +211,14 @@ function boardRow(rank, pseudo, best, me, id) {
       span.setAttribute("role", "button");
     }
     li.append(span);
+    if (full && cls === "name") {
+      const star = document.createElement("span"), label = document.createElement("span");
+      star.className = "full";
+      label.className = "sr-only";
+      label.textContent = "Tous les succès";
+      star.append(icon("star"), label);
+      li.append(star);
+    }
   }
   return li;
 }
@@ -239,12 +248,13 @@ export function renderBoard() {
   const mine = /** @type {Standing} */ (soon ? { rank: null } : standing(scope)), me = b && b.me;
   const count = fillBoard(top.slice(0, BOARD_TOP), mine, me);
   ui.boardList.hidden = count === 0;
-  setText(ui.boardEmpty, count ? "" : soon ? "Prochaine soirée " + when(/** @type {EventInfo} */ (next).opensAt) : b ? "Aucun score pour l'instant" : "Hors ligne");
+  setText(ui.boardEmpty, count ? "" : soon ? "Prochain événement " + when(/** @type {EventInfo} */ (next).opensAt) : b ? "Aucun score pour l'instant" : "Hors ligne");
 }
 
 /** @param {Ranked[]} top @param {Standing} mine @param {Me | null} me */
 function fillBoard(top, mine, me) {
-  const rows = top.map((r) => boardRow(r.rank, r.pseudo, r.best, r.me, r.id));
+  const { got, total } = progress();
+  const rows = top.map((r) => boardRow(r.rank, r.pseudo, r.best, r.me, r.id, (r.me ? got : r.ach) >= total));
   if (me && mine.rank && !top.some((r) => r.me)) {
     if (mine.rank > top.length + 1) {
       const gap = document.createElement("li");
@@ -252,8 +262,9 @@ function fillBoard(top, mine, me) {
       gap.textContent = "…";
       rows.push(gap);
     }
-    rows.push(boardRow(mine.rank, me.pseudo, mine.best, true, me.id));
+    rows.push(boardRow(mine.rank, me.pseudo, mine.best, true, me.id, got >= total));
   }
+  ui.boardFull.hidden = !rows.some((li) => li.querySelector(".full"));
   ui.boardList.replaceChildren(...rows);
   return rows.length;
 }
@@ -262,6 +273,11 @@ function fillBoard(top, mine, me) {
 export function renderTally(button) {
   const p = progress();
   /** @type {HTMLElement} */ (button.querySelector(".tally")).textContent = p.got + "/" + p.total;
+}
+
+export function renderGoal() {
+  const { got, total } = progress();
+  ui.achGoal.lastElementChild.textContent = got >= total ? "Ton étoile brille au classement." : "Débloque tout pour avoir ton étoile au classement.";
 }
 
 /** @param {number} score @param {boolean} newBest */
@@ -301,10 +317,19 @@ export function renderRival(score, rival) {
   ui.overRival.replaceChildren("Encore ", b(fmtCs(rival.best + 1 - score) + " s"), " pour passer ", b(rival.pseudo));
 }
 
+export function openTuto() {
+  const pc = onPc();
+  /** @type {Element} */ (ui.tutoHand.firstElementChild).setAttribute("href", pc ? "#i-mouse" : "#i-hand");
+  ui.tutoTitle.textContent = pc ? "Bouge la souris" : "Glisse ton doigt";
+  ui.tutoGo.textContent = pc ? "Bouge pour commencer" : "Glisse pour commencer";
+  ui.tuto.hidden = false;
+}
+
 export function renderHud() {
   setDigits(ui.time, "0,00");
   ui.achToast.hidden = true;
   ui.holdHint.hidden = true;
+  ui.tuto.hidden = true;
   ui.time.classList.remove("hot", "cheer", "lap");
   ui.hudBest.classList.remove("hot");
   ui.hudBest.textContent = knownBest() ? "Record " + fmtCs(knownBest()) : "";
@@ -319,10 +344,9 @@ function renderToggle(button, on, available) {
 
 /** @param {boolean} playing */
 export function renderControls(playing) {
-  const page = openPage();
-  ui.infoBtn.hidden = playing || !!page;
+  const quiet = playing || !!openPage();
+  ui.infoBtn.hidden = quiet;
   ui.settingsBtn.hidden = ui.infoBtn.hidden;
-  const quiet = playing || (!!page && current !== "board");
   renderToggle(ui.music, prefs.music, !quiet && musicAvailable());
   renderToggle(ui.sfx, prefs.sfx, !quiet);
 }

@@ -57,7 +57,7 @@ check("admin voit le classement et les stats, avec l'heure du serveur", r.status
   const planned = (await call("GET", "/api/admin/players", { token: admin })).data.event;
   check("soirée à venir créée", r.status === 201 && planned && planned.name === "Soirée à annuler" && planned.status === "upcoming", [r, planned]);
   r = await call("POST", "/api/admin/events", { body: { name: "Autre", closesAt: later + 7200 * 1000 }, token: admin });
-  check("nouvelle soirée refusée tant qu'une autre est prévue, le message propose de la supprimer", r.status === 409 && r.data.error.includes("supprime-la"), r);
+  check("nouvelle soirée refusée tant qu'une autre est prévue, le message propose de la supprimer", r.status === 409 && r.data.error.includes("supprime-le"), r);
   r = await call("DELETE", `/api/admin/events/${planned.id}`, { token: "jeton-de-joueur-ou-invente" });
   check("supprimer une soirée sans être admin = 401", r.status === 401, r);
   r = await call("DELETE", `/api/admin/events/${planned.id}`, { token: admin });
