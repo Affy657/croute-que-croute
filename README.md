@@ -653,7 +653,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - Pas automatisé, à voir sur un vrai téléphone : le dessin au-delà du « ne plante pas », le son, la vibration, l'installation de l'appli et la fluidité.
 - `npm run check` : types de l'API et du JavaScript de `public/js`. Attrape un import disparu (la page admin blanche) ou un nom mal tapé.
 - `npm test` ou `npm run test:unit` : le code du téléphone, sans serveur (4 s).
-- `npm run test:api` (`test/api.mjs`, avec `player.mjs` et `admin.mjs`, 1 min) : chaque route, cas normal et refus, sur une base neuve à part, port 8790 (`TEST_PORT` pour un autre).
+- `npm run test:api` (`test/api.mjs`, avec `player.mjs` et `admin.mjs`, 1 min) : chaque route, cas normal et refus, sur une base neuve à part, port 8790 (`TEST_PORT` pour un autre). Les limites par minute comptent par minute d'horloge : pour déclencher un refus à coup sûr, envoyer plus de deux fois la limite, sinon le test échoue quand la minute change au milieu.
 - `npm run test:navigateur` (`test/navigateur.mjs`, Playwright, Edge sous Windows, Chromium sur GitHub, 3 min) : parcours complet joueur, écran géant, admin, sans erreur de console ni fichier manquant (sauf la musique et les bruitages). Le test ajoute à `run.js` une poignée `window.__jeu`, dans son navigateur seulement.
 - `npm run equite` (`test/fairness.mjs`, 4 min) : le robot parfait. `npm run verif` : la prod (réessaie 30 s après une mise en ligne).
 
