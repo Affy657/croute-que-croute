@@ -486,7 +486,7 @@ try {
         if (sessionStorage.getItem("essai")) return;
         sessionStorage.setItem("essai", "1");
         localStorage.setItem("cv-install-asked", "1");
-      if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
+        if (!localStorage.getItem("cv-succes")) localStorage.setItem("cv-succes", '{"runs":1}');
         localStorage.setItem("cv-token", t);
         localStorage.setItem("cv-garnitures", '["jam"]');
       }, token);

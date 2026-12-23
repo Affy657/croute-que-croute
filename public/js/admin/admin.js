@@ -72,8 +72,8 @@ function openView(next) {
     else b.removeAttribute("aria-current");
   }
   history.replaceState(null, "", view === "event" ? "/admin" : "/admin#" + view);
-  if (view === "errors") loadErrors();
-  if (view === "team") loadTeam();
+  if (view === "errors") void loadErrors();
+  if (view === "team") void loadTeam();
 }
 
 function signOut() {
@@ -124,6 +124,13 @@ function renderEvent() {
   tick();
 }
 
+/** @param {AdminEvent} ev @param {string | null} state */
+function eventDates(ev, state) {
+  if (state === "upcoming") return "Début " + day(ev.opensAt) + ", fin à " + hour(ev.closesAt) + ".";
+  if (state === "open") return "Commencé à " + hour(ev.opensAt) + ", fin à " + hour(ev.closesAt) + ".";
+  return "Classement fermé depuis " + day(ev.closesAt) + ".";
+}
+
 function tick() {
   if (!data) return;
   const ev = data.event, now = serverNow(), state = ev ? phase(ev, now) : null;
@@ -141,9 +148,7 @@ function tick() {
   }
   $("eventClock").textContent = clock((state === "upcoming" ? ev.opensAt : ev.closesAt) - now);
   $("eventClockLabel").textContent = state === "upcoming" ? "avant le début" : "avant la fin";
-  $("eventEnd").textContent = state === "upcoming" ? "Début " + day(ev.opensAt) + ", fin à " + hour(ev.closesAt) + "."
-    : state === "open" ? "Commencé à " + hour(ev.opensAt) + ", fin à " + hour(ev.closesAt) + "."
-    : "Classement fermé depuis " + day(ev.closesAt) + ".";
+  $("eventEnd").textContent = eventDates(ev, state);
 }
 
 /** @param {AdminPlayer} p */
@@ -175,8 +180,8 @@ function playerRow({ player: p, rank }) {
   return li;
 }
 
-function renderPlayers() {
-  const players = data ? data.players : [];
+/** @param {AdminPlayer[]} players */
+function renderFilters(players) {
   let chips = 0;
   for (const chip of $("filters").children) {
     const kind = /** @type {AdminFilter} */ (chip.dataset.filter), n = players.filter(FILTERS[kind]).length;
@@ -187,6 +192,17 @@ function renderPlayers() {
   }
   for (const chip of $("filters").children) chip.setAttribute("aria-pressed", String(chip.dataset.filter === filter));
   $("filters").hidden = !chips;
+}
+
+/** @param {AdminPlayer[]} players @param {string} query */
+function emptyText(players, query) {
+  if (!players.length) return "Aucun joueur pour l'instant.";
+  return query ? "Aucun pseudo ne contient « " + query + " »." : "Aucun joueur ici.";
+}
+
+function renderPlayers() {
+  const players = data ? data.players : [];
+  renderFilters(players);
   const query = $("playerSearch").value;
   const { rows, rest } = visiblePlayers(players, query, showAll, filter);
   const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.id : undefined;
@@ -197,7 +213,7 @@ function renderPlayers() {
   }
   $("moreBtn").hidden = !rest;
   $("moreBtn").textContent = rest > 1 ? "Voir les " + rest + " autres" : "Voir l'autre joueur";
-  $("playersEmpty").textContent = !players.length ? "Aucun joueur pour l'instant." : query.trim() ? "Aucun pseudo ne contient « " + query.trim() + " »." : "Aucun joueur ici.";
+  $("playersEmpty").textContent = emptyText(players, query.trim());
   $("playersEmpty").hidden = rows.length > 0;
 }
 
@@ -594,8 +610,8 @@ $("logoutBtn").addEventListener("click", async () => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || !me) return;
-  load();
-  if (isOwner()) loadErrorCount();
+  void load();
+  if (isOwner()) void loadErrorCount();
 });
 
 setInterval(() => {
@@ -603,11 +619,11 @@ setInterval(() => {
 }, 1000);
 
 setInterval(() => {
-  if (isOwner() && !document.hidden) loadErrorCount();
+  if (isOwner() && !document.hidden) void loadErrorCount();
 }, ERRORS_MS);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js?v=" + encodeURIComponent(VERSION)).catch(() => {});
 
-if (session.token) boot();
+if (session.token) void boot();
 else if (invited) showInvite(invited);
 else show("login");
