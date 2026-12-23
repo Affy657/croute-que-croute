@@ -1,6 +1,6 @@
 import { json, fail, readJson, bearer, clientIp, tooFast, allowed } from "../http";
 import { randomToken, sha256, safeEqual } from "../security";
-import { cleanName, cleanRole, pseudoKey } from "../validate";
+import { cleanName, cleanRole, cleanPseudo, pseudoKey, pseudoProblem } from "../validate";
 import { pendingEvent, lastEvent, eventById, forgetCaches, type EventRow } from "../db";
 import type { Ctx } from "../router";
 import { tell } from "../live";
@@ -289,6 +289,23 @@ export async function ban({ req, env, params, exec }: Ctx) {
   forgetCaches();
   tell(env, exec);
   return json({ ok: true });
+}
+
+export async function renamePlayer({ req, env, params, exec }: Ctx) {
+  const raw = (await readJson(req)).pseudo;
+  const problem = pseudoProblem(raw);
+  if (problem) return fail(400, problem);
+  const pseudo = cleanPseudo(raw)!;
+  try {
+    const res = await env.DB.prepare("UPDATE profiles SET pseudo = ?, pseudo_key = ? WHERE id = ?").bind(pseudo, pseudoKey(pseudo), params[0]).run();
+    if (!res.meta.changes) return fail(404, "Joueur inconnu.");
+  } catch (e) {
+    if (String(e).includes("UNIQUE")) return fail(409, "Ce pseudo est déjà pris.");
+    throw e;
+  }
+  forgetCaches();
+  tell(env, exec);
+  return json({ pseudo });
 }
 
 interface MergeRow {

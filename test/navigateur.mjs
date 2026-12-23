@@ -875,6 +875,32 @@ try {
       await context.close();
     }
   });
+  await step("choix du pseudo : caractère refusé nommé et insulte refusée en direct, pseudo pris signalé avant l'envoi, une variante libre se choisit", async () => {
+    const taken = "Pris" + hex(4);
+    await joinApi(taken);
+    const { context, p } = await freshPage(null);
+    try {
+      await p.goto(BASE + "/");
+      await p.locator("#joinForm").waitFor({ state: "visible", timeout: WAIT_MS });
+      await p.fill("#pseudo", "L");
+      if (await p.locator("#joinError").isVisible()) throw new Error("trop court signalé pendant la frappe");
+      await p.fill("#pseudo", "Lou🍞");
+      await p.waitForFunction(() => document.getElementById("joinError").textContent.includes("🍞"), null, { timeout: WAIT_MS });
+      if ((await p.getAttribute("#pseudo", "aria-invalid")) !== "true") throw new Error("champ pas marqué");
+      await p.fill("#pseudo", "Gros con");
+      await p.waitForFunction(() => document.getElementById("joinError").textContent.includes("pas accepté"), null, { timeout: WAIT_MS });
+      await p.fill("#pseudo", taken.toLowerCase());
+      await p.locator("#joinSuggest button").first().waitFor({ state: "visible", timeout: WAIT_MS });
+      if (!(await p.locator("#joinError").textContent()).includes("J'ai déjà un compte")) throw new Error("pris non signalé");
+      const pick = await p.locator("#joinSuggest button").first().textContent();
+      await p.locator("#joinSuggest button").first().click();
+      if ((await p.inputValue("#pseudo")) !== pick || (await p.locator("#joinError").isVisible())) throw new Error("variante pas reprise");
+      await p.locator("#joinForm button").first().click();
+      await p.locator("#joinForm").waitFor({ state: "hidden", timeout: WAIT_MS });
+    } finally {
+      await context.close();
+    }
+  });
   await step("dans Snapchat : un message renvoie vers Safari, « Copier le lien » copie l'adresse du jeu", async () => {
     const userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Snapchat/14.30.0.33";
     const { context, p } = await freshPage(null, null, { userAgent });
@@ -1041,12 +1067,12 @@ try {
     }
     const out = () => row.evaluate((li) => li.classList.contains("out"));
     let asked = dialog(admin, false);
-    await row.locator("button").click();
+    await row.locator("button", { hasNotText: "Renommer" }).click();
     if (!(await asked).includes(pseudo)) throw new Error("mauvaise question");
     await wait(500);
     if (await out()) throw new Error("retiré sans confirmation");
     asked = dialog(admin, true);
-    await row.locator("button").click();
+    await row.locator("button", { hasNotText: "Renommer" }).click();
     await asked;
     await admin.waitForFunction((p) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(p)), pseudo, { timeout: WAIT_MS });
     asked = dialog(admin, false);
@@ -1058,6 +1084,28 @@ try {
     await row.locator("button", { hasText: "Réintégrer" }).click();
     await asked;
     await admin.waitForFunction((p) => [...document.querySelectorAll("#players li:not(.out)")].some((li) => li.textContent.includes(p)), pseudo, { timeout: WAIT_MS });
+  });
+  await step("admin : « Renommer » change le pseudo, une insulte est refusée avec le message", async () => {
+    const answer = (text) => new Promise((ok) => admin.once("dialog", async (d) => {
+      await d.accept(text);
+      ok(d.message());
+    }));
+    const row = (name) => admin.locator("#players li", { hasText: name });
+    const renamed = "Re" + pseudo.slice(3);
+    let asked = answer("Gros con");
+    await row(pseudo).locator("button", { hasText: "Renommer" }).click();
+    if (!(await asked).includes(pseudo)) throw new Error("mauvaise question");
+    await admin.locator("#playersMsg", { hasText: "pas accepté" }).waitFor({ timeout: WAIT_MS });
+    asked = answer(renamed);
+    await row(pseudo).locator("button", { hasText: "Renommer" }).click();
+    await asked;
+    await admin.fill("#playerSearch", renamed);
+    await row(renamed).waitFor({ timeout: WAIT_MS });
+    asked = answer(pseudo);
+    await row(renamed).locator("button", { hasText: "Renommer" }).click();
+    await asked;
+    await admin.fill("#playerSearch", pseudo);
+    await row(pseudo).waitFor({ timeout: WAIT_MS });
   });
   await step("admin : réunir deux comptes demande confirmation avec les deux pseudos, « Annuler » ne réunit rien, puis réunis", async () => {
     const keepName = "Garde" + hex(4), fromName = "Fond" + hex(4), fromTok = await joinApi(fromName);
@@ -1113,7 +1161,7 @@ try {
     const row = admin.locator("#players li", { hasText: name });
     await row.waitFor({ timeout: WAIT_MS });
     let asked = dialog(admin, true);
-    await row.locator("button").click();
+    await row.locator("button", { hasNotText: "Renommer" }).click();
     const question = await asked;
     if (!question.includes("de la soirée") || !question.includes("reste au classement général")) throw new Error(question);
     await admin.waitForFunction((n) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(n) && li.textContent.includes("retiré de la soirée")), name, { timeout: WAIT_MS });
@@ -1614,7 +1662,7 @@ try {
       await other.locator("#playersMsg").waitFor({ state: "visible", timeout: WAIT_MS });
       await other.fill("#playerSearch", "Joueur01");
       const asked = dialog(other, false);
-      await other.locator("#players li", { hasText: "Joueur01" }).locator("button").click();
+      await other.locator("#players li", { hasText: "Joueur01" }).locator("button", { hasNotText: "Renommer" }).click();
       const question = await asked;
       if (!question.includes("du classement de la soirée")) throw new Error(question);
       if ((await other.getAttribute('.scope[data-scope="event"]', "aria-selected")) !== "true") throw new Error("onglet Soirée plus marqué");
