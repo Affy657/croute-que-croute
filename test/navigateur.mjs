@@ -13,6 +13,9 @@ const WEBKIT_NOISE = [/^Refused to apply a stylesheet because/, /\/api\/\w+ due 
 const noise = (text) => SAFARI && WEBKIT_NOISE.some((known) => known.test(text));
 const KEY = readFileSync(".dev.vars", "utf8").match(/ADMIN_KEY=(\w+)/)[1];
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function until(ready, ms = 5000) {
+  for (const end = Date.now() + ms; Date.now() < end && !ready();) await wait(100);
+}
 const hex = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("");
 const results = [], problems = [];
 let current = "";
@@ -126,6 +129,12 @@ try {
     await click("overBoard");
     await shown("board");
     await page.locator("#boardList li.me", { hasText: pseudo }).first().click();
+    await shown("profile");
+    await click("profileBack");
+    await shown("board");
+    if (await page.locator("#boardList li[role]").count()) throw new Error("ligne de liste annoncée comme un bouton : le lecteur d'écran perd la liste");
+    if (!(await page.evaluate(() => document.activeElement.matches("#boardList li.me .name[role=button]")))) throw new Error("focus pas revenu sur le joueur");
+    await page.keyboard.press("Enter");
     await shown("profile");
     await click("profileBack");
     await shown("board");
@@ -795,6 +804,23 @@ try {
       await context.close();
     }
   });
+  if (!SAFARI) {
+    await step("souris : un clic droit sur Jouer ne lance pas de partie, un clic gauche oui", async () => {
+      const { context, p } = await testPage(await joinApi("Droit" + hex(4)), { width: 1280, height: 720 });
+      try {
+        await p.goto(BASE + "/");
+        await p.locator("#play").click({ button: "right", timeout: WAIT_MS });
+        await wait(200);
+        const mode = await p.evaluate(() => window.__jeu.S.mode);
+        if (mode !== "menu") throw new Error("partie lancée : " + mode);
+        await p.keyboard.press("Escape");
+        await p.locator("#play").click();
+        await p.waitForFunction(() => window.__jeu.S.mode === "play", null, { timeout: WAIT_MS });
+      } finally {
+        await context.close();
+      }
+    });
+  }
   await step("clavier : Espace joue après un clic de souris sur la tartine", async () => {
     const { context, p } = await freshPage(await joinApi("Clavier" + hex(4)));
     try {
@@ -1350,7 +1376,7 @@ try {
       try {
         await other.goto(BASE + "/ecran");
         await other.waitForFunction(() => document.getElementById("title").textContent === "Soirée finale", null, { timeout: WAIT_MS });
-        for (let i = 0; i < 50 && direct && !sockets; i++) await wait(100);
+        if (direct) await until(() => sockets > 0);
         await wait(500);
         closesAt = Date.now() + 1500;
         sure = closesAt + 5000;

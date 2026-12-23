@@ -9,7 +9,7 @@ import { forgetFeats } from "./achievements.js";
 const RELOAD_GAP = 15000;
 const UPDATED = "Partie pas comptée : le jeu a été mis à jour, il se recharge quand tu rejoues.";
 export const WAITING = "Pas de réseau. Ton score partira dès qu'il revient.";
-const SEND_TRIES = 3, SEND_GAP_MS = 1500, WAIT_GAP_MS = 5000, WAIT_MS = 120000, KEEP_MS = 12 * 3600 * 1000, SEND_TIMEOUT_MS = 8000, CALL_TIMEOUT_MS = 10000, RESUME_RETRY_MS = 3000;
+const SEND_TRIES = 3, SEND_GAP_MS = 1500, WAIT_GAP_MS = 5000, WAIT_MS = 120000, KEEP_MS = 12 * 3600 * 1000, SEND_TIMEOUT_MS = 8000, CALL_TIMEOUT_MS = 10000, RESUME_RETRY_MS = 3000, RESUME_RETRY_MAX_MS = 30000;
 const CHECK_TIMEOUT_MS = 4000;
 const START_MS = 12000, START_TRY_MS = 3500, START_GAP_MS = 500, START_GAP_MAX_MS = 3000;
 
@@ -33,7 +33,7 @@ const ACCOUNT_KEYS = [KEYS.localBest, KEYS.myBests, KEYS.achievements, KEYS.topp
 /** @type {Net} */
 export const net = { token: store.get(KEYS.playerToken), board: null, offset: 0, online: true, updatePending: false };
 let localBest = parseInt(store.get(KEYS.localBest) || "0", 10) || 0, saved = readBests();
-let boardAsked = 0, boardShown = 0, /** @type {string | null} */ lastDevice = null, resumed = false, /** @type {Promise<void> | null} */ resuming = null, /** @type {Timer} */ retryTimer = null, /** @type {Record<string, number>} */ runBests = {}, bestsAsked = 0, draining = false;
+let boardAsked = 0, boardShown = 0, /** @type {string | null} */ lastDevice = null, resumed = false, /** @type {Promise<void> | null} */ resuming = null, /** @type {Timer} */ retryTimer = null, /** @type {Record<string, number>} */ runBests = {}, bestsAsked = 0, draining = false, resumeRetries = 0;
 /** @type {Map<string, Promise<RunAnswer>>} */
 const sending = new Map();
 let reloadAsked = false, hiddenFor = 0, hiddenAt = document.hidden ? Date.now() : 0, /** @type {((value?: unknown) => void)[]} */ wakers = [];
@@ -175,8 +175,8 @@ export async function refreshBoard() {
   if (!net.token && !resumed && !retryTimer) {
     retryTimer = setTimeout(() => {
       retryTimer = null;
-      refreshBoard();
-    }, RESUME_RETRY_MS);
+      if (!document.hidden) refreshBoard();
+    }, Math.min(RESUME_RETRY_MS * 2 ** resumeRetries++, RESUME_RETRY_MAX_MS));
   }
   emit("board");
 }
@@ -239,6 +239,12 @@ export async function rename(pseudo) {
   await refreshBoard();
 }
 
+/** @param {Err} err @returns {RunFail} */
+function refused(err) {
+  if (err.status === 401) refreshBoard();
+  return { error: err.status === 426 ? UPDATED : reason(err, "Hors ligne : score non compté"), status: err.status };
+}
+
 /** @param {unknown} body @returns {Promise<RunTicket | RunFail>} */
 async function launch(body) {
   const until = awake() + START_MS;
@@ -248,10 +254,7 @@ async function launch(body) {
       return await call("POST", "/api/runs", body, Math.max(1, Math.min(START_TRY_MS, until - awake())));
     } catch (e) {
       const err = /** @type {Err} */ (e);
-      if (settled(err.status) || awake() + gap >= until) {
-        if (err.status === 401) refreshBoard();
-        return { error: err.status === 426 ? UPDATED : reason(err, "Hors ligne : score non compté"), status: err.status };
-      }
+      if (settled(err.status) || awake() + gap >= until) return refused(err);
       await pause(gap);
     }
   }
@@ -304,6 +307,9 @@ function applyResult(r) {
   refreshBoard();
 }
 
+/** @param {number} tried */
+const sendGap = (tried) => (tried < SEND_TRIES - 1 ? SEND_GAP_MS : WAIT_GAP_MS);
+
 /** @param {Pending} pending @param {(() => void) | null} onWait @returns {Promise<RunAnswer>} */
 async function deliver(pending, onWait) {
   const { runId, score, device, combo, at } = pending, since = Date.now();
@@ -320,7 +326,7 @@ async function deliver(pending, onWait) {
       }
       if (i === SEND_TRIES - 1 && onWait) onWait();
       if (i >= SEND_TRIES - 1 && Date.now() - since > WAIT_MS) return { error: WAITING, runId };
-      await pause(i < SEND_TRIES - 1 ? SEND_GAP_MS : WAIT_GAP_MS);
+      await pause(sendGap(i));
       continue;
     }
     clearPending(runId);

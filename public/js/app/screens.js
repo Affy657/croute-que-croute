@@ -199,15 +199,15 @@ export function renderPicker() {
 function boardRow(rank, pseudo, best, me, id) {
   const li = document.createElement("li");
   li.className = [me ? "me" : "", rank <= PODIUM ? "podium p" + rank : ""].join(" ").trim();
-  if (id) {
-    Object.assign(li.dataset, { id, pseudo });
-    li.tabIndex = 0;
-    li.setAttribute("role", "button");
-  }
+  if (id) Object.assign(li.dataset, { id, pseudo });
   for (const [cls, text] of [["pos", String(rank)], ["name", pseudo], ["val", fmtCs(best)]]) {
     const span = document.createElement("span");
     span.className = cls;
     span.textContent = text;
+    if (id && cls === "name") {
+      span.tabIndex = 0;
+      span.setAttribute("role", "button");
+    }
     li.append(span);
   }
   return li;

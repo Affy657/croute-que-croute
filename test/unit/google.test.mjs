@@ -125,11 +125,15 @@ test("Google : abandon sur la page de Google", async (t) => {
 for (const [name, answer] of [
   ["injoignable", async () => { throw new TypeError("fetch failed"); }],
   ["qui répond autre chose que du JSON", async () => new Response("<html>panne</html>", { status: 200 })],
+  ["muet", (url, { signal }) => new Promise((ok, no) => {
+    if (signal?.aborted) no(signal.reason);
+  })],
   ["qui répond null", async () => Response.json(null)],
 ]) {
-  test(`Google : échange ${name}, retour au jeu avec « erreur » et cookie effacé`, async (t) => {
+  test(`Google : échange ${name}, retour au jeu avec « erreur » et cookie effacé`, { timeout: 5000 }, async (t) => {
     const env = await setup(t), landing = await begin(env, true);
     t.mock.method(globalThis, "fetch", answer);
+    t.mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
     const res = await land(env, landing);
     assert.equal(res.status, 302);
     assert.equal(result(res), "erreur");

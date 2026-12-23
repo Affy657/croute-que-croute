@@ -8,7 +8,7 @@ import type { Ctx } from "../router";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
-const STATE_MS = 10 * 60 * 1000;
+const STATE_MS = 10 * 60 * 1000, TOKEN_WAIT_MS = 8000;
 const STATE_COOKIE = "cv_google";
 
 interface StateRow {
@@ -85,6 +85,7 @@ async function googleId(req: Request, env: Env, code: string) {
         redirect_uri: returnUrl(req),
         grant_type: "authorization_code",
       }),
+      signal: AbortSignal.timeout(TOKEN_WAIT_MS),
     });
     if (!res.ok) return null;
     token = ((await res.json()) as { id_token?: unknown } | null)?.id_token;
