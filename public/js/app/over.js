@@ -102,7 +102,7 @@ function settle(r) {
     S.scope = "general";
     S.late = true;
   }
-  setText(ui.overNote, r.error || (S.late ? "Événement fini : partie comptée au général" : ""));
+  setText(ui.overNote, r.error || (S.late ? "Event fini : partie comptée au général" : ""));
   const now = api.standing(S.scope);
   if (r.error) return;
   const won = !!(S.scope === "event" ? r.eventImproved : S.scope === "pc" ? r.pcImproved : r.improved);

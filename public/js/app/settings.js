@@ -21,8 +21,8 @@ const NUMBER = VERSION.split("+")[0];
 const VERSION_LABEL = `Version ${NUMBER}${NUMBER.startsWith("0.") ? " bêta" : ""}`;
 /** @type {Record<string, string>} */
 const PUSH_HINTS = {
-  on: "Tu es prévenu quand un événement ouvre, quand quelqu'un te passe devant sur le podium, et de ton résultat.",
-  off: "Sois prévenu quand un événement ouvre, quand quelqu'un te passe devant sur le podium, et de ton résultat.",
+  on: "Tu es prévenu quand un event ouvre, quand quelqu'un te passe devant sur le podium, et de ton résultat.",
+  off: "Sois prévenu quand un event ouvre, quand quelqu'un te passe devant sur le podium, et de ton résultat.",
   install: "Sur iPhone, installe d'abord le jeu (Partager, puis « Sur l'écran d'accueil »), puis active-les depuis l'appli.",
   unsupported: "Ce navigateur ne reçoit pas les notifications.",
   denied: "Notifications bloquées : autorise-les dans les réglages de ton téléphone ou de ton navigateur."

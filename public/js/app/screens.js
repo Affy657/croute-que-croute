@@ -29,7 +29,7 @@ export const ui = {
   final: $("final"), overBy: $("overBy"), newBest: $("newBest"), overNote: $("overNote"), overRival: $("overRival"),
   overStats: $("overStats"), overBestBox: $("overBestBox"), overBest: $("overBest"), overRankBox: $("overRankBox"), overRank: $("overRank"),
   again: $("again"), overBoard: $("overBoard"), overAchBtn: $("overAchBtn"), overHome: $("overHome"), overCountdown: $("overCountdown"),
-  boardTabs: $("boardTabs"), boardEvent: $("boardEvent"), boardCountdown: $("boardCountdown"), boardList: $("boardList"), boardEmpty: $("boardEmpty"), boardFull: $("boardFull"), boardBack: $("boardBack"),
+  boardTabs: $("boardTabs"), boardEvent: $("boardEvent"), boardCountdown: $("boardCountdown"), boardList: $("boardList"), boardEmpty: $("boardEmpty"), boardBack: $("boardBack"),
   music: $("music"), sfx: $("sfx"),
   info: $("info"), infoBtn: $("infoBtn"), closeBtn: $("closeBtn"), infoTabs: $("infoTabs"), infoBody: $("infoBody"), infoBack: $("infoBack"),
   settings: $("settings"), settingsBar: $("settingsBar"), settingsTabs: $("settingsTabs"), settingsApp: $("settingsApp"), settingsAdmin: $("settingsAdmin"),
@@ -151,9 +151,9 @@ export function renderMenu() {
   const champ = champion(/** @type {Board} */ (b), serverNow());
   if (!b && !net.online) info = "Hors ligne";
   else if (me && me.banned) info = "Retiré du classement";
-  else if (b && isOpen() && onPc()) info = "Sur PC : hors classement de l'événement";
+  else if (b && isOpen() && onPc()) info = "Sur PC : hors classement de l'event";
   else if (champ) info = "Bravo " + champ + " !";
-  else if (b && closing(b, serverNow())) info = "Événement fini !";
+  else if (b && closing(b, serverNow())) info = "Event fini !";
   setText(ui.menuInfo, info);
   renderTally(ui.menuAch);
   setCountdown(ui.menuCountdown);
@@ -248,7 +248,7 @@ export function renderBoard() {
   const mine = /** @type {Standing} */ (soon ? { rank: null } : standing(scope)), me = b && b.me;
   const count = fillBoard(top.slice(0, BOARD_TOP), mine, me);
   ui.boardList.hidden = count === 0;
-  setText(ui.boardEmpty, count ? "" : soon ? "Prochain événement " + when(/** @type {EventInfo} */ (next).opensAt) : b ? "Aucun score pour l'instant" : "Hors ligne");
+  setText(ui.boardEmpty, count ? "" : soon ? "Prochain event " + when(/** @type {EventInfo} */ (next).opensAt) : b ? "Aucun score pour l'instant" : "Hors ligne");
 }
 
 /** @param {Ranked[]} top @param {Standing} mine @param {Me | null} me */
@@ -264,9 +264,15 @@ function fillBoard(top, mine, me) {
     }
     rows.push(boardRow(mine.rank, me.pseudo, mine.best, true, me.id, got >= total));
   }
-  ui.boardFull.hidden = !rows.some((li) => li.querySelector(".full"));
+  const count = rows.length;
+  if (rows.some((li) => li.classList.contains("starred"))) {
+    const legend = document.createElement("li");
+    legend.className = "legend";
+    legend.append(icon("star"), "a débloqué tous les succès");
+    rows.push(legend);
+  }
   ui.boardList.replaceChildren(...rows);
-  return rows.length;
+  return count;
 }
 
 /** @param {HTMLElement} button */

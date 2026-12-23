@@ -1370,9 +1370,9 @@ try {
     await admin.fill("#eventEndInput", await at(Date.now() + 3600000));
     await admin.locator("#eventForm button[type=submit]").click();
     await admin.waitForFunction(() => document.getElementById("eventName").textContent === "Soirée du navigateur", null, { timeout: WAIT_MS });
-    if ((await status()) !== "Événement en cours") throw new Error(await status());
+    if ((await status()) !== "Event en cours") throw new Error(await status());
   });
-  await step("admin, onglet Événement : « Retirer » ne retire que de la soirée, le joueur reste au général", async () => {
+  await step("admin, onglet Event : « Retirer » ne retire que de la soirée, le joueur reste au général", async () => {
     const name = "Fete" + hex(4), tok = await joinApi(name);
     const auth = { ...apiHeaders, authorization: "Bearer " + tok };
     const { runId } = await (await fetch(BASE + "/api/runs", { method: "POST", headers: auth, body: "{}" })).json();
@@ -1384,13 +1384,13 @@ try {
     let asked = dialog(admin, true);
     await row.locator("button", { hasNotText: "Renommer" }).click();
     const question = await asked;
-    if (!question.includes("de l'événement") || !question.includes("reste au classement général")) throw new Error(question);
-    await admin.waitForFunction((n) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(n) && li.textContent.includes("retiré de l'événement")), name, { timeout: WAIT_MS });
+    if (!question.includes("de l'event") || !question.includes("reste au classement général")) throw new Error(question);
+    await admin.waitForFunction((n) => [...document.querySelectorAll("#players li.out")].some((li) => li.textContent.includes(n) && li.textContent.includes("retiré de l'event")), name, { timeout: WAIT_MS });
     const me = await boardOf(tok);
     if (me.eventRank !== null || !me.rank) throw new Error(`place en soirée ${me.eventRank}, au général ${me.rank}`);
     asked = dialog(admin, true);
     await row.locator("button", { hasText: "Réintégrer" }).click();
-    if (!(await asked).includes("au classement de l'événement")) throw new Error("mauvaise question");
+    if (!(await asked).includes("au classement de l'event")) throw new Error("mauvaise question");
     await admin.waitForFunction((n) => [...document.querySelectorAll("#players li:not(.out)")].some((li) => li.textContent.includes(n)), name, { timeout: WAIT_MS });
     if (!(await boardOf(tok)).eventRank) throw new Error("pas revenu dans la soirée");
   });
@@ -1510,11 +1510,11 @@ try {
     await admin.locator("#endForm button[type=submit]").click();
     if (!(await asked).includes("déjà passée")) throw new Error("mauvaise question");
     await wait(500);
-    if (patched || (await admin.locator("#endForm").isHidden()) || (await status()) !== "Événement en cours") throw new Error("soirée modifiée sans confirmation");
+    if (patched || (await admin.locator("#endForm").isHidden()) || (await status()) !== "Event en cours") throw new Error("soirée modifiée sans confirmation");
     asked = dialog(admin, true);
     await admin.locator("#endForm button[type=submit]").click();
     await asked;
-    await admin.waitForFunction(() => document.getElementById("eventStatus").textContent === "Dernier événement", null, { timeout: WAIT_MS });
+    await admin.waitForFunction(() => document.getElementById("eventStatus").textContent === "Dernier event", null, { timeout: WAIT_MS });
   });
   await step("admin dans Paramètres : la page défile d'un seul tenant, « Retour » tout en bas", async () => {
     await admin.goto(BASE + "/");
@@ -1551,7 +1551,7 @@ try {
   });
   const back = (p) => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   for (const direct of [true, false]) {
-    await step(`écran géant ${direct ? "en direct" : "sans WebSocket, réseau coupé à la fin"} : « Événement fini ! » sans confettis à zéro, « Bravo » et confettis sur un classement relu après les derniers scores`, async () => {
+    await step(`écran géant ${direct ? "en direct" : "sans WebSocket, réseau coupé à la fin"} : « Event fini ! » sans confettis à zéro, « Bravo » et confettis sur un classement relu après les derniers scores`, async () => {
       const other = await browser.newPage({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
       watch(other);
       let sockets = 0;
@@ -1576,13 +1576,13 @@ try {
         closesAt = Date.now() + 1500;
         sure = closesAt + 5000;
         await back(other);
-        await banner("Événement fini !").waitFor({ timeout: WAIT_MS });
+        await banner("Event fini !").waitFor({ timeout: WAIT_MS });
         if ((await party()).some(Boolean)) throw new Error("fête avant les derniers scores");
         if (!direct) {
           down = true;
           await other.locator("#offline").waitFor({ state: "visible", timeout: WAIT_MS });
           await wait(Math.max(0, sure - Date.now()) + 2500);
-          if (!(await banner("Événement fini !").count())) throw new Error("gagnant annoncé sans classement relu");
+          if (!(await banner("Event fini !").count())) throw new Error("gagnant annoncé sans classement relu");
           down = false;
         }
         await banner("Bravo Max !").waitFor({ timeout: WAIT_MS });
@@ -1615,7 +1615,7 @@ try {
       closesAt = Date.now() + 1500;
       sure = closesAt + 9000;
       await back(other);
-      await banner("Événement fini !").waitFor({ timeout: WAIT_MS });
+      await banner("Event fini !").waitFor({ timeout: WAIT_MS });
       gone = true;
       await banner("Bravo").waitFor({ timeout: WAIT_MS });
       const text = await other.locator("#countdown").textContent();
@@ -1682,7 +1682,7 @@ try {
       await other.close();
     }
   });
-  await step("admin : premier chargement raté, pas de « Aucun événement » inventé, le texte vient du serveur", async () => {
+  await step("admin : premier chargement raté, pas de « Aucun event » inventé, le texte vient du serveur", async () => {
     const other = await browser.newPage({ serviceWorkers: "block" });
     watch(other);
     let answer = (route) => route.abort();
@@ -1692,15 +1692,15 @@ try {
       await other.locator("#playersMsg").waitFor({ state: "visible", timeout: WAIT_MS });
       await wait(1200);
       const name = await other.locator("#eventName").textContent(), end = await other.locator("#eventEnd").textContent(), count = await other.locator("#statPlayers").textContent();
-      if (name.includes("Aucun événement") || end.includes("Crée un événement") || count !== "-") throw new Error([name, end, count].join(" / "));
+      if (name.includes("Aucun event") || end.includes("Crée un event") || count !== "-") throw new Error([name, end, count].join(" / "));
       answer = (route) => route.fulfill({ json: { scope: "event", event: null, players: [], stats: { players: 0, runs: 0 } } });
       await back(other);
-      await other.locator("#eventName", { hasText: "Aucun événement" }).waitFor({ timeout: WAIT_MS });
+      await other.locator("#eventName", { hasText: "Aucun event" }).waitFor({ timeout: WAIT_MS });
     } finally {
       await other.close();
     }
   });
-  await step("admin : réponse 200 illisible (portail wifi), « Pas de réseau » au lieu de « Aucun événement » ou d'une erreur de code", async () => {
+  await step("admin : réponse 200 illisible (portail wifi), « Pas de réseau » au lieu de « Aucun event » ou d'une erreur de code", async () => {
     const other = await browser.newPage({ serviceWorkers: "block" });
     watch(other);
     const portal = (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html>Portail du wifi</html>" });
@@ -1749,11 +1749,11 @@ try {
       await other.locator("#endForm button[type=submit]").click();
       if (!(await asked).includes("futur")) throw new Error("mauvaise question");
       await wait(500);
-      if (patched || (await state()) !== "Événement en cours") throw new Error("soirée modifiée sans confirmation");
+      if (patched || (await state()) !== "Event en cours") throw new Error("soirée modifiée sans confirmation");
       asked = dialog(other, true);
       await other.locator("#endForm button[type=submit]").click();
       await asked;
-      await other.waitForFunction(() => document.getElementById("eventStatus").textContent === "Prochain événement", null, { timeout: WAIT_MS });
+      await other.waitForFunction(() => document.getElementById("eventStatus").textContent === "Prochain event", null, { timeout: WAIT_MS });
       await other.locator("#editEndBtn").click();
       await save();
     } finally {
@@ -1786,7 +1786,7 @@ try {
       asked = dialog(other, true);
       await remove.click();
       await asked;
-      await other.locator("#eventMsg", { hasText: "Événement supprimé." }).waitFor({ timeout: WAIT_MS });
+      await other.locator("#eventMsg", { hasText: "Event supprimé." }).waitFor({ timeout: WAIT_MS });
       const left = await current();
       if ((left && left.name === "Soirée à supprimer") || (await other.locator("#eventName").textContent()) === "Soirée à supprimer") throw new Error("soirée toujours là");
       if (await other.locator("#endForm").isVisible()) throw new Error("formulaire resté ouvert");
@@ -1830,7 +1830,7 @@ try {
         status: document.getElementById("eventStatus").textContent,
         color: getComputedStyle(document.getElementById("eventStatus")).color
       }));
-      if (first.rows !== 20 || first.more !== "Voir les 5 autres" || new Set(first.tabs).size !== 1 || first.status !== "Événement en cours" || first.color !== "rgb(255, 207, 51)") throw new Error(JSON.stringify(first));
+      if (first.rows !== 20 || first.more !== "Voir les 5 autres" || new Set(first.tabs).size !== 1 || first.status !== "Event en cours" || first.color !== "rgb(255, 207, 51)") throw new Error(JSON.stringify(first));
       await other.fill("#playerSearch", "ELO");
       const found = await other.evaluate(() => [...document.querySelectorAll("#players li")].map((li) => li.querySelector(".pos").textContent + " " + li.querySelector(".name").textContent));
       if (found.join() !== "25 Élodie" || await other.locator("#moreBtn").isVisible()) throw new Error(JSON.stringify(found));
@@ -1842,7 +1842,7 @@ try {
       await other.close();
     }
   });
-  await step("admin : « Nouvel événement » en jaune une fois ouvert, nom et fin pré-remplis, « Annuler » referme", async () => {
+  await step("admin : « Nouvel event » en jaune une fois ouvert, nom et fin pré-remplis, « Annuler » referme", async () => {
     const other = await mockedAdmin();
     const form = () => other.evaluate(() => {
       const ms = (id) => new Date(document.getElementById(id).value).getTime();
@@ -1885,8 +1885,8 @@ try {
       const asked = dialog(other, false);
       await other.locator("#players li", { hasText: "Joueur01" }).locator("button", { hasNotText: "Renommer" }).click();
       const question = await asked;
-      if (!question.includes("du classement de l'événement")) throw new Error(question);
-      if ((await other.getAttribute('.scope[data-scope="event"]', "aria-selected")) !== "true") throw new Error("onglet Événement plus marqué");
+      if (!question.includes("du classement de l'event")) throw new Error(question);
+      if ((await other.getAttribute('.scope[data-scope="event"]', "aria-selected")) !== "true") throw new Error("onglet Event plus marqué");
     } finally {
       await other.close();
     }
@@ -1902,7 +1902,7 @@ try {
     try {
       const sent = await edited(other);
       const state = await other.evaluate(() => [document.getElementById("eventStatus").textContent, !document.getElementById("editEndBtn").hidden]);
-      if (state[0] !== "Événement en cours" || !state[1]) throw new Error(JSON.stringify(state));
+      if (state[0] !== "Event en cours" || !state[1]) throw new Error(JSON.stringify(state));
       await other.locator("#editEndBtn").click();
       if (await other.locator("#deleteEventBtn").isVisible()) throw new Error("« Supprimer » proposé pour une soirée ouverte");
       await other.locator("#endForm button[type=submit]").click();
@@ -2161,25 +2161,44 @@ try {
   await step("classement : une étoile pour qui a tous les succès, entière même avec un long pseudo à 320 px", async () => {
     const { context, p } = await freshPage(await joinApi("Etoile" + hex(4)), null, { serviceWorkers: "block" });
     try {
-      let full = true;
+      let full = true, size = 2, name = "Jo";
       await p.route((url) => url.pathname === "/api/board", async (route) => {
-        const res = await route.fetch(), rows = [99, 0].map((ach, i) => ({ rank: i + 1, id: "x" + i, pseudo: "WWWWWWWWWWWWWWWW", best: 12345, at: 1, ach: full ? ach : 0, me: false }));
+        const res = await route.fetch(), rows = Array.from({ length: size }, (_, i) => (i ? 0 : 99)).map((ach, i) => ({ rank: i + 1, id: "x" + i, pseudo: name, best: 12345, at: 1, ach: full ? ach : 0, me: false }));
         await route.fulfill({ response: res, json: { ...(await res.json()), top: rows, pcTop: rows, eventTop: rows } });
       });
       await p.setViewportSize({ width: 320, height: 640 });
       await p.goto(BASE + "/");
       await p.locator("#menuBoard").click({ timeout: WAIT_MS });
       await p.locator("#boardList li").first().waitFor({ state: "visible", timeout: WAIT_MS });
-      const state = await p.evaluate(() => {
+      const look = () => p.evaluate(() => {
         const [a, b] = document.querySelectorAll("#boardList li"), box = (/** @type {string} */ css) => a.querySelector(css).getBoundingClientRect();
-        return { other: !!b.querySelector(".full"), star: box(".full").width, over: box(".name").right > box(".full").left || box(".full").right > box(".val").left || box(".val").right > a.getBoundingClientRect().right, legend: !document.getElementById("boardFull").hidden };
+        return { other: !!b.querySelector(".full"), star: box(".full").width, over: box(".name").right > box(".full").left || box(".full").right > box(".val").left || box(".val").right > a.getBoundingClientRect().right };
       });
-      if (state.other || state.star < 16 || state.over || !state.legend) throw new Error(JSON.stringify(state));
+      const small = await look();
+      if (small.star > 40 || small.over) throw new Error("pseudo court : " + JSON.stringify(small));
+      name = "WWWWWWWWWWWWWWWW";
+      await p.reload();
+      await p.locator("#menuBoard").click({ timeout: WAIT_MS });
+      await p.locator("#boardList .legend").waitFor({ state: "attached", timeout: WAIT_MS });
+      const state = await look();
+      if (state.other || state.star < 16 || state.over) throw new Error(JSON.stringify(state));
+      const legend = () => p.evaluate(() => {
+        const list = document.getElementById("boardList"), box = (/** @type {Element} */ e) => e.getBoundingClientRect(), mark = list.querySelector(".legend");
+        return { last: mark === list.lastElementChild, gap: Math.round(box(list).bottom - box(mark).bottom), scrolls: list.scrollHeight > list.clientHeight + 1 };
+      });
+      const short = await legend();
+      if (!short.last || short.scrolls || Math.abs(short.gap) > 1) throw new Error("liste courte : " + JSON.stringify(short));
+      size = 30;
+      await p.reload();
+      await p.locator("#menuBoard").click({ timeout: WAIT_MS });
+      await p.locator("#boardList .legend").waitFor({ state: "attached", timeout: WAIT_MS });
+      const long = await legend();
+      if (!long.last || !long.scrolls || long.gap >= 0) throw new Error("liste longue : " + JSON.stringify(long));
       full = false;
       await p.reload();
       await p.locator("#menuBoard").click({ timeout: WAIT_MS });
       await p.locator("#boardList li").first().waitFor({ state: "visible", timeout: WAIT_MS });
-      if (await p.locator("#boardFull").isVisible()) throw new Error("légende affichée sans étoile");
+      if (await p.locator("#boardList .legend").count()) throw new Error("légende affichée sans étoile");
     } finally {
       await context.close();
     }

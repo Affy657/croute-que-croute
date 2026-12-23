@@ -35,7 +35,7 @@ let shownEnd = "";
 let invited = new URLSearchParams(location.hash.slice(1)).get("invite");
 /** @type {Set<string>} */
 const opened = new Set();
-const STATUS = { open: "Événement en cours", upcoming: "Prochain événement", closed: "Dernier événement" };
+const STATUS = { open: "Event en cours", upcoming: "Prochain event", closed: "Dernier event" };
 const FORMS = [["editEndBtn", "endForm"], ["newEventBtn", "eventForm"]];
 
 /** @param {number} ms */
@@ -87,7 +87,7 @@ function say(el, text, error) {
 /** @param {string} message */
 function unread(message) {
   say($("playersMsg"), message + (loadedAt ? " Données de " + hour(loadedAt) + "." : ""), true);
-  if (!data) $("eventName").textContent = "Événement pas chargé";
+  if (!data) $("eventName").textContent = "Event pas chargé";
 }
 
 /** @param {string} method @param {string} path @param {unknown} [body] */
@@ -159,7 +159,7 @@ function cell(tag, cls, text) {
 
 function renderEvent() {
   const ev = data && data.event;
-  $("eventName").textContent = ev ? ev.name : "Aucun événement";
+  $("eventName").textContent = ev ? ev.name : "Aucun event";
   const best = data ? Math.max(0, ...data.players.filter((p) => !p.banned && !p.removed).map((p) => p.best)) : 0;
   $("statPlayers").textContent = data ? data.stats.players : 0;
   $("statRuns").textContent = data ? data.stats.runs : 0;
@@ -170,12 +170,12 @@ function renderEvent() {
 function tick() {
   const ev = data && data.event;
   const now = serverNow(), state = ev ? phase(ev, now) : null;
-  $("eventStatus").textContent = state ? STATUS[state] : "Événement";
+  $("eventStatus").textContent = state ? STATUS[state] : "Event";
   $("eventStatus").classList.toggle("now", state === "open");
   $("editEndBtn").hidden = !state || state === "closed";
   $("deleteEventBtn").hidden = state !== "upcoming";
   if (!ev) {
-    $("eventEnd").textContent = data ? "Crée un événement pour ouvrir son classement. En dehors, le classement général tourne tout le temps." : "";
+    $("eventEnd").textContent = data ? "Crée un event pour ouvrir son classement. En dehors, le classement général tourne tout le temps." : "";
     return;
   }
   if (now < ev.opensAt) $("eventEnd").textContent = "Début " + day(ev.opensAt) + ", dans " + clock(ev.opensAt - now) + ". Fin à " + hour(ev.closesAt) + ".";
@@ -206,16 +206,16 @@ function renderPlayers() {
     }
     main.append(
       name,
-      cell("span", "meta", (p.best ? fmtCs(p.best) + " s, " : "") + p.runs + (p.runs > 1 ? " parties" : " partie") + (p.banned ? ", retiré partout" : p.removed ? ", retiré de l'événement" : p.suspect ? ", " + SUSPECT_LABELS[p.suspect] : ""))
+      cell("span", "meta", (p.best ? fmtCs(p.best) + " s, " : "") + p.runs + (p.runs > 1 ? " parties" : " partie") + (p.banned ? ", retiré partout" : p.removed ? ", retiré de l'event" : p.suspect ? ", " + SUSPECT_LABELS[p.suspect] : ""))
     );
     const party = data && data.scope === "event" && !p.banned && data.event;
     const btn = cell("button", "btn ghost small", p.banned || p.removed ? "Réintégrer" : "Retirer");
     btn.type = "button";
     btn.addEventListener("click", async () => {
       const ask = p.banned ? "Réintégrer " + p.pseudo + " dans tous les classements ?"
-        : !party ? "Retirer " + p.pseudo + " de tous les classements, événements compris ?"
-        : p.removed ? "Réintégrer " + p.pseudo + " au classement de l'événement ?"
-        : "Retirer " + p.pseudo + " du classement de l'événement ? Il reste au classement général.";
+        : !party ? "Retirer " + p.pseudo + " de tous les classements, events compris ?"
+        : p.removed ? "Réintégrer " + p.pseudo + " au classement de l'event ?"
+        : "Retirer " + p.pseudo + " du classement de l'event ? Il reste au classement général.";
       if (!confirm(ask)) return;
       btn.disabled = true;
       try {
@@ -591,7 +591,7 @@ $("deleteEventBtn").addEventListener("click", async () => {
     await call("DELETE", "/api/admin/events/" + ev.id);
     openForm(null);
     await load();
-    say($("eventMsg"), "Événement supprimé.");
+    say($("eventMsg"), "Event supprimé.");
   } catch (err) {
     say($("eventMsg"), /** @type {Error} */ (err).message, true);
   } finally {
@@ -639,12 +639,12 @@ onSubmit("endForm", async () => {
   if ($("endAt").value !== shownEnd) change.closesAt = fromInput($("endAt").value);
   const opensAt = change.opensAt !== undefined ? change.opensAt : ev ? ev.opensAt : NaN;
   const closesAt = change.closesAt !== undefined ? change.closesAt : ev ? ev.closesAt : NaN;
-  if (closesAt <= now && !confirm("Cette fin est déjà passée : le classement de l'événement se ferme tout de suite et ne pourra plus être rouvert. Continuer ?")) return;
-  if (ev && ev.opensAt <= now && now < ev.closesAt && opensAt > now && !confirm("Ce début est dans le futur : l'événement quitte l'écran géant et ne compte plus de parties jusqu'à cette heure. Continuer ?")) return;
+  if (closesAt <= now && !confirm("Cette fin est déjà passée : le classement de l'event se ferme tout de suite et ne pourra plus être rouvert. Continuer ?")) return;
+  if (ev && ev.opensAt <= now && now < ev.closesAt && opensAt > now && !confirm("Ce début est dans le futur : l'event quitte l'écran géant et ne compte plus de parties jusqu'à cette heure. Continuer ?")) return;
   try {
     await call("PATCH", "/api/admin/events/current", change);
     openForm(null);
-    say($("eventMsg"), "Événement modifié.");
+    say($("eventMsg"), "Event modifié.");
     await load();
   } catch (err) {
     say($("eventMsg"), /** @type {Error} */ (err).message, true);
@@ -663,7 +663,7 @@ onSubmit("eventForm", async () => {
     $("eventStartInput").value = "";
     $("eventEndInput").value = "";
     endTouched = false;
-    say($("eventMsg"), "Événement créé.");
+    say($("eventMsg"), "Event créé.");
     await load();
   } catch (err) {
     say($("eventMsg"), /** @type {Error} */ (err).message, true);

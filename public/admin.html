@@ -56,16 +56,16 @@
   <div id="app" class="stack" hidden>
     <div class="stack">
       <section class="card">
-        <p id="eventStatus" class="eyebrow">Événement</p>
+        <p id="eventStatus" class="eyebrow">Event</p>
         <h2 id="eventName">Chargement…</h2>
         <p id="eventEnd" class="sub"></p>
         <div class="row">
           <button id="editEndBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="endForm">Modifier</button>
-          <button id="newEventBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="eventForm">Nouvel événement</button>
+          <button id="newEventBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="eventForm">Nouvel event</button>
           <a class="btn ghost" href="/ecran" target="_blank" rel="noopener">Écran géant</a>
         </div>
         <form id="endForm" class="form" hidden>
-          <label for="editName">Nom de l'événement</label>
+          <label for="editName">Nom de l'event</label>
           <input id="editName" maxlength="60" required>
           <label for="startAt">Début du classement</label>
           <input id="startAt" type="datetime-local" required>
@@ -75,17 +75,17 @@
             <button class="btn" type="submit">Enregistrer</button>
             <button class="btn ghost" type="button" data-close>Annuler</button>
           </div>
-          <button id="deleteEventBtn" class="btn danger" type="button" hidden>Supprimer l'événement</button>
+          <button id="deleteEventBtn" class="btn danger" type="button" hidden>Supprimer l'event</button>
         </form>
         <form id="eventForm" class="form" hidden>
-          <label for="eventNameInput">Nom de l'événement</label>
+          <label for="eventNameInput">Nom de l'event</label>
           <input id="eventNameInput" maxlength="60" placeholder="Space Tartinade" required>
           <label for="eventStartInput">Début du classement</label>
           <input id="eventStartInput" type="datetime-local" required>
           <label for="eventEndInput">Fin du classement</label>
           <input id="eventEndInput" type="datetime-local" required>
           <div class="row">
-            <button class="btn" type="submit">Créer l'événement</button>
+            <button class="btn" type="submit">Créer l'event</button>
             <button class="btn ghost" type="button" data-close>Annuler</button>
           </div>
         </form>
@@ -95,7 +95,7 @@
       <section class="card">
         <h2>Classement</h2>
         <div class="row tabs" role="tablist">
-          <button class="btn ghost small scope" type="button" role="tab" data-scope="event" aria-selected="true">Événement</button>
+          <button class="btn ghost small scope" type="button" role="tab" data-scope="event" aria-selected="true">Event</button>
           <button class="btn ghost small scope" type="button" role="tab" data-scope="general" aria-selected="false">Mobile</button>
           <button class="btn ghost small scope" type="button" role="tab" data-scope="pc" aria-selected="false">PC</button>
         </div>
@@ -144,7 +144,7 @@
           <input id="inviteName" maxlength="30" required>
           <label for="inviteRole">Rôle</label>
           <select id="inviteRole">
-            <option value="admin">Admin : événements et joueurs</option>
+            <option value="admin">Admin : events et joueurs</option>
             <option value="owner">Propriétaire : gère aussi l'équipe</option>
           </select>
           <button class="btn" type="submit">Créer un lien d'invitation</button>

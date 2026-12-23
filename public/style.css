@@ -1364,20 +1364,57 @@ a.ghost {
 }
 
 .board-list .full,
-.board-full .icon,
+.board-list .legend .icon,
 .ach-goal .icon {
   color: var(--mustard);
 }
 
+.board-list .full {
+  position: relative;
+  justify-self: start;
+}
+
+.board-list .full::before {
+  content: "";
+  position: absolute;
+  inset: -0.6em;
+  background: radial-gradient(circle, currentColor, transparent 65%);
+  opacity: 0;
+  animation: star-glow 2.4s ease-in-out infinite;
+}
+
 .board-list .full .icon {
+  position: relative;
   display: block;
+  animation: star-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes star-glow {
+  0%, 40%, 100% { opacity: 0; transform: scale(0.6); }
+  65% { opacity: 0.55; transform: scale(1.1); }
+}
+
+@keyframes star-twinkle {
+  0%, 40%, 100% { transform: scale(1); }
+  65% { transform: scale(1.3) rotate(18deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-list .full::before,
+  .board-list .full .icon {
+    animation: none;
+  }
 }
 
 .board-list li.me .full {
   color: inherit;
 }
 
-.board-full,
+.board-list li.me .full::before {
+  color: var(--ink);
+}
+
+.board-list li.legend,
 .ach-goal {
   display: flex;
   align-items: center;
@@ -1387,6 +1424,12 @@ a.ghost {
   font-family: var(--font-body);
   font-size: var(--text-lg);
   color: var(--ink-dim);
+}
+
+.board-list li.legend {
+  margin-top: auto;
+  padding: var(--space-md) 0 0;
+  background: none;
 }
 
 .board-list li.gap {
