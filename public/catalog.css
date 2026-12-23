@@ -25,6 +25,12 @@
   text-shadow: none;
 }
 
+.catalog h2 .icon,
+.catalog h3 .icon {
+  margin-right: var(--inset-sm);
+  vertical-align: -0.25em;
+}
+
 .catalog p {
   margin: 0;
   line-height: var(--leading-normal);

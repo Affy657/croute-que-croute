@@ -2,6 +2,7 @@ import { fmtCs, ord } from "../shared/format.js";
 import { SLOTS, SPREADS, GEAR } from "../shared/palette.js";
 import { store, KEYS } from "../shared/store.js";
 import { call, canCompete, net, on, serverNow } from "./api.js";
+import { icon } from "./icons.js";
 import { drawToast } from "./sprites.js";
 import { own } from "./art/kit.js";
 import { keptOutfit, gearOwned, gearTotal, setOutfit } from "./gear.js";
@@ -104,12 +105,14 @@ function tiles(...list) {
   return node;
 }
 
-/** @param {string} label @param {number} best @param {number | null} rank @param {number} count */
-function rankBadge(label, best, rank, count) {
+/** @param {string} sign @param {string} label @param {number} best @param {number | null} rank @param {number} count */
+function rankBadge(sign, label, best, rank, count) {
   const node = el("div", "rank" + (!best ? " empty" : rank && rank <= PODIUM ? " p" + rank : ""));
   const place = el("span", "rank-place", best && rank ? ord(rank) : NONE);
   if (best && rank) place.append(el("small", null, "/ " + count));
-  node.append(place, el("span", "rank-time", best ? fmtCs(best) + " s" : NONE), el("span", "rank-label", label));
+  const name = el("span", "rank-label", label);
+  name.prepend(icon(sign));
+  node.append(place, el("span", "rank-time", best ? fmtCs(best) + " s" : NONE), name);
   return node;
 }
 
@@ -174,7 +177,7 @@ function render(c) {
   ui.last.hidden = !c.lastAt;
   Object.assign(toast, { spread: "butter", head: null, side: null, bread: null, aura: null }, c.look ? { spread: own(SPREADS, c.look.spread) ? c.look.spread : "butter", head: wearable("head", c.look.head), side: wearable("side", c.look.side), bread: wearable("bread", c.look.bread), aura: wearable("aura", c.look.aura) } : {});
   showToast(true);
-  ui.ranks.replaceChildren(rankBadge("Mobile", c.best, c.rank, c.count), rankBadge("PC", c.pcBest, c.pcRank, c.pcCount));
+  ui.ranks.replaceChildren(rankBadge("phone", "Mobile", c.best, c.rank, c.count), rankBadge("screen", "PC", c.pcBest, c.pcRank, c.pcCount));
   const cards = [
     card("Parties", tiles(
       tile("Jouées", String(c.runs)),

@@ -62,7 +62,7 @@ function nears() {
     `Passe à moins de ${NEAR} px d'un couvert sans te faire toucher : c'est un frôlé.`,
     "Enchaîne-les à moins de 1,5 s d'écart pour monter le combo : x2, x3…",
     "Chaque frôlé laisse une entaille sur ta croûte. Ton score ne bouge pas, mais des succès et les garnitures en dépendent."
-  )));
+  )), "target");
 }
 
 function toppings() {
@@ -74,7 +74,7 @@ function toppings() {
       "Touche « Skins » sur l'accueil pour changer de garniture."
     ),
     gallery(kinds.map((k) => item(toastArt({ spread: k }, 1.2), SPREADS[k].name, null, unlocked(k))))
-  ));
+  ), "jar");
 }
 
 function gear() {
@@ -91,7 +91,7 @@ function gear() {
         return item(toastArt({ [slot]: k }, SHELF_SCALE[slot] || 0.8), GEAR[k].name, secret ? "Succès secret" : a.desc, gearUnlocked(k));
       }))
     ])
-  ));
+  ), "hat");
 }
 
 function feats() {
@@ -108,7 +108,7 @@ function feats() {
       "La liste complète est dans Succès, sur l'accueil."
     ),
     facts
-  ));
+  ), "star");
 }
 
 function sky() {
@@ -127,7 +127,7 @@ function sky() {
     gallery(BODIES.wild.map(planet), true),
     el("h3", null, "Étoiles filantes"),
     gallery(Object.values(PASSERS).map(passer))
-  ));
+  ), "planet");
 }
 
 function boards() {
@@ -136,7 +136,7 @@ function boards() {
     "Le jeu voit si tu joues au doigt ou à la souris. Une partie à la souris compte seulement au classement PC.",
     "À égalité, le premier à avoir fait le temps passe devant.",
     "Touche un joueur pour ouvrir sa fiche."
-  )));
+  )), "trophy");
 }
 
 function nights() {
@@ -145,7 +145,7 @@ function nights() {
     "Les parties sur PC n'y comptent pas.",
     "Seules les parties finies avant la fin comptent, à 15 s près. Le gagnant est annoncé ensuite.",
     "Succès à la clé : Première soirée, Dans le top (top 10) et Tartine d'or (1er d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
-  )));
+  )), "moon");
 }
 
 function account() {
@@ -155,7 +155,7 @@ function account() {
     "Succès, garnitures et tenue te suivent partout. Seuls les réglages restent sur chaque appareil.",
     "Deux comptes ? « J'ai un code » les réunit en un seul.",
     "Quelqu'un d'autre est sur ton compte ? « Déconnecter les autres » le sort."
-  )));
+  )), "user");
 }
 
 /** @param {Element} root */

@@ -71,7 +71,7 @@ ui.boardList.addEventListener("keydown", /** @param {KeyHit} e */ (e) => {
 ui.profileBack.addEventListener("click", closeBoardCard);
 ui.infoBtn.addEventListener("click", openInfo);
 ui.infoBack.addEventListener("click", closeInfo);
-ui.closeBtn.addEventListener("click", () => (screen() === "settings" ? closeSettings() : screen() === "ach" ? closeAch() : closeInfo()));
+ui.closeBtn.addEventListener("click", goBack);
 ui.menuAch.addEventListener("click", openAch);
 ui.menu.addEventListener("click", /** @param {Tap} e */ (e) => {
   if (e.target.closest("button, a, input, label, select, .picker")) return;

@@ -3,7 +3,7 @@ import * as api from "./api.js";
 import * as audio from "./audio.js";
 import { burst, rain, bounce } from "./party.js";
 import * as ach from "./achievements.js";
-import { ui, show, setText, renderOver, renderOverStats, renderRival, renderKiller, renderControls, achLabel } from "./screens.js";
+import { ui, show, setText, renderOver, renderOverStats, renderRival, renderKiller, renderControls, renderTally } from "./screens.js";
 import { S } from "./state.js";
 
 const ACH_TOAST_MS = 2600, AGAIN_LOCK_MS = 450, CHEER_WAIT_MS = 1200, LAP_CS = 1000;
@@ -120,7 +120,7 @@ export function renderOverAch() {
   ui.overAch.hidden = !got.length;
   ui.overAch.textContent = "★ " + got.join(", ");
   ui.overTry.hidden = !!S.train || (!S.gotToppings.length && !ach.runUnlocked().some((a) => a.gear));
-  ui.overAchBtn.textContent = achLabel();
+  renderTally(ui.overAchBtn);
 }
 
 /** @param {Feat} a */

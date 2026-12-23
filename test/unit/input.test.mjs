@@ -42,3 +42,8 @@ test("classement et pages d'infos : ils défilent comme avant", () => {
   assert.equal(blocked(new Element({ css: ".board-list", id: "boardList", scrollHeight: 10, clientHeight: 10 })), false);
   assert.equal(blocked(new Element({ css: ".info-screen", id: "info", scrollHeight: 10, clientHeight: 10 })), false);
 });
+
+test("fin de partie et QR codes plus hauts que l'écran : ils défilent, sinon « Retour » est hors d'atteinte", () => {
+  assert.equal(blocked(new Element({ css: ".veil", id: "qr", scrollHeight: 560, clientHeight: 390 })), false);
+  assert.equal(blocked(new Element({ css: ".veil", id: "qr", scrollHeight: 390, clientHeight: 390 })), true);
+});

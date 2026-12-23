@@ -795,6 +795,33 @@ try {
       await context.close();
     }
   });
+  await step("téléphone couché : le QR code et le code de liaison défilent jusqu'à « Retour », et la fiche se ferme avec la croix", async () => {
+    const { context, p } = await testPage(await joinApi("Couche" + hex(4)));
+    const see = (id) => p.locator("#" + id).waitFor({ state: "visible", timeout: WAIT_MS });
+    const tap = (id) => p.locator("#" + id).click({ timeout: WAIT_MS });
+    try {
+      await p.setViewportSize({ width: 844, height: 390 });
+      await p.goto(BASE + "/");
+      await see("play");
+      await tap("settingsBtn");
+      for (const [button, id] of [["qrBtn", "qr"], ["linkBtn", "link"]]) {
+        await tap(button);
+        await see(id);
+        const top = await p.locator(`#${id} h2`).evaluate((h) => h.getBoundingClientRect().top);
+        if (top < 0) throw new Error(`titre de ${id} coupé en haut : ${top}`);
+        await tap(id + "Back");
+        await see("settings");
+      }
+      await tap("settingsBack");
+      await tap("menuBoard");
+      await p.locator("#boardList li[data-id]").first().click({ timeout: WAIT_MS });
+      await see("profile");
+      await tap("closeBtn");
+      await see("board");
+    } finally {
+      await context.close();
+    }
+  });
   await step("retour du téléphone : « J'ai déjà un compte » revient au choix du pseudo", async () => {
     const { context, p } = await freshPage(null);
     try {

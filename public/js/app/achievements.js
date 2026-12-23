@@ -4,7 +4,10 @@ import { PROJECTILES } from "../game/projectiles.js";
 import { SPREADS, GEAR } from "../shared/palette.js";
 import { owned, unlocked } from "./toppings.js";
 import { LOCAL } from "../shared/local.js";
+import { icon } from "./icons.js";
 
+/** @type {Record<string, string>} */
+export const FAMILY_ICONS = { time: "clock", play: "target", collect: "box", loyal: "repeat", event: "moon", sky: "planet", secret: "lock" };
 /** @type {[string, string, string?][]} */
 export const FAMILIES = [["time", "Survie"], ["play", "Adresse"], ["collect", "Collection"], ["loyal", "Habitué"], ["event", "Soirées"], ["sky", "Le ciel", "Touche ce qui passe dans le ciel de l'accueil."], ["secret", "Secrets"]];
 /** @type {Steps} */
@@ -381,7 +384,7 @@ export function renderAchievements(list, count) {
     const head = document.createElement("div");
     head.className = "ach-head";
     const h = document.createElement("h3");
-    h.textContent = title;
+    h.append(icon(FAMILY_ICONS[family]), title);
     head.append(h, span("fold-tag" + (got === items.length ? " done" : ""), got + " / " + items.length));
     card.append(head);
     if (note) card.append(line("sub", note));

@@ -4,6 +4,7 @@ import { ATTACKS } from "../game/attacks.js";
 import { GAP_START, GAP_SLOPE, GAP_MIN } from "../game/sim.js";
 import { PALETTE, SPREADS } from "../shared/palette.js";
 import { drawTrail, drawProjectile, drawWarn, drawToast } from "./sprites.js";
+import { icon } from "./icons.js";
 import { MUSIC_CREDIT, SFX_CREDIT, previewSfx } from "./audio.js";
 
 const SAMPLE_T = 60, PREVIEW_SCALE = 0.5, PREVIEW_MAX_S = 6, PREVIEW_PAUSE_S = 0.6;
@@ -264,11 +265,13 @@ function openOnly(card) {
   if (scroller) scroller.scrollTop += card.getBoundingClientRect().top - top;
 }
 
-/** @param {string} title @param {Element | null} tag @param {Node | (() => Node)} content */
-export function fold(title, tag, content) {
+/** @param {string} title @param {Element | null} tag @param {Node | (() => Node)} content @param {string} [sign] */
+export function fold(title, tag, content, sign) {
   const card = el("details", "card fold");
   const head = el("summary", "fold-head");
-  head.append(el("h2", null, title));
+  const name = el("h2", null, title);
+  if (sign) name.prepend(icon(sign));
+  head.append(name);
   if (tag) head.append(tag);
   card.append(head);
   let build = typeof content === "function" ? content : null;

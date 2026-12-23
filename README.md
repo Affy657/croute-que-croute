@@ -612,6 +612,9 @@ Après :
 ### Design
 
 - Tout passe par `public/tokens.css`, chargé en premier partout : couleurs, tailles, espacements, rayons, durées, calques, opacités, `--tap` 44 px. Vérifié par `palette.test.mjs`.
+- Icônes : une forme `i-nom` par icône dans le bloc `sprite` de `index.html`, appelée par `<use>` dans la page ou `icon("nom")` (`icons.js`) dans le code. Elles prennent la couleur et la taille du texte, toujours à côté d'un mot, et sont cachées aux lecteurs d'écran. Même sujet, même icône partout.
+- Texte d'aide de plus d'une ligne : police normale (`.note.plain`), pas Bungee, tout en capitales.
+- `.veil` (fin, QR code, code de liaison) : centré s'il tient dans l'écran, sinon il défile.
 - Rouges : `--jam` titres, `--jam-deep` sous un texte crème (5,4:1), `--jam-light` texte d'erreur (6,5:1).
 
 ### Outils locaux
@@ -692,7 +695,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `horloge` : décalage avec l'heure du serveur sans la latence.
 - `http` : IPv6 groupée par /64, plafond de 64 Ko à la lecture.
 - `inapp` : navigateurs des applis (vrais user agents).
-- `input` : glissé bloqué, sauf là où la page défile.
+- `input` : glissé bloqué, sauf là où la page défile, fin de partie et QR codes compris.
 - `join` : plafond de nouveaux comptes.
 - `lien` : valeurs abîmées du stockage, le démarrage ne plante jamais.
 - `link` : code de liaison, panne de base, réessai concurrent, plafond de la fusion, écran prévenu, seuls les échecs comptent.
@@ -709,7 +712,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `robustesse` : netteté 12 h, départ à 1,5 sur 2 Go, hauteur invalide, ciel d'une fenêtre de 0 px, cache malgré un fichier ou un bruitage raté, seul le jeu retombe sur sa page gardée hors ligne.
 - `routes` : route admin sans `access` refusée.
 - `runs` : même score à la même milliseconde, une partie. Limites du départ. Généraux gardés 60 s après une partie PC en soirée. Compte fusionné pendant l'envoi. Marge de fin de soirée. Score envoyé tard (`waited`). Renvoi d'un retiré de la soirée.
-- `shell` : `SHELL` de `sw.js` avec les images de la page, bruitages (`SFX`), `modulepreload`, pas d'`Object.hasOwn`, éléments de `screens.js`.
+- `shell` : `SHELL` de `sw.js` avec les images de la page, bruitages (`SFX`), `modulepreload`, pas d'`Object.hasOwn`, éléments de `screens.js`, icônes demandées et dessinées.
 - `slots` : écran qui répond jamais chassé.
 - `son` : musique au premier appui sur Jouer, aperçu, nouvel essai, bruitage manquant redemandé.
 - `sprites` : chaque objet et planète se dessine, nom inventé sans effet, images gardées jamais partagées entre deux dessins.

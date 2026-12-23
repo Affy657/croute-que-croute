@@ -61,7 +61,7 @@ export function show(name) {
   for (const id of PAGES) ui[id].hidden = !SCREENS[name].includes(id);
   ui.infoBtn.hidden = name !== "menu" && name !== "over";
   ui.settingsBtn.hidden = ui.infoBtn.hidden;
-  ui.closeBtn.hidden = name !== "info" && name !== "settings" && name !== "ach";
+  ui.closeBtn.hidden = name !== "info" && name !== "settings" && name !== "ach" && name !== "profile";
 }
 
 /** @param {HTMLElement} el @param {string} text */
@@ -153,7 +153,7 @@ export function renderMenu() {
   else if (champ) info = "Bravo " + champ + " !";
   else if (b && closing(b, serverNow())) info = "Soirée finie !";
   setText(ui.menuInfo, info);
-  ui.menuAch.textContent = achLabel();
+  renderTally(ui.menuAch);
   setCountdown(ui.menuCountdown);
   renderPicker();
 }
@@ -257,9 +257,10 @@ function fillBoard(top, mine, me) {
   return rows.length;
 }
 
-export function achLabel() {
+/** @param {HTMLElement} button */
+export function renderTally(button) {
   const p = progress();
-  return "Succès " + p.got + "/" + p.total;
+  /** @type {HTMLElement} */ (button.querySelector(".tally")).textContent = p.got + "/" + p.total;
 }
 
 /** @param {number} score @param {boolean} newBest */
