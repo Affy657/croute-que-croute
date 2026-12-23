@@ -731,6 +731,82 @@ try {
       await context.close();
     }
   });
+  await step("retour du téléphone : un cran à la fois jusqu'à l'accueil, puis l'appli se ferme", async () => {
+    const { context, p } = await testPage(await joinApi("Retour" + hex(4)));
+    const see = (id) => p.locator("#" + id).waitFor({ state: "visible", timeout: WAIT_MS });
+    const tap = (id) => p.locator("#" + id).click({ timeout: WAIT_MS });
+    const level = (n) => p.waitForFunction((want) => history.state && history.state.level === want, n, { timeout: WAIT_MS });
+    const back = () => p.evaluate(() => history.back());
+    try {
+      await p.goto(BASE + "/confidentialite");
+      await p.goto(BASE + "/");
+      await see("play");
+      await level(0);
+      for (const [button, id] of [["menuBoard", "board"], ["menuAch", "ach"], ["infoBtn", "info"], ["settingsBtn", "settings"]]) {
+        await tap(button);
+        await see(id);
+        await level(1);
+        await back();
+        await see("menu");
+        await level(0);
+      }
+      await tap("settingsBtn");
+      await tap("qrBtn");
+      await see("qr");
+      await level(2);
+      await back();
+      await see("settings");
+      await level(1);
+      await tap("settingsBack");
+      await see("menu");
+      await level(0);
+      await p.evaluate(() => {
+        for (const id of ["settingsBtn", "settingsBack", "infoBtn"]) document.getElementById(id).click();
+      });
+      await see("info");
+      await level(1);
+      await wait(300);
+      await see("info");
+      await p.reload();
+      await see("play");
+      await level(0);
+      await tap("play");
+      await p.waitForFunction(() => window.__jeu.S.mode === "play", null, { timeout: WAIT_MS });
+      await level(1);
+      await back();
+      await see("holdHint");
+      await level(1);
+      await back();
+      await see("menu");
+      await level(0);
+      await runFor(p, "#play", 300);
+      await tap("overBoard");
+      await see("board");
+      await level(2);
+      await back();
+      await see("over");
+      await level(1);
+      await back();
+      await see("menu");
+      await level(0);
+      await back();
+      await p.waitForURL("**/confidentialite", { timeout: WAIT_MS });
+    } finally {
+      await context.close();
+    }
+  });
+  await step("retour du téléphone : « J'ai déjà un compte » revient au choix du pseudo", async () => {
+    const { context, p } = await freshPage(null);
+    try {
+      await p.goto(BASE + "/");
+      await p.locator("#haveAccount").click({ timeout: WAIT_MS });
+      await p.waitForFunction(() => history.state.level === 1, null, { timeout: WAIT_MS });
+      await p.evaluate(() => history.back());
+      await p.locator("#joinForm").waitFor({ state: "visible", timeout: WAIT_MS });
+    } finally {
+      await context.close();
+    }
+  });
   await step("écran de fin : « Nouveau record » retiré quand le serveur ne le compte pas comme record", async () => {
     const { context, p } = await testPage(await joinApi("Verdict" + hex(4)));
     try {

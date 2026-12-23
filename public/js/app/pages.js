@@ -1,6 +1,7 @@
 import { createSim } from "../game/sim.js";
 import { store, KEYS } from "../shared/store.js";
 import * as api from "./api.js";
+import * as audio from "./audio.js";
 import * as ach from "./achievements.js";
 import { renderWeapons, renderAttacks, renderCredits, animateAttacks } from "./catalog.js";
 import { renderGuide } from "./guide.js";
@@ -8,7 +9,7 @@ import { renderSettings, suggestInstall, leaveSettings } from "./settings.js";
 import { openCard, closeCard } from "./profile.js";
 import { resetAccount } from "./account.js";
 import { ui, show, screen, openPage, renderMenu, openPicker, pickerIsOpen, renderBoard, renderControls, renderAll, setBoardScope } from "./screens.js";
-import { S, scene, game } from "./state.js";
+import { S, scene, game, input } from "./state.js";
 import { start } from "./run.js";
 
 const BOARD_POLL_MS = 10000;
@@ -123,14 +124,27 @@ export function openSettings() {
   ui.settings.scrollTop = 0;
 }
 
-export function goHome() {
-  if (S.mode !== "over") return;
+function clearRun() {
   S.splat = null;
   S.train = null;
   S.t0 = 0;
   game.sim = createSim();
   scene.clear();
   showMenu();
+}
+
+export function goHome() {
+  if (S.mode === "over") clearRun();
+}
+
+export function leaveRun() {
+  if (S.mode !== "play") return;
+  S.run = null;
+  S.held = false;
+  input.reset();
+  audio.musicRunEnd();
+  audio.pauseForBackground(false);
+  clearRun();
 }
 
 export function openAch() {
