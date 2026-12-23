@@ -1,7 +1,7 @@
 {
   "name": "croute-que-croute",
   "private": true,
-  "version": "1.10.0",
+  "version": "1.11.0",
   "license": "MIT",
   "type": "module",
   "engines": {
