@@ -367,6 +367,11 @@ h2.page-title {
   line-height: var(--leading-normal);
 }
 
+.menu-head .note {
+  max-width: none;
+  color: var(--ink);
+}
+
 a.note {
   display: flex;
   align-items: center;
@@ -850,6 +855,10 @@ a.note {
 @media (max-height: 520px) {
   .countdown.foot {
     position: static;
+  }
+
+  .menu-head .note {
+    display: none;
   }
 }
 

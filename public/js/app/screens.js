@@ -2,7 +2,7 @@ import { fmtCs, ord, clock, when } from "../shared/format.js";
 import { countdown, champion, closing } from "../shared/banner.js";
 import { net, serverNow, registered, joinReady, isOpen, recentEvent, upcomingEvent, standing, knownBest, onPc } from "./api.js";
 import { prefs, musicAvailable } from "./audio.js";
-import { progress } from "./achievements.js";
+import { hasPlayed, progress } from "./achievements.js";
 import { PROJECTILES } from "../game/projectiles.js";
 import { GEAR, SLOTS, SPREADS } from "../shared/palette.js";
 import { owned, chosen } from "./toppings.js";
@@ -16,7 +16,7 @@ const BOARD_TOP = 100, PODIUM = 3;
 export const ui = {
   menu: $("menu"), over: $("over"), board: $("board"), hud: $("hud"), time: $("time"), hudBest: $("hudBest"),
   brand: $("brand"), menuStats: $("menuStats"), menuBestBox: $("menuBestBox"), menuBest: $("menuBest"),
-  menuRankBox: $("menuRankBox"), menuRank: $("menuRank"), menuInfo: $("menuInfo"), menuPitch: $("menuPitch"),
+  menuRankBox: $("menuRankBox"), menuRank: $("menuRank"), menuInfo: $("menuInfo"), menuPitch: $("menuPitch"), menuGesture: $("menuGesture"),
   joinForm: $("joinForm"), pseudo: $("pseudo"), joinError: $("joinError"), joinSuggest: $("joinSuggest"), haveAccount: $("haveAccount"),
   linkForm: $("linkForm"), linkInput: $("linkInput"), linkError: $("linkError"), newAccount: $("newAccount"),
   inApp: $("inApp"), inAppText: $("inAppText"), inAppCopy: $("inAppCopy"),
@@ -139,6 +139,7 @@ export function renderMenu() {
   const b = net.board;
   const me = b && b.me;
   ui.menuPitch.hidden = !!net.token || registered();
+  setText(ui.menuGesture, hasPlayed() || (needJoin() && linking) ? "" : onPc() ? "Bouge la souris, la tartine suit." : "Glisse ton doigt pour bouger la tartine.");
   ui.joinForm.hidden = !needJoin() || linking;
   ui.linkForm.hidden = !needJoin() || !linking;
   ui.menuActions.hidden = needJoin();

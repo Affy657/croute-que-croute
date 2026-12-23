@@ -147,6 +147,7 @@
     <p id="brand" class="eyebrow">Collectif Tartine Sauvage</p>
     <h1>Croûte que Croûte</h1>
     <p id="menuPitch" class="pitch" hidden>Esquive les couverts le plus longtemps possible</p>
+    <p id="menuGesture" class="note plain" hidden></p>
     <p id="menuCountdown" class="countdown" hidden></p>
     <p id="menuToast" class="ach-toast menu-toast" hidden></p>
   </div>
@@ -313,6 +314,32 @@
     </div>
   </div>
   <div id="settingsApp" class="catalog info-body">
+    <section class="card">
+      <h2><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Son</h2>
+      <label class="slider"><span>Musique</span><input id="musicVol" type="range" min="0" max="100" step="5"></label>
+      <label class="slider"><span>Bruitages</span><input id="sfxVol" type="range" min="0" max="100" step="5"></label>
+    </section>
+    <section class="card">
+      <h2><svg class="icon" aria-hidden="true"><use href="#i-stick"/></svg>Contrôles</h2>
+      <label class="slider"><span>Sensibilité</span><input id="sensVol" type="range" min="8" max="28" step="1"></label>
+      <p class="slider-ends"><span>Lent</span><span>Rapide</span></p>
+      <div id="mouseRow" class="slider" hidden>
+        <span>Souris</span>
+        <div id="mouseTabs" class="board-tabs" role="tablist" aria-label="Souris">
+          <button type="button" role="tab" data-aim="0" aria-selected="true">Glisser</button>
+          <button type="button" role="tab" data-aim="1" aria-selected="false">Viser</button>
+        </div>
+      </div>
+      <p id="mouseHint" class="sub" hidden></p>
+      <div id="touchRow" class="slider" hidden>
+        <span>Doigt</span>
+        <div id="touchTabs" class="board-tabs" role="tablist" aria-label="Doigt">
+          <button type="button" role="tab" data-hold="0" aria-selected="true">Joystick</button>
+          <button type="button" role="tab" data-hold="1" aria-selected="false">Tenir</button>
+        </div>
+      </div>
+      <p id="touchHint" class="sub" hidden></p>
+    </section>
     <section id="renameCard" class="card" hidden>
       <h2><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>Pseudo</h2>
       <p class="sub">Ton record et ta place te suivent.</p>
@@ -366,32 +393,6 @@
         <button id="pushBtn" class="ghost" type="button" hidden>Activer</button>
       </div>
       <p id="pushNote" class="note" hidden></p>
-    </section>
-    <section class="card">
-      <h2><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Son</h2>
-      <label class="slider"><span>Musique</span><input id="musicVol" type="range" min="0" max="100" step="5"></label>
-      <label class="slider"><span>Bruitages</span><input id="sfxVol" type="range" min="0" max="100" step="5"></label>
-    </section>
-    <section class="card">
-      <h2><svg class="icon" aria-hidden="true"><use href="#i-stick"/></svg>Contrôles</h2>
-      <label class="slider"><span>Sensibilité</span><input id="sensVol" type="range" min="8" max="28" step="1"></label>
-      <p class="slider-ends"><span>Lent</span><span>Rapide</span></p>
-      <div id="mouseRow" class="slider" hidden>
-        <span>Souris</span>
-        <div id="mouseTabs" class="board-tabs" role="tablist" aria-label="Souris">
-          <button type="button" role="tab" data-aim="0" aria-selected="true">Glisser</button>
-          <button type="button" role="tab" data-aim="1" aria-selected="false">Viser</button>
-        </div>
-      </div>
-      <p id="mouseHint" class="sub" hidden></p>
-      <div id="touchRow" class="slider" hidden>
-        <span>Doigt</span>
-        <div id="touchTabs" class="board-tabs" role="tablist" aria-label="Doigt">
-          <button type="button" role="tab" data-hold="0" aria-selected="true">Joystick</button>
-          <button type="button" role="tab" data-hold="1" aria-selected="false">Tenir</button>
-        </div>
-      </div>
-      <p id="touchHint" class="sub" hidden></p>
     </section>
     <section id="testCard" class="card" hidden>
       <h2>Mode test</h2>

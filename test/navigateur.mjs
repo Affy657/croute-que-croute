@@ -75,9 +75,11 @@ try {
     await shown("joinForm");
   });
   await step("inscription : le bouton Jouer apparaît", async () => {
+    await shown("menuGesture");
     await page.fill("#pseudo", pseudo);
     await $("#joinForm button").click();
     await shown("play");
+    await shown("menuGesture");
   });
   await step("accueil : les planètes avancent à chaque image, sans à-coups", async () => {
     const seen = await page.evaluate(() => new Promise((done) => {
@@ -727,6 +729,7 @@ try {
       const score = (await p.locator("#final").textContent()).replace(/\s/g, "");
       await p.locator("#overHome").click();
       await p.waitForFunction((s) => document.getElementById("menuBest").textContent.replace(/\s/g, "") === s, score, { timeout: WAIT_MS });
+      if (await p.locator("#menuGesture").isVisible()) throw new Error("geste encore expliqué après une partie");
     } finally {
       await context.close();
     }
@@ -2061,7 +2064,7 @@ try {
       await context.close();
     }
   });
-  for (const size of [{ width: 375, height: 553 }, { width: 320, height: 454 }]) {
+  for (const size of [{ width: 375, height: 480 }, { width: 320, height: 454 }]) {
     await step(`petit écran ${size.width}×${size.height} : « Connecter » et « Nouveau joueur » s'atteignent en faisant défiler l'accueil`, async () => {
       const { context, p } = await testPage(null, size);
       try {

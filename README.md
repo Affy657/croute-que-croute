@@ -44,6 +44,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 ### Commandes
 
+- Le geste est expliqué sur l'accueil (doigt ou souris selon l'appareil) tant qu'aucune partie n'a été jouée. Caché sur un téléphone couché, où la place manque.
 - Doigt, « Joystick » (par défaut) : partout, la tartine suit à 1,8 fois le mouvement pour ne pas être cachée. « Sensibilité » de 0,8 à 2,8.
 - Doigt, « Tenir » : la tartine va sous le doigt, dès qu'il se pose, à la vitesse maximale du jeu (`MOVE_MAX`), donc sans avantage. Le doigt la cache. Réglage montré sur les écrans tactiles (`any-pointer: coarse`), gardé dans `cv-doigt`, suivi au changement d'adresse. Une partie au doigt reste au classement Mobile.
 - Souris : « Glisser » (comme le doigt) ou « Viser » (la tartine va où pointe la souris, curseur caché). Sortir de la fenêtre ne fait pas sauter la tartine.
@@ -80,6 +81,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 ### Infos
 
+- Ouvre sur « Guide », puis sur le dernier onglet vu.
 - Textes pour des joueurs : tutoiement, phrases courtes, « hitbox », « skin », « max ».
 - Onglets et curseurs d'au moins 44 px de haut, la taille minimale pour un doigt. Boutons de Paramètres : 14 px au plus petit (`6cqi`).
 

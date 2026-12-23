@@ -72,6 +72,7 @@ const extras = () => owned().filter((k) => !SPREADS[k].free).length;
 /** @param {Steps} steps */
 const reached = (steps) => Math.max(0, ...steps.filter(([, id]) => data.got[id]).map(([n]) => n));
 const bestCs = () => Math.max(data.best, parseInt(store.get(KEYS.localBest) || "0", 10) || 0);
+export const hasPlayed = () => data.runs > 0 || bestCs() > 0;
 /** @type {Record<string, () => Goal>} */
 const GOALS = {
   ...Object.fromEntries(TIMES.map(([s, id]) => [id, () => [Math.max(Math.floor(bestCs() / 100), reached(TIMES)), s, " s"]])),

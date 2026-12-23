@@ -15,7 +15,7 @@ import { start } from "./run.js";
 const BOARD_POLL_MS = 10000;
 
 /** @type {Timer} */
-let boardTimer = null, pageFrom = "menu", infoTab = "attacks", /** @type {string | null} */ cardId = null;
+let boardTimer = null, pageFrom = "menu", infoTab = "guide", /** @type {string | null} */ cardId = null;
 
 export function showMenu() {
   S.mode = "menu";
