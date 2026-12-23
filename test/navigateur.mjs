@@ -1925,6 +1925,29 @@ try {
       await other.close();
     }
   });
+  await step("admin : « C'est vérifié » seulement pour un joueur à vérifier, envoie le record affiché, l'alerte part", async () => {
+    const list = [{ suspect: "high" }, {}];
+    const other = await mockedAdmin(undefined, { list });
+    const sent = [];
+    await other.route((url) => url.pathname === "/api/admin/players/f1/verifie", async (route) => {
+      sent.push(route.request().postDataJSON());
+      await other.unroute(playersRead);
+      await other.route(playersRead, async (r) => r.fulfill({ json: { scope: "event", event: null, players: [{ id: "f1", pseudo: "Joueur01", best: 99900, banned: 0, removed: 0, runs: 3, suspect: null, active: false }], stats: { players: 1, runs: 3 } } }));
+      await route.fulfill({ json: { ok: true } });
+    });
+    try {
+      await other.locator("#players button").nth(1).click();
+      if (await other.locator("#checkBtn").isVisible()) throw new Error("bouton montré sans alerte");
+      await other.locator("#sheet [data-shut]").click();
+      await other.locator("#players button").first().click();
+      await other.locator("#checkBtn").click();
+      await other.locator("#toast", { hasText: "Record de Joueur01 vérifié." }).waitFor({ timeout: WAIT_MS });
+      if (JSON.stringify(sent) !== JSON.stringify([{ scope: "event", event: 7, best: 99900 }])) throw new Error(JSON.stringify(sent));
+      if (await other.locator("#players .suspect").count() || await other.locator("#filters").isVisible()) throw new Error("alerte encore là");
+    } finally {
+      await other.close();
+    }
+  });
   await step("admin : « Terminer maintenant » demande confirmation, puis envoie l'heure du serveur comme fin", async () => {
     const other = await mockedAdmin(undefined, { shift: -600000 });
     try {

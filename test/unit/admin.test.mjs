@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { database } from "./d1.mjs";
 
-const { updateEvent, createEvent, deleteEvent, players, ban, removeFromEvent, renamePlayer } = await import(new URL("../../src/routes/admin.ts", import.meta.url).href);
+const { updateEvent, createEvent, deleteEvent, players, ban, removeFromEvent, renamePlayer, checkRecord } = await import(new URL("../../src/routes/admin.ts", import.meta.url).href);
 
 const NOW = 1_800_000_000_000, HOUR = 3600000;
 
@@ -184,4 +184,41 @@ test("renommer : l'admin change le pseudo, avec les mêmes règles que le joueur
   assert.equal((await renameTo(env, "inconnu", "Neuf")).status, 404);
   assert.equal((await renameTo(env, "a", " Léa  Lou ")).status, 200);
   assert.deepEqual({ ...pseudoOf("a") }, { pseudo: "Léa Lou", pseudo_key: "lealou" });
+});
+
+test("à vérifier : « C'est vérifié » lève l'alerte de ce record seulement, un nouveau record suspect la remet", async (t) => {
+  const env = planned(t, NOW - HOUR, NOW + HOUR);
+  const sql = (text, ...values) => env.DB.db.prepare(text).run(...values);
+  const slow = (score) => score * 10 + 60000;
+  profile(env, "Lou", { best: 5000, best_at: NOW, pc_best: 4000, pc_best_at: NOW, run_count: 2 });
+  sql("UPDATE profiles SET best_elapsed = ?, pc_best_elapsed = ?", slow(5000), slow(4000));
+  sql("INSERT INTO entries (event_id, player_id, best, best_at, best_elapsed, run_count) VALUES (1, 'Lou', 5000, ?, ?, 1)", NOW, slow(5000));
+  const alerts = async () => Promise.all(["", "general", "pc"].map(async (scope) => (await listed(env, scope)).players[0].suspect));
+  const check = (body, id = "Lou") => checkRecord({ req: new Request("http://local/api/admin/players/Lou/verifie", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), env, params: [id] });
+  assert.deepEqual(await alerts(), ["slow", "slow", "slow"]);
+  assert.equal((await check({ scope: "event", event: 1 })).status, 400);
+  assert.equal((await check({ scope: "event", best: 5000 })).status, 400);
+  assert.equal((await check({ scope: "autre", best: 5000 })).status, 400);
+  assert.equal((await check({ scope: "general", best: 4900 })).status, 409);
+  assert.equal((await check({ scope: "general", best: 5000 }, "Inconnu")).status, 409);
+  assert.deepEqual(await alerts(), ["slow", "slow", "slow"]);
+  assert.equal((await check({ scope: "event", event: 1, best: 5000 })).status, 200);
+  assert.deepEqual(await alerts(), [null, null, "slow"]);
+  assert.equal((await check({ scope: "pc", best: 4000 })).status, 200);
+  assert.deepEqual(await alerts(), [null, null, null]);
+  sql("UPDATE profiles SET best = 6000, best_elapsed = ?", slow(6000));
+  assert.deepEqual(await alerts(), [null, "slow", null]);
+  assert.equal((await check({ scope: "general", best: 6000 })).status, 200);
+  assert.deepEqual(await alerts(), [null, null, null]);
+});
+
+test("à vérifier : un 1er loin devant, une fois vérifié, n'alerte plus", async (t) => {
+  const env = planned(t, NOW - HOUR, NOW + HOUR);
+  profile(env, "Lou", { best: 9000, best_at: NOW });
+  profile(env, "Max", { best: 5000, best_at: NOW });
+  const first = async () => (await listed(env, "general")).players[0];
+  assert.equal((await first()).suspect, "high");
+  const res = await checkRecord({ req: new Request("http://local/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scope: "general", best: 9000 }) }), env, params: ["Lou"] });
+  assert.equal(res.status, 200);
+  assert.equal((await first()).suspect, null);
 });

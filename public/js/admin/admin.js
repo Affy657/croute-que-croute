@@ -242,6 +242,7 @@ function renderSheet() {
   $("sheetName").textContent = p.pseudo;
   $("sheetFacts").textContent = [rank ? (rank === 1 ? "1er" : rank + "e") : "", p.best ? fmtCs(p.best) + " s" : "Pas de record", runsLabel(p.runs), p.active ? "actif" : ""].filter(Boolean).join(" · ");
   say($("sheetState"), p.banned ? "Retiré de tous les classements." : p.removed ? "Retiré de l'event." : p.suspect ? SUSPECT_LABELS[p.suspect] : "");
+  $("checkBtn").hidden = !FILTERS.suspect(p);
   $("mergeForm").hidden = !isOwner() || !!p.banned;
   const event = data.scope === "event" ? data.event : null, actions = [];
   if (event && !p.banned) actions.push(p.removed
@@ -278,6 +279,23 @@ function moveButton(label, cls, p, path, body, text, done) {
   });
   return btn;
 }
+
+$("checkBtn").addEventListener("click", async () => {
+  const p = playerOf(openId);
+  if (!p || !data) return;
+  $("checkBtn").disabled = true;
+  try {
+    await call("POST", "/api/admin/players/" + p.id + "/verifie", { scope: data.scope, event: data.event ? data.event.id : null, best: p.best });
+    closeModal($("sheet"));
+    await load();
+    toast("Record de " + p.pseudo + " vérifié.");
+  } catch (e) {
+    await load();
+    say($("sheetMsg"), reason(e));
+  } finally {
+    $("checkBtn").disabled = false;
+  }
+});
 
 onSubmit("renameForm", async () => {
   const p = playerOf(openId), pseudo = $("renameInput").value;
