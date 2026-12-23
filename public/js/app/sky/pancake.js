@@ -1,10 +1,17 @@
 import { SKY } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
-import { crater } from "./classic.js";
 import { clipped, disc, INK, ink, onSphere, TAU, tone } from "./kit.js";
 import { speaker } from "./music.js";
 
 const CRATERS = [[-0.45, -0.5, 0.14], [-0.6, -0.05, 0.1], [0.55, -0.55, 0.12], [0.78, 0.2, 0.1], [-0.3, 0.78, 0.09], [0.15, -0.82, 0.08]];
+/** @param {Ctx} ctx @param {number} s @param {number} light */
+function pit(ctx, s, light) {
+  ctx.fillStyle = SKY.pancake.crater;
+  disc(ctx, 0, 0, s);
+  ctx.fillStyle = SKY.pancake.floor;
+  disc(ctx, -Math.cos(light) * s * 0.25, -Math.sin(light) * s * 0.25, s * 0.75);
+}
+
 /** @param {Ctx} ctx @param {number} x @param {number} y @param {number} w @param {number} e @param {number} t */
 function layer(ctx, x, y, w, e, t) {
   const P = SKY.pancake;
@@ -93,14 +100,14 @@ export function pancake(ctx, r) {
   disc(ctx, 0, 0, r);
   const w = r * 0.36, e = w * 0.32, t = r * 0.085, sx = -r * 0.08, base = -r * 0.84;
   clipped(ctx, r, () => {
-    for (const [x, y, s] of CRATERS) onSphere(ctx, r, x, y, (light) => crater(ctx, s * r, light));
+    for (const [x, y, s] of CRATERS) onSphere(ctx, r, x, y, (light) => pit(ctx, s * r, light));
     ctx.fillStyle = SKY.shade;
     ctx.beginPath();
     ctx.ellipse(sx + w * 0.35, base + t + e * 0.4, w * 1.3, e * 1.4, 0, 0, TAU);
     ctx.fill();
   });
   for (const [x, y, s] of [[-0.82, 0.1, 0.17], [-0.7, 0.5, 0.12]]) onSphere(ctx, r, x, y, (light) => speaker(ctx, s * r, light));
-  tone(ctx, r);
+  tone(ctx, r, 1, false);
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r) * 0.75;
   const shifts = [0, 0.06, -0.04, 0.05];

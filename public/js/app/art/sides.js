@@ -1,22 +1,13 @@
 import { PROJECTILES } from "../../game/projectiles.js";
 import { PROJECTILE_SPRITES } from "./cutlery.js";
-import { dots, rr } from "./kit.js";
+import { dots, jet, rr } from "./kit.js";
 
 /** @type {Toaster} */
 function sideBoosters(ctx, t, C) {
   ctx.lineJoin = "round";
   for (const side of [-1, 1]) {
-    const x = side * 25, fl = 6 + t.thrust * 9 + Math.random() * 4;
-    const g = ctx.createLinearGradient(0, 18, 0, 18 + fl);
-    g.addColorStop(0, C.mustard);
-    g.addColorStop(1, C.flame);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(x - 3.2, 18);
-    ctx.lineTo(x + 3.2, 18);
-    ctx.lineTo(x, 18 + fl);
-    ctx.closePath();
-    ctx.fill();
+    const x = side * 25;
+    jet(ctx, x, 17, 3.3, 9 + t.thrust * 10 + Math.random() * 4, C);
     ctx.strokeStyle = C.void;
     ctx.lineWidth = 1.5;
     ctx.fillStyle = C["steel-dark"];
@@ -37,6 +28,17 @@ function sideBoosters(ctx, t, C) {
     rr(ctx, x - 4.5, -3, 9, 15, 2.5);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = C["steel-mid"];
+    ctx.fillRect(x + 1.4, -1.8, 2.2, 12.6);
+    ctx.fillStyle = C["steel-light"];
+    ctx.fillRect(x - 3.4, -1.8, 1.7, 12.6);
+    ctx.fillStyle = C.jam;
+    ctx.beginPath();
+    ctx.moveTo(x - 3, -7.6);
+    ctx.quadraticCurveTo(x - 1.8, -10.6, x, -12.6);
+    ctx.quadraticCurveTo(x + 1.8, -10.6, x + 3, -7.6);
+    ctx.closePath();
+    ctx.fill();
     ctx.lineWidth = 1;
     ctx.fillStyle = "#e0a640";
     ctx.beginPath();

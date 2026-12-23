@@ -15,7 +15,7 @@ Source unique de connaissance du projet. Si le README et le code se contredisent
 - Admin : `/admin`
 - Écran géant : `/ecran`, sur l'ordinateur branché à l'écran
 - Code : https://github.com/Affy657/croute-que-croute
-- QR codes : `qr/` (`.png` pour imprimer, `.svg` pour une affiche, version `-simple` en secours). Régénérer : `npm run qr`, ou `npm run qr -- <adresse>`. À scanner sur plusieurs téléphones avant d'imprimer.
+- QR codes : `qr/` (`.png` pour imprimer, `.svg` pour une affiche, version `-simple` en secours). Régénérer : `npm run qr`, ou `npm run qr -- <adresse>`. À scanner sur plusieurs téléphones avant d'imprimer. L'icône est au milieu : après `npm run icons`, relancer `npm run qr`.
 
 ## Lancer le jeu en local
 
@@ -52,12 +52,15 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 ### Le ciel
 
-- 14 planètes (`BODIES` dans `planets.js`, dessins dans `sky/`) : normales, extravagantes, drôles (`BODIES.rare`).
+- 25 planètes (`BODIES` dans `planets.js`, dessins dans `sky/`) : 15 normales, 3 extravagantes, 7 drôles (`BODIES.rare`).
 - Tours de huit places (`TOUR`) : cinq normales, deux extravagantes, une drôle. Trois normales avant la première extravagante : plus tôt, les joueurs trouvaient ça trop fréquent.
 - On revoit une planète après avoir vu toutes les autres de sa catégorie.
+- Planètes normales : cinq genres (`kin` : anneaux, groupe de lunes, cratères, géante gazeuse, monde), et un genre ne revient pas avant deux autres tant qu'il en reste. Pas plus d'un tiers des planètes dans un genre, sinon la règle ne tient plus. Toutes fixes, donc gratuites par image.
 - Planètes à accessoire (grille-pain, citrouille, pirate, œuf, `key`) : un tour sur 5 (`SKIN_ODDS`), soit environ toutes les 13 min de ciel, une planète donnée toutes les 50 min. Les toucher sur l'accueil donne un succès secret.
 - Étoiles filantes (`PASSERS`, `COMET_*`) : première entre 30 s et 3 min, puis toutes les 2 à 4 min, menu compris, en 9 s, dans un ordre au hasard.
+- Dessins du ciel vus légèrement d'en haut : dessus en ellipse aplatie, anneau plus large sur les côtés que devant, objet posé sur la planète et pas collé dessus. La planète pancake garde son dessin d'origine.
 - Canettes : photos de magasin délavées, vérifier les couleurs sur l'image seule. Sans contour et opaques, pour ne pas ressembler à une arme.
+- Fond (`sky/backdrop.js`) : une seule image opaque, peinte une fois par taille d'écran, qui se répète sans raccord et descend lentement. Nuit, voile bleu et violet à peine visible, petites étoiles plus serrées dans le voile. Le voile ne doit jamais se remarquer pendant une partie : couleurs dans `SKY.backdrop`. Quand le fond chauffe, le dégradé chaud le recouvre. Seules les étoiles proches sont dessinées à chaque image.
 - Fenêtre de 0 px de haut : le ciel s'arrête au lieu de se casser, et repart quand elle grandit. Sinon plus aucune planète, affichée ou touchable, jusqu'au rechargement.
 - Droits : pas de personnages ni de designs protégés (films, mangas, jeux vidéo). Idées originales, œuvres libres de droits ou objets réels.
 
@@ -68,6 +71,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 - Pains : seules les couleurs changent, même zone de touche. Hitbox : tartine ronde qui remplit pile la zone de touche (`HIT_R`).
 - Mains Six Seven : chiffres dessinés à la main, la police faisait du 7 un « ? ».
 - Auras : purement visuelles, dessinées avant les couverts pour n'en cacher aucun. Seule la moitié avant de l'anneau repasse sur la tartine, là où la tenue cache déjà les couverts.
+- Éclaboussure : couleur de la garniture du couteau qui a touché, confiture sinon.
 - Un skin gagné est mis tout de suite, même en partie. Visuel seulement, gardé sur le téléphone.
 - Condition d'un objet changée : ceux qui l'avaient gagné autrement le perdent jusqu'à remplir la nouvelle.
 
@@ -462,15 +466,17 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 
 ### Performances
 
-- Image médiane au-dessus de 20 ms : netteté baissée par paliers (`QUALITY` : 2, 1,5, 1,25, 1), gardée 12 h. Pour toujours, un iPhone en économie d'énergie restait flou.
-- Planètes en image (`art` dans `scene.js`) : fixes dessinées une fois, animées 30 fois par seconde au plus (`REDRAW_S`). Mesuré : 2,2 à 3,8 ms en direct, 0,1 à 0,2 ms en image.
+- Image médiane au-dessus de 20 ms : netteté baissée par paliers (`QUALITY` : 2, 1,5, 1,25, 1), gardée 12 h. Pour toujours, un iPhone en économie d'énergie restait flou. Téléphone de 2 Go ou moins (`navigator.deviceMemory`, absent sur iPhone) : départ à 1,5.
+- Planètes en image (`art` dans `scene.js`) : fixes dessinées une fois, animées 30 fois par seconde au plus (`REDRAW_S`). Mesuré : 2,2 à 3,8 ms en direct, 0,1 à 0,2 ms en image. Les parties qui ne bougent pas d'une planète animée passent par `layer` (`sky/kit.js`) : un nom par partie, unique dans tout `sky/`, avec une échelle arrondie, sinon une rotation la refait à chaque image.
+- Couverts, traînées, pain et chapeau en image (`art/stamps.js`) : `still(ctx, emplacement, clé, cadre, dessin)`. Un emplacement garde un seul cadre, et la clé contient tout ce qui change le dessin, sinon une vieille image reste ou un dessin en efface un autre. Rouleau, qui tourne : 8 images (`ROLL_STEPS`). Flammes, boosters et auras restent dessinés en direct.
+- Un détail de plus sur un couvert, une planète fixe ou une partie gardée en image ne coûte rien par image. Sur une flamme, une aura ou une partie animée, il coûte à chaque image.
 - Hauteur des planètes non arrondie : au pixel près, elles restaient immobiles puis sautaient.
 - Chrono réécrit au plus toutes les 30 ms (`DIGITS_MS` dans `run.js`) : chaque réécriture recalcule la page. Mesuré : de 99 à 50 ms par tranche de 5 s sur PC.
 - Calques vides masqués (`fx`, `party`) : sinon deux calques plein écran à assembler à chaque image.
 - Aperçus des attaques d'Infos animés seulement quand Infos est affiché : des Paramètres ouverts par-dessus (code scanné) les laissaient tourner pendant la partie.
-- `modulepreload` des 59 modules dans `index.html` : prêt en 3,9 s au lieu de 4,6 s avec 300 ms de latence.
+- `modulepreload` des 63 modules dans `index.html` : prêt en 3,9 s au lieu de 4,6 s avec 300 ms de latence.
 - iPhone d'avant iOS 15.4 : `Object.hasOwn`, appelé à chaque image, empêchait tout dessin. Remplacé, interdit par `shell.test.mjs`.
-- Essayés et pas gardés : tartine ou couverts en image, étoiles par paquets, chrono en `contain`, Rust (WebAssembly) : le dessin se fait dans le navigateur, et une vérification d'attaque prend 0,05 ms.
+- Essayés et pas gardés : toutes les images de couverts dans un seul canvas, étoiles par paquets, chrono en `contain`, Rust (WebAssembly) : le dessin se fait dans le navigateur, et une vérification d'attaque prend 0,05 ms.
 
 ## Versions
 
@@ -647,7 +653,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - Pas automatisé, à voir sur un vrai téléphone : le dessin au-delà du « ne plante pas », le son, la vibration, l'installation de l'appli et la fluidité.
 - `npm run check` : types de l'API et du JavaScript de `public/js`. Attrape un import disparu (la page admin blanche) ou un nom mal tapé.
 - `npm test` ou `npm run test:unit` : le code du téléphone, sans serveur (4 s).
-- `npm run test:api` (`test/api.mjs`, avec `player.mjs` et `admin.mjs`, 1 min) : chaque route, cas normal et refus, sur une base neuve à part, port 8790 (`TEST_PORT` pour un autre).
+- `npm run test:api` (`test/api.mjs`, avec `player.mjs` et `admin.mjs`, 1 min) : chaque route, cas normal et refus, sur une base neuve à part, port 8790 (`TEST_PORT` pour un autre). Les limites par minute comptent par minute d'horloge : pour déclencher un refus à coup sûr, envoyer plus de deux fois la limite, sinon le test échoue quand la minute change au milieu.
 - `npm run test:navigateur` (`test/navigateur.mjs`, Playwright, Edge sous Windows, Chromium sur GitHub, 3 min) : parcours complet joueur, écran géant, admin, sans erreur de console ni fichier manquant (sauf la musique et les bruitages). Le test ajoute à `run.js` une poignée `window.__jeu`, dans son navigateur seulement.
 - `npm run equite` (`test/fairness.mjs`, 4 min) : le robot parfait. `npm run verif` : la prod (réessaie 30 s après une mise en ligne).
 
@@ -696,13 +702,13 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `refus` : cause d'un refus du solveur.
 - `reprise` : essais espacés tant que la reprise rate, aucun écran éteint.
 - `resume` : reprise ratée, pas de choix du pseudo.
-- `robustesse` : netteté 12 h, hauteur invalide, ciel d'une fenêtre de 0 px, cache malgré un fichier ou un bruitage raté, seul le jeu retombe sur sa page gardée hors ligne.
+- `robustesse` : netteté 12 h, départ à 1,5 sur 2 Go, hauteur invalide, ciel d'une fenêtre de 0 px, cache malgré un fichier ou un bruitage raté, seul le jeu retombe sur sa page gardée hors ligne.
 - `routes` : route admin sans `access` refusée.
 - `runs` : même score à la même milliseconde, une partie. Limites du départ. Généraux gardés 60 s après une partie PC en soirée. Compte fusionné pendant l'envoi. Marge de fin de soirée. Score envoyé tard (`waited`). Renvoi d'un retiré de la soirée.
 - `shell` : `SHELL` de `sw.js` avec les images de la page, bruitages (`SFX`), `modulepreload`, pas d'`Object.hasOwn`, éléments de `screens.js`.
 - `slots` : écran qui répond jamais chassé.
 - `son` : musique au premier appui sur Jouer, aperçu, nouvel essai, bruitage manquant redemandé.
-- `sprites` : chaque objet et planète se dessine, nom inventé sans effet.
+- `sprites` : chaque objet et planète se dessine, nom inventé sans effet, images gardées jamais partagées entre deux dessins.
 - `sync` : tenue entre appareils, emplacements gardés par un appareil neuf.
 - `textes` : le guide dit les vraies règles.
 - `validate` : pseudos (apostrophe courbe comprise), tenue, progression, fusion.
@@ -720,7 +726,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 ## Ajouter du contenu
 
 - Attaque : une fonction dans `attacks.js` et une ligne dans `ATTACKS`. Le solveur la vérifie seul. Puis refaire un point d'équilibrage.
-- Arme : `projectiles.js` et `art/cutlery.js` (`PROJECTILE_SPRITES`), même nom.
+- Arme : `projectiles.js`, `art/cutlery.js` (`PROJECTILE_SPRITES`) et la demi-largeur de son image dans `SHOT_HALF` (`sprites.js`), même nom.
 - Planète ou objet : dessin dans `sky/` ou `art/`, ligne dans `BODIES`, `PASSERS`, `HATS`, `SIDES`, `BREADS` ou `AURAS`. Nouveau fichier : dans `SHELL` de `sw.js` et en `modulepreload`.
 - Tartinade : une ligne dans `SPREADS` avec `with`. Sans `free`, elle tombe seule sur les couteaux.
 - Événement de partie : renvoyé par `step` de `sim.js`, traité dans `ON_SIM` de `run.js`.

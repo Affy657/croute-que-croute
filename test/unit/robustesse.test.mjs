@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { createSim } from "../../public/js/game/sim.js";
 import { STEP } from "../../public/js/game/field.js";
 
-const { savedQuality, createScene } = await import("../../public/js/app/scene.js");
+const { savedQuality, createScene, dealer } = await import("../../public/js/app/scene.js");
+const { BODIES } = await import("../../public/js/app/planets.js");
 
 test("netteté baissée (téléphone lent, ou iPhone en économie d'énergie à 30 images par seconde) : gardée 12 h, puis le jeu remesure", () => {
   const now = Date.UTC(2026, 10, 7, 21);
@@ -16,6 +17,21 @@ test("netteté baissée (téléphone lent, ou iPhone en économie d'énergie à 
   assert.equal(savedQuality("9:" + now, now), 3);
   assert.equal(savedQuality("1.5:" + now, now), 1);
   assert.equal(savedQuality("x:" + now, now), 0);
+});
+
+test("téléphone de 2 Go ou moins : le jeu démarre moins net", () => {
+  const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+  const width = (memory) => {
+    Object.defineProperty(navigator, "deviceMemory", { value: memory, configurable: true });
+    const cv = canvas();
+    createScene(cv, canvas());
+    delete navigator.deviceMemory;
+    return cv.width;
+  };
+  Object.assign(window, { innerWidth: 400, innerHeight: 800, devicePixelRatio: 3, matchMedia: () => ({ matches: false }) });
+  assert.equal(width(2), 600);
+  assert.equal(width(4), 800);
+  assert.equal(width(undefined), 800);
 });
 
 test("partie lancée avec une hauteur invalide (fenêtre de 0 px) : la tartine part d'une vraie place et peut mourir", () => {
@@ -127,4 +143,25 @@ test("cache hors ligne : une réponse d'erreur pendant l'installation est lâch�
   assert.deepEqual([...new Set(dropped)].sort(), [...sfx].sort());
   assert.equal(dropped.length, 2 * sfx.length);
   assert.ok(stored.has("/") && stored.has("/js/ecran/ecran.js"));
+});
+
+test("planètes normales : toutes vues avant d'en revoir une, et jamais deux du même genre d'affilée tant qu'il en reste d'autres", () => {
+  const list = BODIES.normal, next = dealer(list, 2, (b) => b.kin), last = [];
+  for (let tour = 0; tour < 300; tour++) {
+    const left = new Set(list);
+    while (left.size) {
+      const b = next(), others = [...left].filter((p) => !last.includes(p.kin));
+      assert.ok(left.delete(b), "planète déjà vue dans ce tour");
+      assert.ok(!others.length || others.includes(b), `${last.join(", ")} puis ${b.kin}`);
+      last.push(b.kin);
+      if (last.length > 2) last.shift();
+    }
+  }
+});
+
+test("planètes normales : chacune a un genre, et aucun genre ne dépasse un tiers", () => {
+  const count = {};
+  for (const { kin } of BODIES.normal) count[kin] = (count[kin] || 0) + 1;
+  assert.ok(!("undefined" in count));
+  assert.ok(Math.max(...Object.values(count)) <= BODIES.normal.length / 3);
 });

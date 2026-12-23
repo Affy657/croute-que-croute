@@ -1,5 +1,5 @@
 import { SKY } from "../../shared/palette.js";
-import { disc, INK, ink, onSphere, TAU } from "./kit.js";
+import { disc, INK, ink, onSphere, rims, TAU } from "./kit.js";
 
 const NOTCHES = [
   { a: -2.15, d: 1.1, s: 0.38, teeth: 5 },
@@ -142,6 +142,7 @@ export function cheese(ctx, r) {
   shade.addColorStop(1, C.shade);
   ctx.fillStyle = shade;
   ctx.fillRect(-r, -r, 2 * r, 2 * r);
+  rims(ctx, r);
   ctx.restore();
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r);

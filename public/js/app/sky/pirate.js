@@ -1,11 +1,14 @@
 import { SKY } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
-import { ball, clipped, disc, dots, INK, ink, TAU, tone } from "./kit.js";
+import { ball, clipped, disc, dots, INK, ink, layer, TAU, tone } from "./kit.js";
 
 const SWELL = [[-0.62, 0.3, 0.5], [0.66, 0.3, -0.4]];
-const RING = { rx: 1.45, ry: 0.4, tilt: -0.2, w: 0.2, lap: 0.42 };
+const RING = { rx: 1.45, flat: 0.34, tilt: -0.2, w: 0.34, lap: 0.42 };
+const CREST = 0.36, LANES = [-0.22, 0.2];
+const LAND = { y: 0.1, flat: 0.44 };
 const SHIP_U = 0.4;
-const SHORE = [[0.02, 0.06, 0.5], [-0.32, 0.18, 0.3], [0.36, 0.2, 0.3], [0.05, -0.24, 0.42], [-0.3, -0.17, 0.28], [0.34, -0.14, 0.3]];
+const SHORE = [[0.02, 0.1, 0.5], [-0.42, 0.14, 0.32], [0.46, 0.16, 0.3], [0.05, -0.2, 0.46], [-0.38, -0.2, 0.28], [0.42, -0.16, 0.3]];
+const BUSHES = [[-0.36, 0.02, 0.1], [-0.24, 0.06, 0.09], [0.3, 0.02, 0.11], [0.42, 0.06, 0.08], [0.2, 0.08, 0.07]];
 
 /** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P */
 function swell(ctx, r, clock, P) {
@@ -37,7 +40,7 @@ function blob(ctx, r, parts) {
 /** @param {Ctx} ctx @param {number} r @param {Sky["pirate"]} P */
 function skullRock(ctx, r, P) {
   ctx.save();
-  ctx.translate(0, -r * 0.18);
+  ctx.translate(0, -r * 0.2);
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r);
   const g = ctx.createRadialGradient(-r * 0.1, -r * 0.18, r * 0.03, 0, 0, r * 0.36);
@@ -114,64 +117,103 @@ function palmTree(ctx, r, x, y, size, lean, clock, P) {
   ctx.restore();
 }
 
-/** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P */
-function skullIsland(ctx, r, clock, P) {
+/** @param {Ctx} ctx @param {number} r @param {Sky["pirate"]} P */
+function skullIsland(ctx, r, P) {
+  const alpha = ctx.globalAlpha;
+  ctx.save();
+  ctx.translate(0, LAND.y * r);
+  ctx.scale(1, LAND.flat);
   ctx.fillStyle = P.shallow;
-  ctx.globalAlpha *= 0.7;
-  blob(ctx, r, SHORE.map(([x, y, s]) => [x, y, s + 0.08]));
+  ctx.globalAlpha = alpha * 0.6;
+  blob(ctx, r, SHORE.map(([x, y, s]) => [x, y + 0.06, s + 0.1]));
   ctx.fill();
-  ctx.globalAlpha /= 0.7;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = ink(r);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = P.wetSand;
+  blob(ctx, r, SHORE.map(([x, y, s]) => [x, y + 0.08, s]));
+  ctx.fill();
   ctx.fillStyle = P.sand;
   blob(ctx, r, SHORE);
   ctx.fill();
   ctx.fillStyle = P.jungle;
-  blob(ctx, r, SHORE.map(([x, y, s]) => [x, y - 0.03, s - 0.08]));
+  blob(ctx, r, SHORE.map(([x, y, s]) => [x * 0.92, y - 0.12, s - 0.1]));
   ctx.fill();
-  dots(ctx, r, P.jungleDark, [[-0.36, 0.1, 0.1], [0.4, 0.14, 0.11], [-0.2, 0.3, 0.08], [0.22, 0.32, 0.09], [0.42, -0.18, 0.08], [-0.4, -0.2, 0.08]]);
-  skullRock(ctx, r, P);
-  palmTree(ctx, r, -0.5, 0.26, 0.85, -1, clock, P);
-  palmTree(ctx, r, 0.54, 0.28, 0.95, 1, clock, P);
+  ctx.fillStyle = SKY.shade;
+  ctx.globalAlpha = alpha * 0.6;
+  ctx.beginPath();
+  ctx.ellipse(r * 0.12, r * 0.02, r * 0.4, r * 0.24, 0, 0, TAU);
+  ctx.fill();
+  ctx.globalAlpha = alpha;
   ctx.strokeStyle = P.mark;
-  ctx.lineWidth = Math.max(1, r * 0.035);
+  ctx.lineWidth = Math.max(1, r * 0.05);
   ctx.lineCap = "round";
   ctx.beginPath();
   for (const k of [-1, 1]) {
-    ctx.moveTo(r * 0.3 - r * 0.045, r * 0.12 - k * r * 0.035);
-    ctx.lineTo(r * 0.3 + r * 0.045, r * 0.12 + k * r * 0.035);
+    ctx.moveTo(-r * 0.3 - r * 0.06, r * 0.4 - k * r * 0.07);
+    ctx.lineTo(-r * 0.3 + r * 0.06, r * 0.4 + k * r * 0.07);
   }
   ctx.stroke();
+  ctx.restore();
+  skullRock(ctx, r, P);
+  for (const [color, up, k] of /** @type {[string, number, number][]} */ ([[P.jungleDark, 0, 1], [P.jungle, 0.03, 0.78]])) dots(ctx, r, color, BUSHES.map(([x, y, s]) => [x - up * 0.6, y - up, s * k]));
+}
+
+/** @param {number} r @param {number} k */
+const lane = (r, k) => /** @type {[number, number]} */ ([(RING.rx + k * RING.w) * r, (RING.rx + k * RING.w) * RING.flat * r]);
+
+/** @param {Ctx} ctx @param {number} r @param {Sky["pirate"]} P @param {boolean} front */
+function water(ctx, r, P, front) {
+  const { tilt } = RING, from = front ? 0 : Math.PI, to = front ? Math.PI : TAU, g = ctx.createLinearGradient(-r * 1.6, 0, r * 1.6, 0);
+  /** @param {number} a @param {number} b */
+  const band = (a, b) => {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ...lane(r, b), tilt, from, to);
+    ctx.ellipse(0, 0, ...lane(r, a), tilt, to, from, true);
+    ctx.closePath();
+  };
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = ink(r) * 2;
+  ctx.lineCap = "butt";
+  for (const k of [-0.5, 0.5]) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ...lane(r, k), tilt, from, to);
+    ctx.stroke();
+  }
+  band(-0.5, 0.5);
+  g.addColorStop(0, P.ringLight);
+  g.addColorStop(front ? 0.35 : 0.2, front ? P.ring : P.ringBack);
+  g.addColorStop(0.8, front ? P.ring : P.ringBack);
+  g.addColorStop(1, P.ring);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = P.foam;
+  ctx.globalAlpha *= front ? 0.8 : 0.45;
+  for (const [a, b] of [[-0.5, -0.43], [0.42, 0.5]]) {
+    band(a, b);
+    ctx.fill();
+  }
 }
 
 /** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P @param {boolean} front */
 function ringHalf(ctx, r, clock, P, front) {
-  const { rx, ry, tilt, w } = RING, from = front ? 0 : Math.PI, to = front ? Math.PI : TAU;
+  const { tilt } = RING, from = front ? 0 : Math.PI, drift = (clock * 0.16) % CREST;
+  layer(ctx, front ? "tide" : "ebb", r, 1.75, (g) => water(g, r, P, front));
   ctx.save();
-  ctx.lineCap = "butt";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rx * r, ry * r, tilt, from, to);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = w * r + ink(r) * 2;
-  ctx.stroke();
-  ctx.strokeStyle = front ? P.ring : P.ringBack;
-  ctx.lineWidth = w * r;
-  ctx.stroke();
-  ctx.strokeStyle = P.ringLight;
-  ctx.lineWidth = w * r * 0.3;
-  ctx.globalAlpha *= 0.55;
-  ctx.stroke();
-  ctx.globalAlpha /= 0.55;
-  ctx.setLineDash([r * 0.1, r * 0.22]);
-  ctx.lineDashOffset = -clock * r * 0.25;
+  ctx.rotate(tilt);
   ctx.strokeStyle = P.foam;
-  ctx.lineWidth = Math.max(1, r * 0.035);
+  ctx.globalAlpha *= front ? 0.75 : 0.35;
+  ctx.lineWidth = Math.max(1, r * 0.026);
   ctx.lineCap = "round";
-  for (const k of [-0.28, 0.28]) {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, (rx + k * w) * r, (ry + k * w * 0.4) * r, tilt, from, to);
-    ctx.stroke();
-  }
+  ctx.beginPath();
+  LANES.forEach((k, i) => {
+    const [a, b] = lane(r, k);
+    for (let t = from + drift + (i % 2) * CREST * 0.5; t < from + Math.PI - 0.06; t += CREST) {
+      if (t < from + 0.06) continue;
+      const x = Math.cos(t) * a, y = Math.sin(t) * b, s = r * 0.055;
+      ctx.moveTo(x - s, y);
+      ctx.quadraticCurveTo(x - s * 0.2, y - s * 0.9, x + s * 0.9, y - s * 0.1);
+    }
+  });
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -303,7 +345,7 @@ function smoke(ctx, u, clock, P) {
 
 /** @param {Ctx} ctx @param {number} r @param {number} clock @param {Sky["pirate"]} P */
 function shipOnRing(ctx, r, clock, P) {
-  const { rx, ry, tilt, lap } = RING, t = clock * lap, depth = (Math.sin(t) + 1) / 2;
+  const { rx, flat, tilt, lap } = RING, ry = rx * flat, t = clock * lap, depth = (Math.sin(t) + 1) / 2;
   const c = Math.cos(tilt), s = Math.sin(tilt), ex = rx * Math.cos(t) * r, ey = ry * Math.sin(t) * r;
   const u = r * SHIP_U * (0.72 + 0.3 * depth), dir = Math.sin(t) > 0 ? -1 : 1;
   ctx.save();
@@ -321,12 +363,14 @@ export function pirate(ctx, r, clock) {
   const P = SKY.pirate, front = Math.sin(clock * RING.lap) > 0;
   ringHalf(ctx, r, clock, P, false);
   if (!front) shipOnRing(ctx, r, clock, P);
-  ball(ctx, r, P.light, P.dark);
+  layer(ctx, "ocean", r, 1.05, (g) => ball(g, r, P.light, P.dark));
+  clipped(ctx, r, () => swell(ctx, r, clock, P));
+  layer(ctx, "island", r, 1.05, (g) => clipped(g, r, () => skullIsland(g, r, P)));
   clipped(ctx, r, () => {
-    swell(ctx, r, clock, P);
-    skullIsland(ctx, r, clock, P);
+    palmTree(ctx, r, -0.5, 0.16, 0.95, -1, clock, P);
+    palmTree(ctx, r, 0.56, 0.17, 1.05, 1, clock, P);
   });
-  tone(ctx, r);
+  layer(ctx, "pirate", r, 1.05, tone);
   ringHalf(ctx, r, clock, P, true);
   if (front) shipOnRing(ctx, r, clock, P);
 }

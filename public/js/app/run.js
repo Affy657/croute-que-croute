@@ -180,7 +180,7 @@ function update(dt) {
   if (S.mode !== "play") {
     if (S.freeze > 0) {
       S.freeze -= dt;
-      if (S.freeze <= 0) S.splat = scene.splash(S.toast.x, S.toast.y);
+      if (S.freeze <= 0) S.splat = scene.splash(S.toast.x, S.toast.y, S.killer?.spread);
       return;
     }
     game.sim.drift(dt);

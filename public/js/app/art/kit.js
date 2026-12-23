@@ -84,3 +84,50 @@ export function line(ctx, points) {
 }
 
 export const FUR = "#fbf4ea";
+
+/** @param {Ctx} ctx @param {number} x @param {number} y @param {number} s */
+export function sparkle(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - s * 1.6);
+  ctx.lineTo(x + s * 0.4, y - s * 0.4);
+  ctx.lineTo(x + s * 1.6, y);
+  ctx.lineTo(x + s * 0.4, y + s * 0.4);
+  ctx.lineTo(x, y + s * 1.6);
+  ctx.lineTo(x - s * 0.4, y + s * 0.4);
+  ctx.lineTo(x - s * 1.6, y);
+  ctx.lineTo(x - s * 0.4, y - s * 0.4);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** @type {["flame" | "mustard" | "ink", number, number][]} */
+const FLAMES = [["flame", 1, 1], ["mustard", 0.66, 0.68], ["ink", 0.34, 0.36]];
+
+/** @param {Ctx} ctx @param {number} x @param {number} y @param {number} half @param {number} len @param {Pal} C */
+export function jet(ctx, x, y, half, len, C) {
+  const sway = (Math.random() - 0.5) * half * 0.7;
+  for (const [color, wide, long] of FLAMES) {
+    const w = half * wide, l = len * long;
+    ctx.fillStyle = C[color];
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.8, y);
+    ctx.bezierCurveTo(x - w * 1.5, y + l * 0.38, x - w * 0.35 + sway, y + l * 0.62, x + sway, y + l);
+    ctx.bezierCurveTo(x + w * 0.35 + sway, y + l * 0.62, x + w * 1.5, y + l * 0.38, x + w * 0.8, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+const VOLUME = "rgba(13, 11, 36, 0.24)";
+
+/** @param {Ctx} ctx @param {number} x @param {number} y @param {number} rx @param {number} ry */
+export function volume(ctx, x, y, rx, ry, a = 0) {
+  ctx.save();
+  ctx.clip();
+  ctx.beginPath();
+  ctx.rect(-60, -60, 120, 120);
+  ctx.ellipse(x, y, rx, ry, a, 0, TAU);
+  ctx.fillStyle = VOLUME;
+  ctx.fill("evenodd");
+  ctx.restore();
+}

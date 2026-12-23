@@ -83,7 +83,7 @@ try {
     const seen = await page.evaluate(() => new Promise((done) => {
       const draw = CanvasRenderingContext2D.prototype.drawImage, heights = new Map();
       CanvasRenderingContext2D.prototype.drawImage = function (img, x, y, ...rest) {
-        if (this.canvas.id === "cv" && img instanceof HTMLCanvasElement && this.getTransform().isIdentity) {
+        if (this.canvas.id === "cv" && img instanceof HTMLCanvasElement && img.height !== this.canvas.height && this.getTransform().isIdentity) {
           if (!heights.has(img)) heights.set(img, []);
           heights.get(img).push(y);
         }
@@ -96,6 +96,70 @@ try {
       }, 1500);
     }));
     if (seen.frames < 10 || seen.still > seen.frames / 10) throw new Error(`${seen.still} images sans bouger sur ${seen.frames}`);
+  });
+  await step("tenues, couverts et traînées gardés en image : aucun dessin ne dépasse de son image", async () => {
+    const { drawn, cut } = await page.evaluate(async () => {
+      const { drawToast, drawProjectile, drawTrail } = await import("/js/app/sprites.js");
+      const { PALETTE, GEAR, SPREADS } = await import("/js/shared/palette.js");
+      const { PROJECTILES, projectile } = await import("/js/game/projectiles.js");
+      const SIZE = 640, ZOOM = 2, INK = 8, cv = document.createElement("canvas"), drawn = new Set(), cut = [];
+      cv.width = cv.height = SIZE;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      const still = (_, slot, key, [x, y, w, h], draw) => {
+        const id = slot + " / " + key;
+        if (drawn.has(id)) return;
+        drawn.add(id);
+        const left = (SIZE - w * ZOOM) / 2, top = (SIZE - h * ZOOM) / 2;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, SIZE, SIZE);
+        g.setTransform(ZOOM, 0, 0, ZOOM, left - x * ZOOM, top - y * ZOOM);
+        g.save();
+        draw(g);
+        g.restore();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(left, top, w * ZOOM, h * ZOOM);
+        const { data } = g.getImageData(0, 0, SIZE, SIZE);
+        for (let i = 3; i < data.length; i += 4) if (data[i] > INK) return void cut.push(id);
+      };
+      const inSlot = (slot) => [null, ...Object.keys(GEAR).filter((k) => GEAR[k].slot === slot)], spreads = Object.keys(SPREADS);
+      const scars = Array.from({ length: 12 }, (_, i) => ({ a: i * 0.52, len: 10 }));
+      const wear = (look) => drawToast(g, { x: 0, y: 0, tilt: 0, thrust: 0.4, spread: "butter", ...look }, null, PALETTE, false, still);
+      for (const bread of inSlot("bread")) {
+        for (const spread of spreads) wear({ bread, spread });
+        for (const head of inSlot("head")) wear({ bread, head, scars });
+      }
+      for (const kind of Object.keys(PROJECTILES)) for (const spread of kind === "knife" ? [null, ...spreads] : [null]) for (let x = 0; x < 13; x++) {
+        const o = projectile(kind, x, 0, 300, 600, kind === "whisk" ? 4 : 0, { spread });
+        drawTrail(g, o, PALETTE, still);
+        drawProjectile(g, o, PALETTE, still);
+      }
+      return { drawn: drawn.size, cut };
+    });
+    if (cut.length || drawn < 50) throw new Error(`${drawn} dessins, coupés : ${cut.join(", ")}`);
+  });
+  await step("planètes gardées en image : aucune ne dépasse de son image, à aucun moment de son animation", async () => {
+    const cut = await page.evaluate(async () => {
+      const { BODIES } = await import("/js/app/planets.js");
+      const SIZE = 480, INK = 8, r = 50, cv = document.createElement("canvas"), cut = [];
+      cv.width = cv.height = SIZE;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      for (const [kind, list] of Object.entries(BODIES)) for (const [i, b] of list.entries()) for (let clock = 0; clock < (b.draw.length > 2 ? 18 : 1); clock += 0.9) {
+        const side = 2 * Math.ceil(r * b.reach);
+        g.setTransform(1, 0, 0, 1, SIZE / 2, SIZE / 2);
+        g.clearRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
+        g.save();
+        b.draw(g, r, clock);
+        g.restore();
+        g.clearRect(-side / 2, -side / 2, side, side);
+        const { data } = g.getImageData(0, 0, SIZE, SIZE);
+        for (let p = 3; p < data.length; p += 4) if (data[p] > INK) {
+          cut.push(`${b.name || kind + " n° " + (i + 1)} à ${clock.toFixed(1)} s`);
+          break;
+        }
+      }
+      return cut;
+    });
+    if (cut.length) throw new Error("coupées : " + cut.join(", "));
   });
   await step("accueil : les calques des annonces et des confettis sont retirés tant qu'ils sont vides", async () => {
     const shownLayers = await page.evaluate(() => ["fx", "party"].filter((id) => !document.getElementById(id).hidden));

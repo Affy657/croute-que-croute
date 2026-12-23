@@ -1,9 +1,9 @@
 import { SKY } from "../../shared/palette.js";
 import { rr } from "../art/kit.js";
 import { rock } from "./classic.js";
-import { BEAT, INK, TAU } from "./kit.js";
+import { BEAT, INK, layer, TAU } from "./kit.js";
 
-const GRAIN = [[-0.11, -0.05, -0.36, 0.025], [-0.03, -0.03, -0.18, -0.015], [0.09, -0.06, -0.33, -0.02]];
+const GRAIN = [[-0.11, -0.05, -0.36, 0.025], [-0.03, -0.03, -0.18, -0.015], [0.12, -0.05, -0.3, -0.012]];
 
 /** @param {Ctx} ctx @param {Pair} from @param {Pair} to @param {number} s @param {number} line */
 function limb(ctx, from, to, s, line) {
@@ -84,7 +84,9 @@ function tung(ctx, s, clock) {
     ctx.stroke();
   }
   ctx.beginPath();
-  ctx.ellipse(s * 0.06, -h * 0.16, s * 0.03, s * 0.045, 0, 0, TAU);
+  ctx.ellipse(s * 0.05, -h * 0.17, s * 0.034, s * 0.05, 0, 0, TAU);
+  ctx.moveTo(s * 0.062, -h * 0.17);
+  ctx.ellipse(s * 0.05, -h * 0.17, s * 0.012, s * 0.02, 0, 0, TAU);
   ctx.stroke();
   ctx.strokeStyle = INK;
   for (const side of [-1, 1]) {
@@ -125,7 +127,7 @@ function tung(ctx, s, clock) {
 
 /** @type {Move} */
 export function stage(ctx, r, clock) {
-  rock(ctx, r);
+  layer(ctx, "stage", r, 1.05, rock);
   ctx.save();
   ctx.translate(0, -r * 0.95);
   tung(ctx, r * 2.5, clock);

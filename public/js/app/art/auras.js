@@ -1,4 +1,4 @@
-import { TAU } from "./kit.js";
+import { sparkle, TAU } from "./kit.js";
 
 const FIRE_TONGUES = 9, /** @type {["jam" | "flame" | "mustard", number, number][]} */ FIRE_LAYERS = [["jam", 1, 0], ["flame", 0.7, 1.7], ["mustard", 0.42, 3.1]], EMBERS = 5, EMBER_RISE = 20;
 const BOLTS = 3, BOLT_STEPS = 6, BOLT_MS = 90, BOLT_JAG = 3, BOLT_FORK = 0.3, SPARKS = 7, NEON_R = 35, FIRE_HOLE = 22;
@@ -13,21 +13,6 @@ function glow(ctx, y, inner, outer, from, to) {
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(0, y, outer, 0, TAU);
-  ctx.fill();
-}
-
-/** @param {Ctx} ctx @param {number} x @param {number} y @param {number} s */
-function sparkle(ctx, x, y, s) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - s * 1.6);
-  ctx.lineTo(x + s * 0.4, y - s * 0.4);
-  ctx.lineTo(x + s * 1.6, y);
-  ctx.lineTo(x + s * 0.4, y + s * 0.4);
-  ctx.lineTo(x, y + s * 1.6);
-  ctx.lineTo(x - s * 0.4, y + s * 0.4);
-  ctx.lineTo(x - s * 1.6, y);
-  ctx.lineTo(x - s * 0.4, y - s * 0.4);
-  ctx.closePath();
   ctx.fill();
 }
 

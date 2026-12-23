@@ -1,7 +1,10 @@
 import { FW, FH, clamp } from "../game/field.js";
-import { PALETTE, HEAT } from "../shared/palette.js";
+import { PALETTE, HEAT, SPREADS } from "../shared/palette.js";
 import { drawTrail, drawProjectile, drawWarn, drawToast, drawAura } from "./sprites.js";
 import { BODIES, PASSERS } from "./planets.js";
+import { createStamps } from "./art/stamps.js";
+import { paintBackdrop } from "./sky/backdrop.js";
+import { own, sparkle } from "./art/kit.js";
 import { store, KEYS } from "../shared/store.js";
 import { LOCAL } from "../shared/local.js";
 
@@ -11,6 +14,7 @@ const POP_LIFE = 0.7, PUCK_R = 30, PUCK_LIFT = 110, GRAB_S = 0.6, FIELD_FADE = 5
 const TOUR = ["rare", "normal", "wild", "normal", "normal", "normal", "wild", "normal"], SIDES = [0.8, 0.22], TOUCH_REACH = 1.8, PASSER_REACH = 0.6, SKIN_ODDS = 0.2;
 const SKY_SPEED = 20, SKY_GAP = 0.5, SKY_TOP = 0.3, SKY_LOOP = SKY_GAP * TOUR.length;
 const HEAT_EASE = 0.7, HEAT_LOW = 0.45, HEAT_FIELD = 0.85;
+const DRIFT_SPEED = 8, DUSK = 1.8, NEAR_STAR = 0.35, GLINT = 0.965, SHARP = 2, SMALL_GB = 2;
 const HINT = "Pose ton doigt où tu veux";
 const COMET_S = 9, COMET_TAIL = 0.35, COMET_ALPHA = 0.7;
 const OFTEN = LOCAL && new URLSearchParams(location.search).get("etoiles") === "souvent";
@@ -20,18 +24,18 @@ const ODD = LOCAL && new URLSearchParams(location.search).get("planetes") === "s
 const QUALITY = [2, 1.5, 1.25, 1], REDRAW_S = [1 / 30, 1 / 20, 1 / 20, 1 / 15], SLOW_MS = 20, SAMPLE = 90, SETTLE = 60, GAP_MS = 250, QUALITY_KEEP_MS = 12 * 3600 * 1000;
 const HEAT_RGB = HEAT.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 
-/** @template T @param {T[]} list @param {number} [gap] @returns {() => T} */
-function dealer(list, gap = 1) {
-  /** @type {T[]} */
+/** @template T @param {T[]} list @param {number} [gap] @param {(b: T) => unknown} [kin] @returns {() => T} */
+export function dealer(list, gap = 1, kin = (b) => b) {
+  /** @type {unknown[]} */
   const recent = [];
   /** @type {T[]} */
   let pile = [];
   return () => {
     if (!pile.length) pile = [...list];
-    const fresh = pile.filter((b) => !recent.includes(b)), pool = fresh.length ? fresh : pile;
+    const fresh = pile.filter((b) => !recent.includes(kin(b))), pool = fresh.length ? fresh : pile;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     pile.splice(pile.indexOf(pick), 1);
-    recent.push(pick);
+    recent.push(kin(pick));
     if (recent.length > gap) recent.shift();
     return pick;
   };
@@ -61,13 +65,15 @@ export function createScene(canvas, overlay) {
   let hudBox = null;
   /** @type {Star[]} */
   let stars = [], sky = 0, shake = 0, /** @type {Crumb[]} */ parts = [], /** @type {Pop[]} */ pops = [], fieldA = 0, heat = 0, heatKey = "", /** @type {CanvasGradient | null} */ heatFill = null;
+  const { still, sharpen } = createStamps();
+  let /** @type {HTMLCanvasElement | null} */ backdrop = null, drift = 0, stale = true;
   /** @type {Comet | null} */
   let comet = null, cometIn = rnd(...COMET_FIRST);
-  const deal = Object.fromEntries(Object.entries(BODIES).map(([kind, list]) => [kind, dealer(list, kind === "normal" ? 2 : 1)]));
+  const deal = Object.fromEntries(Object.entries(BODIES).map(([kind, list]) => [kind, kind === "normal" ? dealer(list, 2, (b) => b.kin) : dealer(list)]));
   const skin = dealer(BODIES.rare.filter((b) => b.key)), plain = dealer(BODIES.rare.filter((b) => !b.key));
   const rare = () => (Math.random() < SKIN_ODDS ? skin : plain)();
   const nextPasser = dealer(Object.keys(PASSERS)), /** @type {Planet[]} */ slots = [], /** @type {number[]} */ slotY = [], /** @type {SkyArt[]} */ arts = [], pick = /** @param {number} i */ (i) => (ODD ? deal.rare() : TOUR[i] === "rare" ? rare() : deal[TOUR[i]]());
-  let quality = savedQuality(store.get(KEYS.quality)), /** @type {number[]} */ frames = [], settle = SETTLE, fxDirty = true;
+  let quality = savedQuality(store.get(KEYS.quality)) || (/** @type {number} */ (navigator.deviceMemory) <= SMALL_GB ? 1 : 0), /** @type {number[]} */ frames = [], settle = SETTLE, fxDirty = true;
 
   function resize() {
     view.dpr = Math.min(window.devicePixelRatio || 1, QUALITY[quality]);
@@ -80,8 +86,10 @@ export function createScene(canvas, overlay) {
     view.scale = Math.min(view.W / FW, view.H / FH);
     view.ox = (view.W - FW * view.scale) / 2;
     view.oy = (view.H - FH * view.scale) / 2;
-    const n = Math.round((view.W * view.H) / 2600);
-    stars = Array.from({ length: n }, () => ({ x: Math.random() * view.W, y: Math.random() * view.H, z: rnd(0.1, 1), tw: rnd(0, 6.28) }));
+    const n = Math.round(((view.W * view.H) / 2600) * (1 - NEAR_STAR));
+    stale = true;
+    sharpen(Math.max(SHARP, view.dpr * view.scale));
+    stars = Array.from({ length: n }, () => ({ x: Math.random() * view.W, y: Math.random() * view.H, z: rnd(NEAR_STAR, 1), tw: rnd(0, 6.28) }));
   }
 
   /** @param {number} ms */
@@ -111,6 +119,7 @@ export function createScene(canvas, overlay) {
       s.y += (18 + 150 * s.z) * warp * dt;
       if (s.y > view.H + 2) { s.y = -2; s.x = Math.random() * view.W; }
     }
+    if (view.H) drift = (drift + (DRIFT_SPEED * warp * dt) / view.H) % 1;
     if (view.H) sky = (sky + (SKY_SPEED * warp * dt) / view.H) % SKY_LOOP;
     TOUR.forEach((_, i) => {
       if (skyY(i) < slotY[i]) slots[i] = pick(i);
@@ -130,23 +139,24 @@ export function createScene(canvas, overlay) {
       p.y += p.vy * dt;
       p.life -= dt;
     }
-    parts = parts.filter((p) => p.life > 0);
+    if (parts.length) parts = parts.filter((p) => p.life > 0);
     for (const p of pops) {
       p.y -= 34 * dt;
       p.life -= dt;
     }
-    pops = pops.filter((p) => p.life > 0);
+    if (pops.length) pops = pops.filter((p) => p.life > 0);
   }
 
-  /** @param {number} x @param {number} y */
-  function splash(x, y) {
+  /** @param {number} x @param {number} y @param {string | null} [kind] */
+  function splash(x, y, kind = null) {
+    const spread = (kind && own(SPREADS, kind)?.color) || C.jam;
     shake = reduceMotion ? 0 : 12;
     pops = [];
     for (let i = 0; i < 30; i++) {
       const a = rnd(0, Math.PI * 2), s = rnd(60, 280);
-      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, r: rnd(2.5, 7), life: rnd(0.6, 1.1), c: Math.random() < 0.7 ? C.jam : C.crumb });
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, r: rnd(2.5, 7), life: rnd(0.6, 1.1), c: Math.random() < 0.7 ? spread : C.crumb });
     }
-    return Array.from({ length: 7 }, () => ({ dx: rnd(-13, 13), dy: rnd(-11, 13), r: rnd(4.5, 10) }));
+    return Array.from({ length: 7 }, () => ({ dx: rnd(-13, 13), dy: rnd(-11, 13), r: rnd(4.5, 10), kind }));
   }
 
   /** @param {number} x @param {number} y @param {string} text @param {PopOptions} d */
@@ -243,32 +253,53 @@ export function createScene(canvas, overlay) {
     ctx.restore();
   }
 
-  /** @param {number} clock */
-  function drawBackground(clock) {
-    const { W, H, dpr } = view;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (heat > 0.005) {
-      const key = H + ":" + Math.round(heat * 200);
-      if (key !== heatKey) {
-        heatKey = key;
-        heatFill = ctx.createLinearGradient(0, 0, 0, H);
-        heatFill.addColorStop(0, heatColor(heat));
-        heatFill.addColorStop(1, heatColor(heat, HEAT_LOW));
-      }
-      ctx.fillStyle = /** @type {CanvasGradient} */ (heatFill);
-    } else {
-      ctx.fillStyle = C.void;
+  function drawBackdrop() {
+    const { W, H, dpr } = view, { width, height } = canvas, dusk = heat > 0.005 ? Math.min(1, heat * DUSK) : 0;
+    if (!width || !height) return;
+    if (dusk < 1) {
+      if (!backdrop) backdrop = document.createElement("canvas");
+      if (stale) paintBackdrop(backdrop, width, height, dpr);
+      stale = false;
+      const y = Math.round(drift * height);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(backdrop, 0, y - height);
+      ctx.drawImage(backdrop, 0, y);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    if (!dusk) return;
+    const key = H + ":" + Math.round(heat * 200);
+    if (key !== heatKey) {
+      heatKey = key;
+      heatFill = ctx.createLinearGradient(0, 0, 0, H);
+      heatFill.addColorStop(0, heatColor(heat));
+      heatFill.addColorStop(1, heatColor(heat, HEAT_LOW));
+    }
+    ctx.globalAlpha = dusk;
+    ctx.fillStyle = /** @type {CanvasGradient} */ (heatFill);
     ctx.fillRect(0, 0, W, H);
-    if (comet) drawComet(clock);
-    drawSky(clock);
+    ctx.globalAlpha = 1;
+  }
+
+  /** @param {number} clock */
+  function drawStars(clock) {
     ctx.fillStyle = C.ink;
     for (const s of stars) {
       ctx.globalAlpha = (0.3 + 0.7 * s.z) * (0.7 + 0.3 * Math.sin(s.tw + clock * 3));
       const sz = 0.6 + s.z * 1.8;
-      ctx.fillRect(s.x, s.y, sz, sz);
+      if (s.z > GLINT) sparkle(ctx, s.x, s.y, sz * (1 + 0.25 * Math.sin(s.tw + clock * 3)));
+      else ctx.fillRect(s.x, s.y, sz, sz);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** @param {number} clock */
+  function drawBackground(clock) {
+    const { dpr } = view;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBackdrop();
+    if (comet) drawComet(clock);
+    drawSky(clock);
+    drawStars(clock);
   }
 
   function drawEffects() {
@@ -276,7 +307,11 @@ export function createScene(canvas, overlay) {
       ctx.globalAlpha = clamp(p.life, 0, 1);
       ctx.fillStyle = p.c;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      if (p.c === C.crumb) ctx.rect(p.x - p.r * 0.7, p.y - p.r * 0.5, p.r * 1.4, p.r);
+      else {
+        const stretch = Math.min(0.9, Math.hypot(p.vx, p.vy) / 420);
+        ctx.ellipse(p.x, p.y, p.r * (1 + stretch), p.r * (1 - stretch * 0.35), Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+      }
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -371,7 +406,7 @@ export function createScene(canvas, overlay) {
     fx.rect(0, 0, FW, FH);
     fx.clip();
     const zone = hudBox && { x0: (hudBox.left - ox) / scale, x1: (hudBox.right - ox) / scale, y1: (hudBox.bottom - oy) / scale };
-    for (const w of world.warns) drawWarn(fx, w, clock, world.t, C, zone);
+    for (const w of world.warns) drawWarn(fx, w, clock, world.t, C, zone, still);
     fx.restore();
   }
 
@@ -404,9 +439,9 @@ export function createScene(canvas, overlay) {
     ctx.rect(0, 0, FW, FH);
     ctx.clip();
     if (toast && !splat) drawAura(ctx, toast, C);
-    for (const o of world.obs) drawTrail(ctx, o, C);
-    for (const o of world.obs) drawProjectile(ctx, o, C);
-    if (toast) drawToast(ctx, toast, splat, C, false);
+    for (const o of world.obs) drawTrail(ctx, o, C, still);
+    for (const o of world.obs) drawProjectile(ctx, o, C, still);
+    if (toast) drawToast(ctx, toast, splat, C, false, still);
     drawEffects();
     ctx.restore();
   }

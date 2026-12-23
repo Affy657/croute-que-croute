@@ -1,7 +1,7 @@
 import { SKY } from "../../shared/palette.js";
-import { dots, INK, ink, TAU, toastie } from "./kit.js";
+import { dots, INK, ink, layer, rims, TAU, toastie } from "./kit.js";
 
-const RIBBON = { rx: 1.38, ry: 0.34, tilt: 0.22, w: 0.13, lap: 0.55 };
+const RIBBON = { rx: 1.38, ry: 0.34, tilt: 0.22, w: 0.2, lap: 0.55 };
 const BULGE = 0.12, ZIG = 8;
 const SPOTS = [[-0.2, -0.78, 0.06], [0.22, -0.72, 0.05], [0.02, -0.9, 0.04], [-0.48, -0.66, 0.04], [0.5, -0.6, 0.035]];
 const SPECKS = [-0.6, -0.3, 0, 0.3, 0.6].map((x) => [x, 0.37 + BULGE * (1 - x * x), 0.045]);
@@ -70,6 +70,7 @@ function shell(ctx, r, P) {
   ctx.beginPath();
   ctx.ellipse(-r * 0.36, -r * 0.5, r * 0.12, r * 0.24, 0.5, 0, TAU);
   ctx.fill();
+  rims(ctx, r);
   ctx.restore();
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink(r);
@@ -79,21 +80,34 @@ function shell(ctx, r, P) {
 
 /** @param {Ctx} ctx @param {number} r @param {Sky["egg"]} P @param {boolean} front */
 function ribbon(ctx, r, P, front) {
-  const { rx, ry, tilt, w } = RIBBON, from = front ? 0 : Math.PI;
+  const { rx, ry, tilt, w } = RIBBON, from = front ? 0 : Math.PI, to = from + Math.PI;
+  /** @param {number} top @param {number} bottom */
+  const band = (top, bottom) => {
+    ctx.beginPath();
+    ctx.ellipse(0, top * r, rx * r, ry * r, 0, from, to);
+    ctx.ellipse(0, bottom * r, rx * r, ry * r, 0, to, from, true);
+    ctx.closePath();
+  };
   ctx.save();
-  ctx.lineCap = "butt";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rx * r, ry * r, tilt, from, from + Math.PI);
+  ctx.rotate(tilt);
+  band(-w / 2, w / 2);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = w * r + ink(r) * 2;
+  ctx.lineWidth = ink(r) * 2;
+  ctx.lineJoin = "round";
   ctx.stroke();
-  ctx.strokeStyle = front ? P.ribbon : P.ribbonBack;
-  ctx.lineWidth = w * r;
-  ctx.stroke();
-  ctx.strokeStyle = P.ribbonLight;
-  ctx.lineWidth = w * r * 0.25;
-  ctx.globalAlpha *= 0.6;
-  ctx.stroke();
+  const satin = ctx.createLinearGradient(-rx * r, 0, rx * r, 0), base = front ? P.ribbon : P.ribbonBack;
+  satin.addColorStop(0, P.ribbonBack);
+  satin.addColorStop(0.3, front ? P.ribbonLight : base);
+  satin.addColorStop(0.55, base);
+  satin.addColorStop(1, P.ribbonBack);
+  ctx.fillStyle = satin;
+  ctx.fill();
+  ctx.fillStyle = P.ribbonLight;
+  ctx.globalAlpha *= front ? 0.75 : 0.35;
+  for (const y of [-w * 0.36, w * 0.24]) {
+    band(y, y + w * 0.12);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -137,7 +151,7 @@ function hopper(ctx, r, clock) {
   const c = Math.cos(tilt), s = Math.sin(tilt), ex = rx * Math.cos(t) * r, ey = ry * Math.sin(t) * r;
   const w = r * 0.42 * (0.75 + 0.25 * depth), hop = Math.abs(Math.sin(clock * 5)) * r * 0.2;
   ctx.save();
-  ctx.translate(ex * c - ey * s, ex * s + ey * c - w * 0.52 - hop);
+  ctx.translate(ex * c - ey * s, ex * s + ey * c - RIBBON.w * r * 0.5 - w * 0.5 - hop);
   ctx.rotate(Math.cos(clock * 10) * 0.06);
   toastie(ctx, w, "bunny");
   ctx.restore();
@@ -146,10 +160,12 @@ function hopper(ctx, r, clock) {
 /** @type {Move} */
 export function egg(ctx, r, clock) {
   const P = SKY.egg, front = Math.sin(clock * RIBBON.lap) > 0;
-  ribbon(ctx, r, P, false);
+  layer(ctx, "ribbon", r, 1.6, (g) => ribbon(g, r, P, false));
   if (!front) hopper(ctx, r, clock);
-  shell(ctx, r, P);
-  ribbon(ctx, r, P, true);
-  knot(ctx, r, P);
+  layer(ctx, "egg", r, 1.6, (g) => {
+    shell(g, r, P);
+    ribbon(g, r, P, true);
+    knot(g, r, P);
+  });
   if (front) hopper(ctx, r, clock);
 }

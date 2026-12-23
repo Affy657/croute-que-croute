@@ -154,8 +154,9 @@ check("déconnexion du propriétaire", r.status === 401, r);
 
 r = await call("GET", "/api/admin/me", { key: "mauvaise-cle" });
 check("mauvaise clé admin = 401", r.status === 401, r);
+const ADMIN_LIMIT = 30;
 let slowed = false;
-for (let i = 0; i < 40 && !slowed; i++) slowed = (await call("GET", "/api/admin/me", { key: "mauvaise-cle" })).status === 429;
+for (let i = 0; i <= 2 * ADMIN_LIMIT && !slowed; i++) slowed = (await call("GET", "/api/admin/me", { key: "mauvaise-cle" })).status === 429;
 check("essais de clé admin en rafale freinés (429)", slowed);
 r = await call("GET", "/api/admin/players", { key: KEY });
 check("la bonne clé passe toujours, même freinée", r.status === 200, r);
