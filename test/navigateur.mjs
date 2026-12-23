@@ -2162,9 +2162,10 @@ try {
     const { context, p } = await freshPage(await joinApi("Etoile" + hex(4)), null, { serviceWorkers: "block" });
     try {
       let full = true, size = 2, name = "Jo";
+      const board = await p.request.get(BASE + "/api/board").then((r) => r.json());
       await p.route((url) => url.pathname === "/api/board", async (route) => {
-        const res = await route.fetch(), rows = Array.from({ length: size }, (_, i) => (i ? 0 : 99)).map((ach, i) => ({ rank: i + 1, id: "x" + i, pseudo: name, best: 12345, at: 1, ach: full ? ach : 0, me: false }));
-        await route.fulfill({ response: res, json: { ...(await res.json()), top: rows, pcTop: rows, eventTop: rows } });
+        const rows = Array.from({ length: size }, (_, i) => (i ? 0 : 99)).map((ach, i) => ({ rank: i + 1, id: "x" + i, pseudo: name, best: 12345, at: 1, ach: full ? ach : 0, me: false }));
+        await route.fulfill({ json: { ...board, top: rows, pcTop: rows, eventTop: rows } });
       });
       await p.setViewportSize({ width: 320, height: 640 });
       await p.goto(BASE + "/");
