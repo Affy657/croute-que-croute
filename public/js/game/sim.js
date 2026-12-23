@@ -6,7 +6,7 @@ import { solve } from "./solver.js";
 const TRIES = 5, REACT = 0.1, SWEEP = 6, MOVE_MAX = 10 * (FW + FH);
 export const CALM_PASS = 0.2, WAIT_PASS = 0.5;
 export const GAP_START = 0.95, GAP_SLOPE = 0.005625, GAP_MIN = 0.5;
-const mortal = () => false;
+const mortal = () => false, anySpread = () => [];
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 /** @param {Warn[]} items */
@@ -23,7 +23,7 @@ function passAt(items, part = CALM_PASS) {
 }
 
 /** @param {Rng} [rng] @param {SimOptions} [o] @returns {Sim} */
-export function createSim(rng = Math.random, { fair = true, react = REACT, only = null, t0 = 0, y = FH * 0.7, immortal = mortal, audit = false } = {}) {
+export function createSim(rng = Math.random, { fair = true, react = REACT, only = null, t0 = 0, y = FH * 0.7, immortal = mortal, due = anySpread, audit = false } = {}) {
   /** @type {Rnd} */
   const rnd = (a, b) => a + rng() * (b - a);
   /** @type {PickOne} */
@@ -95,7 +95,7 @@ export function createSim(rng = Math.random, { fair = true, react = REACT, only 
         w.born = w.notice ? Math.max(t, w.at - w.notice) : t;
         for (const o of w.obs) o.from = attack.id;
       }
-      sprinkleRare(items);
+      sprinkleRare(items, due());
       state.warns.push(.../** @type {LiveWarn[]} */ (items));
       state.stats.spawned++;
       state.tries = 0;

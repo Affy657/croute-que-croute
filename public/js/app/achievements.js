@@ -16,7 +16,7 @@ const TIMES = [[30, "t30"], [60, "t60"], [80, "t90"], [90, "t120"], [100, "t150"
 const NEARS = [[20, "near20"]];
 /** @type {Steps} */
 const RUNS = [[10, "runs10"], [50, "runs50"], [100, "runs100"]];
-const SIX_SEVEN_S = 67, STILL_S = 3, COMBO = 5, COMBO_MAX = 10, CAREFUL_S = 60, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10;
+const SIX_SEVEN_S = 67, STILL_S = 3, NAKED_S = 60, COMBO = 4, COMBO_MAX = 8, CAREFUL_S = 60, NIGHT_FROM_H = 22, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10, WIN_TOP = 3;
 /** @type {Steps} */
 const COMBOS = [[COMBO, "combo5"], [COMBO_MAX, "combo10"]];
 const LIVE = ATTACKS.filter((a) => !a.lab);
@@ -44,12 +44,13 @@ export const ACHIEVEMENTS = [
   { id: "allAttacks", family: "collect", name: "Tout vu", desc: "Voir les " + LIVE.length + " attaques", gear: "cutlery" },
   { id: "allWeapons", family: "collect", name: "Tout le tiroir", desc: "Se faire tartiner par chacune des " + WEAPONS.length + " armes" },
   { id: "dressed", family: "collect", name: "Sur son 31", desc: "Porter un chapeau, des côtés et un pain en même temps" },
+  { id: "naked", family: "collect", name: "Toute nue", desc: "Tenir " + NAKED_S + " s avec la garniture Nature, sans aucun accessoire" },
   { id: "runs10", family: "loyal", name: "Dix tartines", desc: "Jouer 10 parties" },
   { id: "runs50", family: "loyal", name: "Boulangerie", desc: "Jouer 50 parties", gear: "brioche" },
   { id: "runs100", family: "loyal", name: "Accro à la croûte", desc: "Jouer 100 parties", gear: "crustless" },
   { id: "event1", family: "event", name: "Premier event", desc: "Jouer pendant un event Space Tartinade" },
   { id: "top10", family: "event", name: "Dans le top", desc: "Entrer dans le top 10 d'un event", gear: "neon" },
-  { id: "eventWin", family: "event", name: "Tartine d'or", desc: "Être 1er d'un classement d'au moins " + WIN_MIN + " joueurs (event, Mobile ou PC)", gear: "crown" },
+  { id: "eventWin", family: "event", name: "Tartine d'or", desc: "Entrer dans le top " + WIN_TOP + " d'un classement d'au moins " + WIN_MIN + " joueurs (event, Mobile ou PC)", gear: "crown" },
   { id: "pumpkin", family: "sky", name: "Des bonbons ou un sort", desc: "Toucher la planète citrouille sur l'accueil", hint: "une citrouille passe parfois.", gear: "witch" },
   { id: "ahoy", family: "sky", name: "À l'abordage", desc: "Toucher la planète pirate sur l'accueil", hint: "un navire croise parfois au large.", gear: "pirate" },
   { id: "hoho", family: "sky", name: "Ho ho ho", desc: "Toucher le père Noël sur l'accueil", hint: "un traîneau traverse parfois.", gear: "santa" },
@@ -63,10 +64,11 @@ export const ACHIEVEMENTS = [
   { id: "sixSeven", family: "secret", name: "Six Seven", desc: "Finir une partie à " + SIX_SEVEN_S + " s", hint: "un chiffre que tout le monde mime avec les mains.", gear: "sixseven" },
   { id: "locker", family: "secret", name: "Le jeu de la tartine", desc: "Récupérer la sauce du chef sur un couteau", hint: "une vieille tradition de vestiaire." },
   { id: "woof", family: "secret", name: "Ouaf", desc: "Se faire tartiner par un couteau à la pâtée pour chien", hint: "ça sent un peu le chien.", gear: "dog" },
-  { id: "night", family: "secret", name: "Tartine de minuit", desc: "Jouer entre minuit et " + NIGHT_UNTIL_H + " h", hint: "les chauves-souris sortent la nuit.", gear: "bat" }
+  { id: "night", family: "secret", name: "Tartine de minuit", desc: "Jouer entre " + NIGHT_FROM_H + " h et " + NIGHT_UNTIL_H + " h", hint: "les chauves-souris sortent la nuit.", gear: "bat" }
 ];
 /** @type {Record<string, Feat>} */
 const BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+export const spreadsDue = () => Object.keys(SPREADS).filter((k) => !unlocked(k) || (k === "dog" && !data.got.woof));
 const extras = () => owned().filter((k) => !SPREADS[k].free).length;
 /** @param {Steps} steps */
 const reached = (steps) => Math.max(0, ...steps.filter(([, id]) => data.got[id]).map(([n]) => n));
@@ -102,7 +104,7 @@ function load() {
   }
 }
 
-let data = load(), /** @type {Feat[]} */ fresh = [], /** @type {{ still: number, eventKey: string | null } | null} */ run = null, forgotten = false;
+let data = load(), /** @type {Feat[]} */ fresh = [], /** @type {{ still: number, eventKey: string | null, naked: boolean } | null} */ run = null, forgotten = false;
 /** @type {FeatListener[]} */
 const listeners = [];
 
@@ -211,6 +213,12 @@ export const forSync = () => ({ got: { ...data.got }, attacks: data.attacks.slic
 export const onUnlock = (fn) => listeners.push(fn);
 
 /** @param {string | undefined} key */
+export function skyMissing(key) {
+  const id = SKY_TOUCH[/** @type {string} */ (key)];
+  return !!id && !data.got[id];
+}
+
+/** @param {string | undefined} key */
 export function touchSky(key) {
   const id = SKY_TOUCH[/** @type {string} */ (key)];
   if (!id) return null;
@@ -235,7 +243,7 @@ function countRuns(n, synced = false) {
 }
 
 /** @param {number | null | undefined} rank @param {number} [count] */
-const first = (rank, count) => rank === 1 && /** @type {number} */ (count) >= WIN_MIN;
+const podium = (rank, count) => !!rank && rank <= WIN_TOP && /** @type {number} */ (count) >= WIN_MIN;
 
 export function countToppings() {
   const n = extras();
@@ -243,12 +251,13 @@ export function countToppings() {
   if (unlocked("sauce")) unlock("locker");
 }
 
-/** @param {string | null} eventKey */
-export function runStart(eventKey) {
-  run = { still: 0, eventKey };
+/** @param {string | null} eventKey @param {Worn & { spread?: string | null }} [look] */
+export function runStart(eventKey, look) {
+  run = { still: 0, eventKey, naked: !!look && look.spread === "plain" && !look.head && !look.side && !look.bread && !look.aura };
   fresh = [];
   countToppings();
-  if (new Date().getHours() < NIGHT_UNTIL_H) unlock("night");
+  const hour = new Date().getHours();
+  if (hour >= NIGHT_FROM_H || hour < NIGHT_UNTIL_H) unlock("night");
 }
 
 /** @param {number} chain */
@@ -262,6 +271,7 @@ export function runTick(state, moved, dt) {
   for (const [s, id] of TIMES) if (state.t >= s) unlock(id);
   for (const [n, id] of NEARS) if (state.near >= n) unlock(id);
   if (state.t >= CAREFUL_S && !state.near) unlock("careful");
+  if (run.naked && state.t >= NAKED_S) unlock("naked");
   run.still = moved ? 0 : run.still + dt;
   if (run.still >= STILL_S) unlock("zen");
   for (const o of state.obs) {
@@ -305,7 +315,7 @@ export function runEnd(score, killer, device) {
 export function afterSubmit(r) {
   if (!r || r.error) return;
   if (r.eventRank && r.eventRank <= TOP) unlock("top10");
-  if (first(r.eventRank, r.eventCount) || first(r.rank, r.count) || first(r.pcRank, r.pcCount)) unlock("eventWin");
+  if (podium(r.eventRank, r.eventCount) || podium(r.rank, r.count) || podium(r.pcRank, r.pcCount)) unlock("eventWin");
 }
 
 /** @param {Board | null} b */
@@ -319,13 +329,14 @@ export function onBoard(b) {
     });
   }
   checkTimes(top);
-  if (b && b.me && !b.me.banned && (first(b.me.eventRank, b.eventCount) || first(b.me.rank, b.count) || first(b.me.pcRank, b.pcCount))) unlock("eventWin", true);
+  if (b && b.me && !b.me.banned && (podium(b.me.eventRank, b.eventCount) || podium(b.me.rank, b.count) || podium(b.me.pcRank, b.pcCount))) unlock("eventWin", true);
   checkSky(true);
 }
 
 /** @param {PlayerCard} c */
 export function onHistory(c) {
   if (c.events) unlock("event1", true);
+  for (const [n, id] of COMBOS) if (c.combo >= n) unlock(id, true);
   for (const [id, done] of Object.entries(c.feats || {})) if (done && BY_ID[id]) unlock(id, true);
 }
 

@@ -187,6 +187,7 @@ interface SimOptions {
   t0?: number;
   y?: number;
   immortal?: () => boolean;
+  due?: () => string[];
   audit?: boolean;
 }
 

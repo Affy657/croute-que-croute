@@ -6,7 +6,7 @@ import { createSim } from "../../public/js/game/sim.js";
 import { STEP } from "../../public/js/game/field.js";
 
 const { savedQuality, createScene, dealer } = await import("../../public/js/app/scene.js");
-const { BODIES } = await import("../../public/js/app/planets.js");
+const { BODIES, PASSERS } = await import("../../public/js/app/planets.js");
 
 test("netteté baissée (téléphone lent, ou iPhone en économie d'énergie à 30 images par seconde) : gardée 12 h, puis le jeu remesure", () => {
   const now = Date.UTC(2026, 10, 7, 21);
@@ -164,4 +164,50 @@ test("planètes normales : chacune a un genre, et aucun genre ne dépasse un tie
   for (const { kin } of BODIES.normal) count[kin] = (count[kin] || 0) + 1;
   assert.ok(!("undefined" in count));
   assert.ok(Math.max(...Object.values(count)) <= BODIES.normal.length / 3);
+});
+
+test("surprises du ciel : un tour sur deux avec les manquantes seules, l'autre complet", () => {
+  const missing = new Set(["c", "d"]), next = dealer(["a", "b", "c", "d", "canette"], 1, (b) => b, (b) => missing.has(b));
+  const turn = (n) => Array.from({ length: n }, next).sort().join();
+  for (let i = 0; i < 20; i++) assert.deepEqual([turn(2), turn(5)], ["c,d", "a,b,c,canette,d"]);
+  missing.clear();
+  for (let i = 0; i < 20; i++) assert.equal(turn(5), "a,b,c,canette,d");
+});
+
+for (const reduce of [false, true]) {
+  test(`père Noël, soucoupe et Tesla touchables ${reduce ? "avec les animations réduites, sans traverser l'écran" : "en traversant l'écran"}`, () => {
+    Object.assign(window, { innerWidth: 390, innerHeight: 844, devicePixelRatio: 1, matchMedia: () => ({ matches: reduce }) });
+    const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+    const scene = createScene(canvas(), canvas()), found = new Set(), places = {};
+    for (let i = 0; i < 4000 && found.size < 3; i++) {
+      scene.update(1, 0, false);
+      for (let x = 0; x < 390; x += 26) for (let y = 0; y < 844; y += 26) {
+        const key = scene.bodyAt(x, y)?.key;
+        if (!Object.hasOwn(PASSERS, key) || !["santa", "saucer", "tesla"].includes(key)) continue;
+        found.add(key);
+        (places[key] ||= new Set()).add(x);
+      }
+    }
+    assert.deepEqual([...found].sort(), ["santa", "saucer", "tesla"]);
+    if (reduce) for (const xs of Object.values(places)) assert.ok(Math.max(...xs) - Math.min(...xs) < 200, "immobile");
+  });
+}
+
+test("ciel du jeu : les surprises manquantes passent plus souvent, les touchées passent encore", () => {
+  Object.assign(window, { innerWidth: 390, innerHeight: 844, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
+  const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
+  const wanted = ["tesla", "pumpkin"], scene = createScene(canvas(), canvas(), (key) => wanted.includes(key)), count = {}, last = {};
+  for (let i = 0; i < 60000; i++) {
+    scene.update(1, 0.5, false);
+    const now = new Set();
+    for (const x of [78, 195, 312]) for (let y = 40; y < 844; y += 60) now.add(scene.bodyAt(x, y)?.key);
+    for (const key of now) {
+      if (i - (last[key] ?? -100) > 60) count[key] = (count[key] || 0) + 1;
+      last[key] = i;
+    }
+  }
+  for (const [key, others] of [["tesla", ["santa", "saucer"]], ["pumpkin", ["egg", "pirate", "toaster"]]]) for (const other of others) {
+    assert.ok(count[other] > 0, other + " ne passe plus");
+    assert.ok(count[key] > 1.3 * count[other], `${key} ${count[key]} contre ${other} ${count[other]}`);
+  }
 });

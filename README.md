@@ -60,8 +60,9 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 - Tours de huit places (`TOUR`) : cinq normales, deux extravagantes, une drôle. Trois normales avant la première extravagante : plus tôt, les joueurs trouvaient ça trop fréquent.
 - On revoit une planète après avoir vu toutes les autres de sa catégorie.
 - Planètes normales : cinq genres (`kin` : anneaux, groupe de lunes, cratères, géante gazeuse, monde), et un genre ne revient pas avant deux autres tant qu'il en reste. Pas plus d'un tiers des planètes dans un genre, sinon la règle ne tient plus. Toutes fixes, donc gratuites par image.
-- Planètes à accessoire (grille-pain, citrouille, pirate, œuf, `key`) : un tour sur 5 (`SKIN_ODDS`), soit environ toutes les 13 min de ciel, une planète donnée toutes les 50 min. Les toucher sur l'accueil donne un succès secret.
-- Étoiles filantes (`PASSERS`, `COMET_*`) : première entre 30 s et 3 min, puis toutes les 2 à 4 min, menu compris, en 9 s, dans un ordre au hasard.
+- Planètes à accessoire (grille-pain, citrouille, pirate, œuf, `key`) : un tour sur 5 (`SKIN_ODDS`), soit environ toutes les 13 min de ciel, une planète donnée toutes les 50 min. Les toucher sur l'accueil donne un succès secret. Tant qu'il en manque une au joueur : un peu plus d'un tour sur 3 (`SKIN_DUE_ODDS`).
+- Les surprises qui manquent au joueur (planète ou étoile filante, `skyMissing`) passent plus souvent, les autres passent encore : `dealer` alterne un tour des manquantes seules et un tour complet. Avec 2 h de jeu ouvert et 20 % du temps sur l'accueil, simulé, de 32 à 86 % des joueurs voient passer les 7.
+- Étoiles filantes (`PASSERS`, `COMET_*`) : première entre 30 s et 3 min, puis toutes les 2 à 4 min, menu compris, en 9 s, dans un ordre au hasard. Animations réduites sur le téléphone : l'objet s'affiche 9 s sans bouger, sinon quatre succès étaient impossibles.
 - Dessins du ciel vus légèrement d'en haut : dessus en ellipse aplatie, anneau plus large sur les côtés que devant, objet posé sur la planète et pas collé dessus. La planète pancake garde son dessin d'origine.
 - Canettes : photos de magasin délavées, vérifier les couleurs sur l'image seule. Sans contour et opaques, pour ne pas ressembler à une arme.
 - Fond (`sky/backdrop.js`) : une seule image opaque, peinte une fois par taille d'écran, qui se répète sans raccord et descend lentement. Nuit, voile bleu et violet à peine visible, petites étoiles plus serrées dans le voile. Le voile ne doit jamais se remarquer pendant une partie : couleurs dans `SKY.backdrop`. Quand le fond chauffe, le dégradé chaud le recouvre. Seules les étoiles proches sont dessinées à chaque image.
@@ -70,7 +71,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 ### Skins
 
-- Garnitures : 10 à gagner (`SPREADS`), Beurre et Nature gratuites (`free`). 1 attaque à couteaux sur 10 a un couteau garni, tiré dans tout `SPREADS` (une liste à part avait oublié la sauce du chef). Le frôler ou mourir dessus la débloque, pas en entraînement.
+- Garnitures : 10 à gagner (`SPREADS`), Beurre et Nature gratuites (`free`). 1 attaque à couteaux sur 8 a un couteau garni (`RARE_CHANCE`), tiré parmi celles qui manquent au joueur (`spreadsDue`), dans tout `SPREADS` quand il les a toutes (une liste à part avait oublié la sauce du chef). La pâtée pour chien reste tirée tant qu'Ouaf manque : il faut en mourir, la frôler ne suffit pas. À 1 sur 10 et au hasard, les 10 demandaient 406 parties en moyenne, pour 145 au plus en une soirée. Le frôler ou mourir dessus la débloque, pas en entraînement.
 - Tenue : chapeau, côtés, pain, aura (`GEAR` dans `palette.js`). Chaque objet récompense un succès qui a un lien avec lui (`gear` dans `achievements.js`).
 - Pains : seules les couleurs changent, même zone de touche. Hitbox : tartine ronde qui remplit pile la zone de touche (`HIT_R`).
 - Mains Six Seven : chiffres dessinés à la main, la police faisait du 7 un « ? ».
@@ -217,7 +218,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 - Une seule soirée à la fois, créée à l'avance dans l'admin pour être annoncée.
 - Mobile ou PC : les joueurs sur PC faisaient bien mieux. L'appareil vient de ce qui a bougé la tartine (souris ou doigt), sinon de l'écran. Une partie sur PC ne compte qu'au général PC. Adrien pense tout remettre à zéro avant la soirée. Limite : un tricheur décidé peut faire passer son PC pour un téléphone.
 - Écran Classement : les 100 premiers (`TOP` dans `src/routes/board.ts`, `BOARD_TOP` dans `screens.js`), puis ta place, ligne toujours visible. Onglet PC d'office depuis un PC.
-- Tartine d'or : 1er d'un classement d'au moins 10 joueurs (`WIN_MIN`), soirée, Mobile ou PC, à n'importe quel moment.
+- Tartine d'or : top 3 (`WIN_TOP`) d'un classement d'au moins 10 joueurs (`WIN_MIN`), pour qu'un joueur dominant ne prive pas les autres de l'étoile, soirée, Mobile ou PC, à n'importe quel moment.
 - Fin stricte : seules comptent les parties finies avant la fin, plus 15 s de marge réseau (`LATE_MS` dans `src/db.ts`). Une partie encore en cours compte au général, et le téléphone le dit.
 - « En retard » se juge sur la soirée où la partie a commencé, pas sur la dernière du classement : avec deux soirées à moins de 12 h d'écart et un classement pas relu à l'ouverture de la 2e, ce serait la 1re, déjà finie, et le téléphone dirait « Soirée finie » en début de soirée.
 - Compte à rebours à l'heure du serveur : le décalage se prend au milieu de l'aller-retour du classement. Pris à la réception, il garderait toute la latence, et la fin reculerait après une réponse lente.
@@ -352,13 +353,15 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 
 ## Succès
 
-- 34 succès en 7 familles : liste, conditions et objets dans `achievements.js`.
+- 35 succès en 7 familles : liste, conditions et objets dans `achievements.js`.
+- Règle : tous doivent pouvoir se gagner en une seule soirée par quelqu'un qui joue beaucoup.
+- Toute nue (`naked`) : tenir 60 s parti en garniture Nature, sans chapeau, côtés, pain ni aura. La tenue se juge au départ : un skin gagné en route se met tout seul et ferait tout perdre. Le pendant de Sur son 31.
 - Skins de survie : Boosters à 80 s, Surchauffe à 90 s, Pain carbonisé à 100 s, le palier le plus dur. Les identifiants `t90`, `t120` et `t150` ne suivent plus les secondes : les renommer retirerait le succès à ceux qui l'ont.
 - Tous les succès : une étoile à côté du pseudo dans les trois classements, sans animation : elle semblait cliquable. Sa légende est la dernière ligne de la liste : en bas du défilement, ou juste au-dessus de « Retour » si la liste est courte. Pas de légende sans étoile. La page Succès annonce la récompense. Le serveur envoie le nombre de succès de chaque ligne (`ach`, lu dans `look`), le téléphone le compare au total : un succès ajouté au jeu retire l'étoile jusqu'à ce qu'il soit débloqué. Le serveur garde le plus grand nombre reçu : retirer un succès demande une migration qui enlève 1 à ceux qui l'avaient (`0018`), sinon l'étoile s'affiche à tort. Nombre déclaré par le téléphone, non vérifié, sans effet sur les places.
-- Insaisissable (5 frôlés enchaînés) est très dur : sur 300 parties du robot, x3 dans 10 %, x4 dans 2 %, x5 jamais.
+- Insaisissable (`combo5`) est à 4 frôlés enchaînés, Intouchable (`combo10`) à 8. Sur 300 parties du robot, x3 dans 10 %, x4 dans 2 %, x5 jamais. Au doigt, sur environ 4 400 parties, 134 ont fait x4 ou plus, 7 x8 ou plus et 2 x10. Rattrapé d'après le meilleur enchaînement du compte.
 - En détente : 3 s sans bouger. Un joueur immobile survit 5 s dans 0 % des cas, 3 s dans 5 à 15 %.
 - Le jeu de la tartine : avoir la sauce du chef, rattrapé à la partie suivante pour ceux qui l'ont déjà.
-- Six Seven : finir de 67,00 à 67,99 s. Tartine de minuit : heure du téléphone, de minuit à 3 h.
+- Six Seven : finir de 67,00 à 67,99 s. Tartine de minuit : heure du téléphone, de 22 h à 3 h. À partir de minuit, une soirée finie à 23 h 30 le rendait impossible.
 - Ciel : toucher grille-pain, citrouille, pirate, œuf, père Noël, soucoupe ou Tesla sur l'accueil (`touchSky`, `passerAt`).
 - Premier event : seulement au doigt, comptée à la fin de la partie, car la soirée ne compte que les téléphones.
 - Retirés, à ne pas refaire : Joyeux Noël et Fidèle du Space (personne ne les avait), Chiffre rond et Ça change du beurre (doublons), Premiers pas (`t10`, tenir 10 s, trop facile).
@@ -567,6 +570,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
 | 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
+| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | |
 
 ## Erreurs des joueurs
 

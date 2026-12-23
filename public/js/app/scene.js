@@ -11,7 +11,7 @@ import { LOCAL } from "../shared/local.js";
 /** @type {Rnd} */
 const rnd = (a, b) => a + Math.random() * (b - a);
 const POP_LIFE = 0.7, PUCK_R = 30, PUCK_LIFT = 110, GRAB_S = 0.6, FIELD_FADE = 5;
-const TOUR = ["rare", "normal", "wild", "normal", "normal", "normal", "wild", "normal"], SIDES = [0.8, 0.22], TOUCH_REACH = 1.8, PASSER_REACH = 0.6, SKIN_ODDS = 0.2;
+const TOUR = ["rare", "normal", "wild", "normal", "normal", "normal", "wild", "normal"], SIDES = [0.8, 0.22], TOUCH_REACH = 1.8, PASSER_REACH = 0.6, SKIN_ODDS = 0.2, SKIN_DUE_ODDS = 0.35;
 const SKY_SPEED = 20, SKY_GAP = 0.5, SKY_TOP = 0.3, SKY_LOOP = SKY_GAP * TOUR.length;
 const HEAT_EASE = 0.7, HEAT_LOW = 0.45, HEAT_FIELD = 0.85;
 const DRIFT_SPEED = 8, DUSK = 1.8, NEAR_STAR = 0.35, GLINT = 0.965, SHARP = 2, SMALL_GB = 2;
@@ -24,14 +24,18 @@ const ODD = LOCAL && new URLSearchParams(location.search).get("planetes") === "s
 const QUALITY = [2, 1.5, 1.25, 1], REDRAW_S = [1 / 30, 1 / 20, 1 / 20, 1 / 15], SLOW_MS = 20, SAMPLE = 90, SETTLE = 60, GAP_MS = 250, QUALITY_KEEP_MS = 12 * 3600 * 1000;
 const HEAT_RGB = HEAT.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 
-/** @template T @param {T[]} list @param {number} [gap] @param {(b: T) => unknown} [kin] @returns {() => T} */
-export function dealer(list, gap = 1, kin = (b) => b) {
+/** @template T @param {T[]} list @param {number} [gap] @param {(b: T) => unknown} [kin] @param {(b: T) => boolean} [missing] @returns {() => T} */
+export function dealer(list, gap = 1, kin = (b) => b, missing = () => false) {
   /** @type {unknown[]} */
   const recent = [];
   /** @type {T[]} */
-  let pile = [];
+  let pile = [], full = true;
   return () => {
-    if (!pile.length) pile = [...list];
+    if (!pile.length) {
+      const due = list.filter(missing);
+      full = !due.length || !full;
+      pile = [...(full ? list : due)];
+    }
     const fresh = pile.filter((b) => !recent.includes(kin(b))), pool = fresh.length ? fresh : pile;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     pile.splice(pile.indexOf(pick), 1);
@@ -54,8 +58,8 @@ function heatColor(k, low = 1) {
   return `rgb(${rgb.map(Math.round).join(",")})`;
 }
 
-/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} overlay */
-export function createScene(canvas, overlay) {
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} overlay @param {(key: string | undefined) => boolean} [missing] */
+export function createScene(canvas, overlay, missing = () => false) {
   const ctx = /** @type {Ctx} */ (canvas.getContext("2d", { alpha: false }));
   const fx = /** @type {Ctx} */ (overlay.getContext("2d"));
   const C = PALETTE;
@@ -70,9 +74,9 @@ export function createScene(canvas, overlay) {
   /** @type {Comet | null} */
   let comet = null, cometIn = rnd(...COMET_FIRST);
   const deal = Object.fromEntries(Object.entries(BODIES).map(([kind, list]) => [kind, kind === "normal" ? dealer(list, 2, (b) => b.kin) : dealer(list)]));
-  const skin = dealer(BODIES.rare.filter((b) => b.key)), plain = dealer(BODIES.rare.filter((b) => !b.key));
-  const rare = () => (Math.random() < SKIN_ODDS ? skin : plain)();
-  const nextPasser = dealer(Object.keys(PASSERS)), /** @type {Planet[]} */ slots = [], /** @type {number[]} */ slotY = [], /** @type {SkyArt[]} */ arts = [], pick = /** @param {number} i */ (i) => (ODD ? deal.rare() : TOUR[i] === "rare" ? rare() : deal[TOUR[i]]());
+  const skins = BODIES.rare.filter((b) => b.key), skin = dealer(skins, 1, (b) => b, (b) => missing(b.key)), plain = dealer(BODIES.rare.filter((b) => !b.key));
+  const rare = () => (Math.random() < (skins.some((b) => missing(b.key)) ? SKIN_DUE_ODDS : SKIN_ODDS) ? skin : plain)();
+  const nextPasser = dealer(Object.keys(PASSERS), 1, (kind) => kind, missing), /** @type {Planet[]} */ slots = [], /** @type {number[]} */ slotY = [], /** @type {SkyArt[]} */ arts = [], pick = /** @param {number} i */ (i) => (ODD ? deal.rare() : TOUR[i] === "rare" ? rare() : deal[TOUR[i]]());
   let quality = savedQuality(store.get(KEYS.quality)) || (/** @type {number} */ (navigator.deviceMemory) <= SMALL_GB ? 1 : 0), /** @type {number[]} */ frames = [], settle = SETTLE, fxDirty = true;
 
   function resize() {
@@ -128,7 +132,7 @@ export function createScene(canvas, overlay) {
     if (comet) {
       comet.k += dt / COMET_S;
       if (comet.k >= 1) comet = null;
-    } else if (!reduceMotion && (cometIn -= dt) <= 0) {
+    } else if ((cometIn -= dt) <= 0) {
       comet = newComet();
       cometIn = rnd(...COMET_GAP);
     }
@@ -209,11 +213,14 @@ export function createScene(canvas, overlay) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  /** @param {Comet} c */
+  const cometAt = (c) => (reduceMotion ? 0.5 : c.k);
+
   /** @param {number} x @param {number} y */
   function passerAt(x, y) {
     if (!comet) return null;
     const { W, H } = view, u = Math.min(W, H), c = comet, P = PASSERS[c.kind];
-    const cx = (c.x0 + (c.x1 - c.x0) * c.k) * W, cy = (c.y0 + (c.y1 - c.y0) * c.k) * H;
+    const k = cometAt(c), cx = (c.x0 + (c.x1 - c.x0) * k) * W, cy = (c.y0 + (c.y1 - c.y0) * k) * H;
     return Math.hypot(x - cx, y - cy) < u * P.size * (P.span || 1) * PASSER_REACH ? { key: c.kind } : null;
   }
 
@@ -235,21 +242,21 @@ export function createScene(canvas, overlay) {
   /** @param {number} clock */
   function drawComet(clock) {
     const { W, H } = view, u = Math.min(W, H), c = /** @type {Comet} */ (comet), P = PASSERS[c.kind], s = u * P.size;
-    const dx = (c.x1 - c.x0) * W, dy = (c.y1 - c.y0) * H;
+    const dx = (c.x1 - c.x0) * W, dy = (c.y1 - c.y0) * H, k = cometAt(c);
     ctx.save();
-    ctx.translate(c.x0 * W + dx * c.k, c.y0 * H + dy * c.k);
+    ctx.translate(c.x0 * W + dx * k, c.y0 * H + dy * k);
     if (dx < 0) ctx.scale(-1, 1);
     ctx.rotate(Math.atan2(dy, Math.abs(dx)));
-    if (P.trail) {
+    if (P.trail && !reduceMotion) {
       ctx.globalAlpha = COMET_ALPHA;
       P.trail(ctx, u * COMET_TAIL, s);
       ctx.globalAlpha = 1;
     }
     if (P.spin) {
       if (dx < 0) ctx.scale(-1, 1);
-      ctx.rotate(c.a0 + c.spin * P.spin * c.k * COMET_S);
+      ctx.rotate(c.a0 + c.spin * P.spin * k * COMET_S);
     }
-    P.draw(ctx, s, clock);
+    P.draw(ctx, s, reduceMotion ? 0 : clock);
     ctx.restore();
   }
 

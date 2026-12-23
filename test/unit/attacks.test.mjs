@@ -51,3 +51,19 @@ test("couteau garni : chaque garniture à gagner peut tomber sur un couteau, la 
   }
   assert.deepEqual([...seen].sort(), extras.sort());
 });
+
+test("couteau garni : tiré parmi les garnitures demandées, jusque dans une partie", () => {
+  const seen = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const knife = { kind: "knife", spread: null };
+    sprinkleRare([{ obs: [knife] }], ["slime", "dog"]);
+    if (knife.spread) seen.add(knife.spread);
+  }
+  assert.deepEqual([...seen].sort(), ["dog", "slime"]);
+  const sim = createSim(Math.random, { immortal: () => true, due: () => ["honey"] }), inRun = new Set();
+  for (let i = 0; i < 120 * 90; i++) {
+    sim.step(1 / 120, 0, 0);
+    for (const o of sim.state.obs) if (o.spread) inRun.add(o.spread);
+  }
+  assert.deepEqual([...inRun], ["honey"]);
+});

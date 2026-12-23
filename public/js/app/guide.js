@@ -69,7 +69,7 @@ function toppings() {
   const kinds = Object.keys(SPREADS).filter((k) => !SPREADS[k].free);
   return fold("Garnitures", count(kinds.filter(unlocked).length, kinds.length), () => body(
     bullets(
-      "Une attaque à couteaux sur 10 cache un couteau garni. Frôle-le ou fais-toi tartiner par lui : sa garniture est à toi.",
+      "Une attaque à couteaux sur 8 cache un couteau garni. Frôle-le ou fais-toi tartiner par lui : sa garniture est à toi.",
       "Ça ne marche pas en entraînement.",
       "Touche « Skins » sur l'accueil pour changer de garniture."
     ),
@@ -144,7 +144,7 @@ function nights() {
     "Pendant un event Space Tartinade, un classement à part s'ouvre : c'est lui qui compte pour le lot.",
     "Les parties sur PC n'y comptent pas.",
     "Seules les parties finies avant la fin comptent, à 15 s près. Le gagnant est annoncé ensuite.",
-    "Succès à la clé : Premier event, Dans le top (top 10) et Tartine d'or (1er d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
+    "Succès à la clé : Premier event, Dans le top (top 10) et Tartine d'or (top 3 d'un classement d'au moins 10 joueurs, Mobile et PC compris)."
   )), "event");
 }
 
