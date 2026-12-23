@@ -1,7 +1,7 @@
 import { FW, segDist2 } from "./field.js";
 import { SPREADS } from "../shared/palette.js";
 
-const RARE_CHANCE = 1 / 6;
+const RARE_CHANCE = 1 / 8;
 const RARE_SPREADS = Object.keys(SPREADS).filter((k) => !SPREADS[k].free);
 
 /** @type {Record<string, Weapon>} */

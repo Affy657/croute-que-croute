@@ -146,7 +146,7 @@ export function renderWeapons(root, { showLab = false } = {}) {
   const groups = [
     weaponGroup("Taille réelle", `À l'échelle de ton écran (× ${scale.toFixed(2).replace(".", ",")}). En pointillés jaunes : la hitbox.`,
       [toastCard(scale), ...kinds.filter((k) => !PROJECTILES[k].lab).map((k) => weaponCard(k, null, null, scale))]),
-    weaponGroup("Variantes rares", "Une attaque à couteaux sur 6 cache un couteau avec une tartinade rare. Juste un skin : même hitbox.",
+    weaponGroup("Variantes rares", "Une attaque à couteaux sur 8 cache un couteau avec une tartinade rare. Juste un skin : même hitbox.",
       Object.keys(SPREADS).filter((sp) => !SPREADS[sp].free).map(spreadCard))
   ];
   if (showLab && lab.length) {

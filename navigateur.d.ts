@@ -613,7 +613,6 @@ interface FeatData {
   killers: string[];
   runs: number;
   best: number;
-  last?: number;
   seen?: number;
 }
 

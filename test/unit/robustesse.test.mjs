@@ -166,20 +166,12 @@ test("planètes normales : chacune a un genre, et aucun genre ne dépasse un tie
   assert.ok(Math.max(...Object.values(count)) <= BODIES.normal.length / 3);
 });
 
-test("surprises du ciel : celles déjà touchées laissent la place aux manquantes, puis toutes reviennent", () => {
-  const touched = new Set(["a", "b"]), next = dealer(["a", "b", "c", "d", "canette"], 1, (b) => b, (b) => touched.has(b));
-  const seen = (n) => new Set(Array.from({ length: n }, next));
-  assert.deepEqual([...seen(30)].sort(), ["c", "canette", "d"]);
-  touched.add("c");
-  assert.deepEqual([...seen(30)].sort(), ["canette", "d"]);
-  for (let i = 0; i < 50; i++) {
-    const gone = new Set(), deal = dealer(["a", "b", "c", "d"], 1, (b) => b, (b) => gone.has(b));
-    const first = deal(), other = first === "a" ? "b" : "a";
-    gone.add(first).add(other);
-    assert.ok(!gone.has(deal()) && !gone.has(deal()), "touchée en cours de tour");
-  }
-  const all = dealer(["a", "b"], 1, (b) => b, () => true);
-  assert.deepEqual(new Set(Array.from({ length: 10 }, all)), new Set(["a", "b"]));
+test("surprises du ciel : un tour sur deux avec les manquantes seules, l'autre complet", () => {
+  const missing = new Set(["c", "d"]), next = dealer(["a", "b", "c", "d", "canette"], 1, (b) => b, (b) => missing.has(b));
+  const turn = (n) => Array.from({ length: n }, next).sort().join();
+  for (let i = 0; i < 20; i++) assert.deepEqual([turn(2), turn(5)], ["c,d", "a,b,c,canette,d"]);
+  missing.clear();
+  for (let i = 0; i < 20; i++) assert.equal(turn(5), "a,b,c,canette,d");
 });
 
 for (const reduce of [false, true]) {
@@ -201,14 +193,21 @@ for (const reduce of [false, true]) {
   });
 }
 
-test("ciel du jeu : une étoile filante et une planète déjà touchées ne repassent pas tant qu'il en manque", () => {
+test("ciel du jeu : les surprises manquantes passent plus souvent, les touchées passent encore", () => {
   Object.assign(window, { innerWidth: 390, innerHeight: 844, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
   const canvas = () => ({ width: 0, height: 0, getContext: () => fakeCtx().ctx });
-  const scene = createScene(canvas(), canvas(), (key) => ["santa", "saucer", "egg", "pirate", "toaster"].includes(key)), found = new Set();
-  for (let i = 0; i < 12000; i++) {
+  const wanted = ["tesla", "pumpkin"], scene = createScene(canvas(), canvas(), (key) => wanted.includes(key)), count = {}, last = {};
+  for (let i = 0; i < 60000; i++) {
     scene.update(1, 0.5, false);
-    if (i % 2) for (let x = 0; x < 390; x += 39) for (let y = 40; y < 844; y += 60) found.add(scene.bodyAt(x, y)?.key);
+    const now = new Set();
+    for (const x of [78, 195, 312]) for (let y = 40; y < 844; y += 60) now.add(scene.bodyAt(x, y)?.key);
+    for (const key of now) {
+      if (i - (last[key] ?? -100) > 60) count[key] = (count[key] || 0) + 1;
+      last[key] = i;
+    }
   }
-  for (const key of ["tesla", "pumpkin"]) assert.ok(found.has(key), key);
-  for (const key of ["santa", "saucer", "egg", "pirate", "toaster"]) assert.ok(!found.has(key), key);
+  for (const [key, others] of [["tesla", ["santa", "saucer"]], ["pumpkin", ["egg", "pirate", "toaster"]]]) for (const other of others) {
+    assert.ok(count[other] > 0, other + " ne passe plus");
+    assert.ok(count[key] > 1.3 * count[other], `${key} ${count[key]} contre ${other} ${count[other]}`);
+  }
 });

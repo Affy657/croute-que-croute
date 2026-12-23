@@ -69,7 +69,7 @@ function toppings() {
   const kinds = Object.keys(SPREADS).filter((k) => !SPREADS[k].free);
   return fold("Garnitures", count(kinds.filter(unlocked).length, kinds.length), () => body(
     bullets(
-      "Une attaque à couteaux sur 6 cache un couteau garni. Frôle-le ou fais-toi tartiner par lui : sa garniture est à toi.",
+      "Une attaque à couteaux sur 8 cache un couteau garni. Frôle-le ou fais-toi tartiner par lui : sa garniture est à toi.",
       "Ça ne marche pas en entraînement.",
       "Touche « Skins » sur l'accueil pour changer de garniture."
     ),
