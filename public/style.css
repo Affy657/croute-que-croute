@@ -645,6 +645,17 @@ h2.page-title {
   border-color: var(--jam-light);
 }
 
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.suggest .ghost {
+  min-height: var(--tap);
+}
+
 .join input {
   width: 100%;
   padding: var(--inset-y-md) var(--inset-md);

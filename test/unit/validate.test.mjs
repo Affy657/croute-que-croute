@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GEAR, SPREADS } from "../../public/js/shared/palette.js";
 
-const { pseudoKey, cleanPseudo, cleanLook, cleanProgress, mergeProgress } = await import(new URL("../../src/validate.ts", import.meta.url).href);
+const { pseudoKey, pseudoProblem, cleanPseudo, cleanLook, cleanProgress, mergeProgress } = await import(new URL("../../src/validate.ts", import.meta.url).href);
 
 const kindFor = (slot) => Object.entries(GEAR).find(([, g]) => g.slot === slot)[0];
 const HAT = kindFor("head"), SIDE = kindFor("side"), SPREAD = Object.keys(SPREADS).find((k) => k !== "butter");
@@ -35,6 +35,21 @@ test("pseudo : lettres d'autres alphabets, emoji et signes seuls refusés", () =
   assert.equal(cleanPseudo("__"), null);
   assert.equal(cleanPseudo("a."), null);
   for (const raw of [null, undefined, 42, {}, ["Lou"]]) assert.equal(cleanPseudo(raw), null);
+});
+
+test("pseudo : le message dit ce qui ne va pas", () => {
+  assert.equal(pseudoProblem("Lou"), null);
+  assert.match(pseudoProblem("Lоu"), /«\u00a0о\u00a0»/);
+  assert.match(pseudoProblem("Lou🍞"), /«\u00a0🍞\u00a0»/);
+  assert.match(pseudoProblem("L"), /2 caractères au moins/);
+  assert.match(pseudoProblem("a".repeat(17)), /16 caractères au plus/);
+  assert.match(pseudoProblem("__"), /2 lettres ou chiffres/);
+  assert.match(pseudoProblem(42), /2 à 16/);
+});
+
+test("pseudo : insultes refusées, même déguisées, sans toucher les prénoms et mots qui les contiennent", () => {
+  for (const bad of ["Enculé", "S4L0PE", "sallllope", "gros PD", "nique ta mere", "p.u.t.e", "Hitler_88", "C0nnard", "Le con", "FDP du 63"]) assert.match(pseudoProblem(bad) ?? "", /pas accepté/, bad);
+  for (const ok of ["Constance", "Falcon", "Computer", "Député", "Montenegro", "Violette", "Scunthorpe", "Pussycat", "Unique", "Cultiver", "Pain bâtard", "Nazim", "Conrad", "Cunégonde", "Max1", "Lou2"]) assert.equal(pseudoProblem(ok), null, ok);
 });
 
 test("tenue : chaque objet seulement à son emplacement, les noms inventés retirés", () => {

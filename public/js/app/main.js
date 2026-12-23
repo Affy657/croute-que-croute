@@ -10,6 +10,7 @@ import * as ach from "./achievements.js";
 import { chosen, onTopping, stepTopping } from "./toppings.js";
 import { outfit, chooseGear, onGear, stepGear } from "./gear.js";
 import { GEAR } from "../shared/palette.js";
+import { pseudoProblem, tidyPseudo, PSEUDO_MIN } from "../shared/pseudo.js";
 import { setInvincible } from "./settings.js";
 import { onInstallChange } from "./install.js";
 import { shareLook, stampOutfit, onAdopt } from "./profile.js";
@@ -116,19 +117,61 @@ ui.godPill.addEventListener("click", () => {
 ui.music.addEventListener("click", audio.toggleMusic);
 ui.sfx.addEventListener("click", audio.toggleSfx);
 
+const TAKEN_HINT = " C'est toi ? Touche « J'ai déjà un compte ».", CHECK_DELAY_MS = 400;
+let checkTimer = /** @type {Timer} */ (null), checkSeq = 0;
+
+/** @param {string} text @param {boolean} bad @param {unknown} [suggestions] */
+function joinHint(text, bad, suggestions) {
+  setText(ui.joinError, text);
+  markInvalid(ui.pseudo, bad);
+  const free = Array.isArray(suggestions) ? suggestions.filter((s) => typeof s === "string") : [];
+  ui.joinSuggest.replaceChildren(...free.map((pseudo) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ghost";
+    b.textContent = pseudo;
+    b.addEventListener("click", () => {
+      ui.pseudo.value = pseudo;
+      checkSeq++;
+      clearTimeout(checkTimer);
+      joinHint("", false);
+      ui.pseudo.focus();
+    });
+    return b;
+  }));
+  ui.joinSuggest.hidden = !free.length;
+}
+
+ui.pseudo.addEventListener("input", () => {
+  clearTimeout(checkTimer);
+  const seq = ++checkSeq, raw = ui.pseudo.value, problem = pseudoProblem(raw);
+  const typingOn = tidyPseudo(raw).length < PSEUDO_MIN;
+  joinHint(problem && !typingOn ? problem : "", !!problem && !typingOn);
+  if (problem) return;
+  checkTimer = setTimeout(async () => {
+    try {
+      const r = await api.checkPseudo(raw);
+      if (seq === checkSeq && !r.free) joinHint(r.error + TAKEN_HINT, true, r.suggestions);
+    } catch (e) {}
+  }, CHECK_DELAY_MS);
+});
+
 ui.joinForm.addEventListener("submit", /** @param {Event} e */ async (e) => {
   e.preventDefault();
+  clearTimeout(checkTimer);
+  checkSeq++;
+  const problem = pseudoProblem(ui.pseudo.value);
+  if (problem) return joinHint(problem, true);
   const button = ui.joinForm.querySelector("button");
-  setText(ui.joinError, "");
-  markInvalid(ui.pseudo, false);
+  joinHint("", false);
   button.disabled = true;
   try {
     await api.join(ui.pseudo.value);
     ui.pseudo.blur();
     maybeSuggest();
   } catch (err) {
-    setText(ui.joinError, api.reason(err) + (/** @type {Err} */ (err).status === 409 ? " C'est toi ? Touche « J'ai déjà un compte »." : ""));
-    markInvalid(ui.pseudo, api.badInput(err));
+    const status = /** @type {Err} */ (err).status;
+    joinHint(api.reason(err) + (status === 409 ? TAKEN_HINT : ""), api.badInput(err), status === 409 ? /** @type {Err} */ (err).data?.suggestions : undefined);
   } finally {
     button.disabled = false;
   }

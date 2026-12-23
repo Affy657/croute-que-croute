@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { database } from "./d1.mjs";
 
-const { updateEvent, createEvent, deleteEvent, players, ban, removeFromEvent } = await import(new URL("../../src/routes/admin.ts", import.meta.url).href);
+const { updateEvent, createEvent, deleteEvent, players, ban, removeFromEvent, renamePlayer } = await import(new URL("../../src/routes/admin.ts", import.meta.url).href);
 
 const NOW = 1_800_000_000_000, HOUR = 3600000;
 
@@ -165,4 +165,23 @@ test("retirer ou réintégrer sans dire lequel : 400, rien ne change", async (t)
   assert.equal((await out({ event: 1 })).status, 400);
   assert.equal((await out({ event: 1, removed: "non" })).status, 400);
   assert.equal(env.DB.db.prepare("SELECT removed FROM entries WHERE player_id = 'Lou'").get().removed, 1);
+});
+
+const renameTo = (env, id, pseudo) => renamePlayer({
+  req: new Request("http://local/api/admin/players/" + id + "/pseudo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pseudo }) }),
+  env,
+  params: [id],
+});
+
+test("renommer : l'admin change le pseudo, avec les mêmes règles que le joueur", async (t) => {
+  const env = setup(t);
+  const add = env.DB.db.prepare("INSERT INTO profiles (id, pseudo, pseudo_key, token, created_at) VALUES (?, ?, ?, ?, 0)");
+  add.run("a", "Salope", "salope", "ja");
+  add.run("b", "Lou", "lou", "jb");
+  const pseudoOf = (id) => env.DB.db.prepare("SELECT pseudo, pseudo_key FROM profiles WHERE id = ?").get(id);
+  assert.equal((await renameTo(env, "a", "LOU")).status, 409);
+  assert.equal((await renameTo(env, "a", "Gros con")).status, 400);
+  assert.equal((await renameTo(env, "inconnu", "Neuf")).status, 404);
+  assert.equal((await renameTo(env, "a", " Léa  Lou ")).status, 200);
+  assert.deepEqual({ ...pseudoOf("a") }, { pseudo: "Léa Lou", pseudo_key: "lealou" });
 });

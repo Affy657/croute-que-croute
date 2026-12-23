@@ -10,6 +10,7 @@ const RELOAD_GAP = 15000;
 const UPDATED = "Partie pas comptée : le jeu a été mis à jour, il se recharge quand tu rejoues.";
 export const WAITING = "Pas de réseau. Ton score partira dès qu'il revient.";
 const SEND_TRIES = 3, SEND_GAP_MS = 1500, WAIT_GAP_MS = 5000, WAIT_MS = 120000, KEEP_MS = 12 * 3600 * 1000, SEND_TIMEOUT_MS = 8000, CALL_TIMEOUT_MS = 10000, RESUME_RETRY_MS = 3000, RESUME_RETRY_MAX_MS = 30000;
+const CHECK_TIMEOUT_MS = 4000;
 const START_MS = 12000, START_TRY_MS = 3500, START_GAP_MS = 500, START_GAP_MAX_MS = 3000;
 
 /** @param {unknown} e @param {string} [offline] */
@@ -209,6 +210,9 @@ export async function join(pseudo) {
   setToken(r.token);
   await refreshBoard();
 }
+
+/** @param {string} pseudo @returns {Promise<PseudoCheck>} */
+export const checkPseudo = (pseudo) => call("POST", "/api/pseudo", { pseudo, clientId: clientId() }, CHECK_TIMEOUT_MS);
 
 /** @param {string} code */
 export async function linkWith(code, merge = false) {

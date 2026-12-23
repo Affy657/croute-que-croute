@@ -227,7 +227,23 @@ function renderPlayers() {
         btn.disabled = false;
       }
     });
-    li.append(cell("span", "pos", rank ? String(rank) : ""), main, btn);
+    const rename = cell("button", "btn ghost small", "Renommer");
+    rename.type = "button";
+    rename.addEventListener("click", async () => {
+      const pseudo = prompt("Nouveau pseudo pour " + p.pseudo + " :", p.pseudo);
+      if (pseudo === null || pseudo.trim() === p.pseudo) return;
+      rename.disabled = true;
+      try {
+        await call("POST", "/api/admin/players/" + p.id + "/pseudo", { pseudo });
+        await load();
+      } catch (e) {
+        say($("playersMsg"), /** @type {Error} */ (e).message, true);
+        rename.disabled = false;
+      }
+    });
+    const actions = cell("span", "acts", "");
+    actions.append(rename, btn);
+    li.append(cell("span", "pos", rank ? String(rank) : ""), main, actions);
     return li;
   }));
   $("moreBtn").hidden = !rest;
