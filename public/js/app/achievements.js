@@ -16,7 +16,7 @@ const TIMES = [[30, "t30"], [60, "t60"], [80, "t90"], [90, "t120"], [100, "t150"
 const NEARS = [[20, "near20"]];
 /** @type {Steps} */
 const RUNS = [[10, "runs10"], [50, "runs50"], [100, "runs100"]];
-const SIX_SEVEN_S = 67, STILL_S = 3, CRUMB_S = 1, CRUMB_FROM_S = 30, COMBO = 4, COMBO_MAX = 8, CAREFUL_S = 60, NIGHT_FROM_H = 22, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10, WIN_TOP = 3;
+const SIX_SEVEN_S = 67, STILL_S = 3, NAKED_S = 60, COMBO = 4, COMBO_MAX = 8, CAREFUL_S = 60, NIGHT_FROM_H = 22, NIGHT_UNTIL_H = 3, EXPRESS_CS = 200, TOP = 10, FRIDGE = 4, WIN_MIN = 10, WIN_TOP = 3;
 /** @type {Steps} */
 const COMBOS = [[COMBO, "combo5"], [COMBO_MAX, "combo10"]];
 const LIVE = ATTACKS.filter((a) => !a.lab);
@@ -39,12 +39,12 @@ export const ACHIEVEMENTS = [
   { id: "combo10", family: "play", name: "Intouchable", desc: "Enchaîner " + COMBO_MAX + " frôlés", gear: "volt" },
   { id: "near20", family: "play", name: "Ça passe crème", desc: "Faire 20 frôlés dans une partie", gear: "hitbox" },
   { id: "careful", family: "play", name: "Prudente", desc: "Tenir " + CAREFUL_S + " s sans un seul frôlé" },
-  { id: "crumb", family: "play", name: "À une miette", desc: "Rater son record de moins d'une seconde (record de " + CRUMB_FROM_S + " s ou plus)" },
   { id: "top4", family: "collect", name: "Le frigo est plein", desc: "Gagner " + FRIDGE + " garnitures" },
   { id: "topAll", family: "collect", name: "Tout le frigo", desc: "Gagner les " + EXTRAS + " garnitures", gear: "chef" },
   { id: "allAttacks", family: "collect", name: "Tout vu", desc: "Voir les " + LIVE.length + " attaques", gear: "cutlery" },
   { id: "allWeapons", family: "collect", name: "Tout le tiroir", desc: "Se faire tartiner par chacune des " + WEAPONS.length + " armes" },
   { id: "dressed", family: "collect", name: "Sur son 31", desc: "Porter un chapeau, des côtés et un pain en même temps" },
+  { id: "naked", family: "collect", name: "Toute nue", desc: "Tenir " + NAKED_S + " s avec la garniture Nature, sans aucun accessoire" },
   { id: "runs10", family: "loyal", name: "Dix tartines", desc: "Jouer 10 parties" },
   { id: "runs50", family: "loyal", name: "Boulangerie", desc: "Jouer 50 parties", gear: "brioche" },
   { id: "runs100", family: "loyal", name: "Accro à la croûte", desc: "Jouer 100 parties", gear: "crustless" },
@@ -104,7 +104,7 @@ function load() {
   }
 }
 
-let data = load(), /** @type {Feat[]} */ fresh = [], /** @type {{ still: number, eventKey: string | null } | null} */ run = null, forgotten = false;
+let data = load(), /** @type {Feat[]} */ fresh = [], /** @type {{ still: number, eventKey: string | null, naked: boolean } | null} */ run = null, forgotten = false;
 /** @type {FeatListener[]} */
 const listeners = [];
 
@@ -251,9 +251,9 @@ export function countToppings() {
   if (unlocked("sauce")) unlock("locker");
 }
 
-/** @param {string | null} eventKey */
-export function runStart(eventKey) {
-  run = { still: 0, eventKey };
+/** @param {string | null} eventKey @param {Worn & { spread?: string | null }} [look] */
+export function runStart(eventKey, look) {
+  run = { still: 0, eventKey, naked: !!look && look.spread === "plain" && !look.head && !look.side && !look.bread && !look.aura };
   fresh = [];
   countToppings();
   const hour = new Date().getHours();
@@ -271,6 +271,7 @@ export function runTick(state, moved, dt) {
   for (const [s, id] of TIMES) if (state.t >= s) unlock(id);
   for (const [n, id] of NEARS) if (state.near >= n) unlock(id);
   if (state.t >= CAREFUL_S && !state.near) unlock("careful");
+  if (run.naked && state.t >= NAKED_S) unlock("naked");
   run.still = moved ? 0 : run.still + dt;
   if (run.still >= STILL_S) unlock("zen");
   for (const o of state.obs) {
@@ -291,7 +292,6 @@ export function runEnd(score, killer, device) {
   if (!run) return;
   const { eventKey } = run;
   run = null;
-  const record = bestCs(), close = record >= CRUMB_FROM_S * 100 && score < record && record - score < CRUMB_S * 100;
   change((d) => {
     d.runs++;
     d.best = Math.max(d.best, score);
@@ -301,7 +301,6 @@ export function runEnd(score, killer, device) {
   countRuns(data.runs);
   if (score < EXPRESS_CS) unlock("express");
   if (Math.floor(score / 100) === SIX_SEVEN_S) unlock("sixSeven");
-  if (close) unlock("crumb");
   if (killer && killer.spread === "dog") unlock("woof");
   if (killer && WEAPONS.includes(killer.kind) && !data.killers.includes(killer.kind)) {
     change((d) => {

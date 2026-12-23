@@ -114,7 +114,7 @@ export function start(train = null) {
   S.run = train ? null : api.startRun({ look: myLook() });
   startedAt = api.serverNow();
   const open = api.openEvent();
-  if (!train) ach.runStart(open ? String(open.opensAt) : null);
+  if (!train) ach.runStart(open ? String(open.opensAt) : null, S.toast);
   const lead = api.leader(S.scope);
   S.goal = train ? { best: 0, lead: 0, reached: 0 } : { best: api.standing(S.scope).best, lead: S.run && lead && !lead.me ? lead.best : 0, reached: 0 };
   input.reset();

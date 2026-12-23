@@ -155,28 +155,29 @@ test("Six Seven : seulement entre 67,00 s et 67,99 s", () => {
   assert.ok(has("sixSeven"));
 });
 
-test("À une miette : record de 30 s ou plus raté de moins d'une seconde, même après un rechargement", async () => {
-  const saved = localStorage.getItem(KEYS.achievements), best = localStorage.getItem(KEYS.localBest);
+test("Toute nue : 60 s parti en tartine nature sans accessoire, même si un skin gagné en route est mis", async () => {
+  const saved = localStorage.getItem(KEYS.achievements);
   try {
     localStorage.removeItem(KEYS.achievements);
-    localStorage.removeItem(KEYS.localBest);
-    const load = (name) => import("../../public/js/app/achievements.js?miette-" + name);
-    const finish = (m, ...scores) => {
-      for (const score of scores) {
-        m.runStart(null);
-        m.runEnd(score, null, "mobile");
-      }
-      return m.has("crumb");
+    const m = await import("../../public/js/app/achievements.js?nue");
+    const bare = { spread: "plain", head: null, side: null, bread: null, aura: null };
+    const last = (look, t) => {
+      m.runStart(null, look);
+      m.runTick({ t, near: 1, obs: [] }, true, 0.016);
+      m.runEnd(t * 100, null, "mobile");
+      return m.has("naked");
     };
-    const first = await load("avant");
-    assert.ok(!finish(first, 2999, 2950), "record sous 30 s");
-    assert.ok(!finish(first, 3000, 3050), "record battu");
-    assert.ok(!finish(first, 3050), "record égalé");
-    assert.ok(!finish(first, 2950), "une seconde pile");
-    assert.ok(finish(await load("apres"), 2951));
+    assert.ok(!last(undefined, 70));
+    assert.ok(!last({ ...bare, spread: "butter" }, 70), "beurre");
+    for (const [slot, kind] of [["head", "crown"], ["side", "bat"], ["bread", "burnt"], ["aura", "heat"]]) assert.ok(!last({ ...bare, [slot]: kind }, 70), slot);
+    assert.ok(!last(bare, 59.99));
+    const look = { ...bare };
+    m.runStart(null, look);
+    look.head = "ninja";
+    m.runTick({ t: 60, near: 1, obs: [] }, true, 0.016);
+    assert.ok(m.has("naked"));
   } finally {
     localStorage.setItem(KEYS.achievements, saved);
-    if (best !== null) localStorage.setItem(KEYS.localBest, best);
   }
 });
 
@@ -458,6 +459,7 @@ test("chaque succès n'est annoncé qu'une fois", () => {
   assert.deepEqual(Object.entries(counts).filter(([, n]) => n > 1), []);
 });
 
-test("le jeu demande les garnitures manquantes aux couteaux garnis", () => {
+test("le jeu demande les garnitures manquantes aux couteaux garnis, et dit la tenue au départ", () => {
   assert.match(readFileSync(new URL("../../public/js/app/run.js", import.meta.url), "utf8"), /due: ach\.spreadsDue/);
+  assert.match(readFileSync(new URL("../../public/js/app/run.js", import.meta.url), "utf8"), /ach\.runStart\(.*, S\.toast\)/);
 });

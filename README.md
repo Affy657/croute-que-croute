@@ -355,7 +355,7 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 
 - 35 succès en 7 familles : liste, conditions et objets dans `achievements.js`.
 - Règle : tous doivent pouvoir se gagner en une seule soirée par quelqu'un qui joue beaucoup.
-- À une miette (`crumb`) : rater son record de moins d'une seconde, record de 30 s ou plus. Rattrapé une fois d'après les parties en base (`0020`).
+- Toute nue (`naked`) : tenir 60 s parti en garniture Nature, sans chapeau, côtés, pain ni aura. La tenue se juge au départ : un skin gagné en route se met tout seul et ferait tout perdre. Le pendant de Sur son 31.
 - Skins de survie : Boosters à 80 s, Surchauffe à 90 s, Pain carbonisé à 100 s, le palier le plus dur. Les identifiants `t90`, `t120` et `t150` ne suivent plus les secondes : les renommer retirerait le succès à ceux qui l'ont.
 - Tous les succès : une étoile à côté du pseudo dans les trois classements, sans animation : elle semblait cliquable. Sa légende est la dernière ligne de la liste : en bas du défilement, ou juste au-dessus de « Retour » si la liste est courte. Pas de légende sans étoile. La page Succès annonce la récompense. Le serveur envoie le nombre de succès de chaque ligne (`ach`, lu dans `look`), le téléphone le compare au total : un succès ajouté au jeu retire l'étoile jusqu'à ce qu'il soit débloqué. Le serveur garde le plus grand nombre reçu : retirer un succès demande une migration qui enlève 1 à ceux qui l'avaient (`0018`), sinon l'étoile s'affiche à tort. Nombre déclaré par le téléphone, non vérifié, sans effet sur les places.
 - Insaisissable (`combo5`) est à 4 frôlés enchaînés, Intouchable (`combo10`) à 8. Sur 300 parties du robot, x3 dans 10 %, x4 dans 2 %, x5 jamais. Au doigt, sur environ 4 400 parties, 134 ont fait x4 ou plus, 7 x8 ou plus et 2 x10. Rattrapé d'après le meilleur enchaînement du compte.
@@ -570,6 +570,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
 | 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
+| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | |
 
 ## Erreurs des joueurs
 
