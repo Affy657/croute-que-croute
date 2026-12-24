@@ -571,7 +571,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
 | 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
-| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | |
+| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | 1 |
 
 ## Erreurs des joueurs
 
