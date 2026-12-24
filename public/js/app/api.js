@@ -192,6 +192,7 @@ function setToken(token) {
   net.token = token;
   runBests = {};
   store.set(KEYS.playerToken, token);
+  if (token && store.get(KEYS.push)) store.set(KEYS.push, "1");
 }
 
 function clientId() {

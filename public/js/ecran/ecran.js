@@ -5,7 +5,7 @@ import { timeout } from "../shared/timeout.js";
 import { VERSION } from "../version.js";
 
 const TICK_MS = 1000, FAST_POLL_MS = 2000, FALLBACK_FULL_MS = 15000, SAFE_POLL_MS = 60000, QUIET_POLL_MS = 60000, PUSH_GAP_MS = 1000, OFFLINE_MISSES = 2, FETCH_MS = 8000, ROWS = 10, FEED_ROWS = 6, IDLE_MS = 3000, CROWN_MS = 6000;
-const LAST_MS = 60000, LONG_WIN = 16, MOVE_MS = 700, PING_MS = 25000, PONG_MS = 10000, RETRY_MS = [1000, 2000, 5000, 10000, 30000], RECHECK_MS = 11000;
+const LAST_MS = 60000, LONG_WIN = 16, LONG_TITLE = 34, MOVE_MS = 700, PING_MS = 25000, PONG_MS = 10000, RETRY_MS = [1000, 2000, 5000, 10000, 30000], RECHECK_MS = 11000;
 /** @param {string} id */
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -112,6 +112,7 @@ function tick() {
   if (!document.hidden && settleDue(board, t) && Date.now() - lastAsk >= FAST_POLL_MS) refresh(true);
   const hot = !!(s && s.final), win = !!(s && s.win), done = !!(s && s.done);
   $("title").textContent = title();
+  $("title").classList.toggle("long", title().length > LONG_TITLE);
   el.classList.toggle("final", hot);
   el.classList.toggle("last", hot && s.target - t <= LAST_MS);
   el.classList.toggle("win", win);

@@ -22,7 +22,7 @@ body.idle {
 .wall {
   height: 100%;
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: var(--screen-edge);
   padding: var(--screen-space-xl) var(--screen-edge);
 }
@@ -47,6 +47,10 @@ body.idle {
   margin: var(--screen-space-sm) 0 0;
   font-size: var(--screen-text-md);
   color: var(--mustard);
+}
+
+.title.long {
+  font-size: var(--screen-text-sm);
 }
 
 .prizes {
@@ -404,8 +408,8 @@ body.hot .prizes {
 
 @media (orientation: portrait) {
   .wall {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .join {

@@ -6,7 +6,7 @@ import { PALETTE } from "../../public/js/shared/palette.js";
 const read = (file) => readFileSync("public/" + file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const tokens = read("tokens.css");
 const vars = Object.fromEntries([...tokens.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim().toLowerCase()]));
-const SET_BY_JS = ["load", "reach", "drop"];
+const SET_BY_JS = ["wide", "load", "reach", "drop"];
 
 test("tokens.css : les couleurs aussi définies dans palette.js ont la même valeur", () => {
   assert.deepEqual(["void", "mustard", "jam", "ink", "flame", "steel", "planet-shade"].filter((name) => !vars[name]), []);

@@ -34,6 +34,11 @@ test("valeur de secours : repérée seulement si elle précède, pour la même p
   assert.deepEqual(unbacked("a { font-size: min(1rem, calc(6cqi - 1px)); }"), ["font-size: min(1rem, calc(6cqi - 1px))"]);
 });
 
+test("Android d'avant Chrome 104 : pas de propriété translate, rotate ou scale seule, elle est ignorée et l'élément se décale", () => {
+  const alone = readdirSync("public").filter((f) => f.endsWith(".css")).flatMap((f) => (readFileSync("public/" + f, "utf8").match(/(^|[\s;{])(translate|rotate|scale)\s*:[^;]*/g) || []).map((d) => f + " : " + d.trim()));
+  assert.deepEqual(alone, []);
+});
+
 /** @param {string} code */
 function moduleOnly(code) {
   const body = code.replace(/^\s*import\s[\s\S]*?from\s*"[^"]+";?|^\s*import\s*"[^"]+";?/gm, "").replace(/^export\s+/gm, "");
