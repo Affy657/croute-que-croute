@@ -2442,7 +2442,14 @@ try {
   await step("succès gagné dès le départ d'une partie, comme « Tartine de minuit » : annoncé à l'écran", async () => {
     const { context, p } = await testPage(await joinApi("Minuit" + hex(4)));
     try {
-      await p.addInitScript(() => { Date.prototype.getHours = () => 0; });
+      await p.addInitScript(() => {
+        const Real = Date;
+        window.Date = class extends Real {
+          getHours() {
+            return 0;
+          }
+        };
+      });
       await p.goto(BASE + "/");
       await p.locator("#play").click({ timeout: WAIT_MS });
       await p.waitForFunction(() => window.__jeu.S.mode === "play", null, { timeout: WAIT_MS });
