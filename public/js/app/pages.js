@@ -142,6 +142,7 @@ export function leaveRun() {
   if (S.mode !== "play") return;
   S.run = null;
   S.held = false;
+  ui.tuto.hidden = true;
   input.reset();
   audio.musicRunEnd();
   audio.pauseForBackground(false);

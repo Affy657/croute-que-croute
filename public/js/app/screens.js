@@ -141,6 +141,7 @@ export function renderMenu() {
   const b = net.board;
   const me = b && b.me;
   ui.menuPitch.hidden = !!net.token || registered();
+  ui.menu.classList.toggle("joining", needJoin());
   ui.joinForm.hidden = !needJoin() || linking;
   ui.linkForm.hidden = !needJoin() || !linking;
   ui.menuActions.hidden = needJoin();

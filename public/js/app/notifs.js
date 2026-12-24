@@ -67,8 +67,11 @@ export async function disablePush() {
 }
 
 export async function keepPush() {
-  const at = Number(store.get(KEYS.push)) || 0, key = pushKey();
+  const kept = store.get(KEYS.push), at = Number(kept) || 0, key = pushKey();
   if (!at || !key || !supported() || Notification.permission !== "granted" || Date.now() - at < RESEND_MS) return;
   store.set(KEYS.push, String(Date.now()));
-  return subscription(key).then((sub) => call("PUT", "/api/me/push", sub.toJSON())).catch(() => null);
+  return subscription(key).then((sub) => call("PUT", "/api/me/push", sub.toJSON())).catch(() => {
+    if (store.get(KEYS.push)) store.set(KEYS.push, kept);
+    return null;
+  });
 }

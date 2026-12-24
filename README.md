@@ -287,7 +287,7 @@ Le robot d'équité dit si le jeu est faisable, pas s'il est bien dosé. Pour le
 
 ## Écran géant
 
-- `/ecran`, en paysage : top 10 de la soirée (du général hors soirée), QR code, nombre de joueurs, fil des 6 derniers records et nouveaux pseudos des 15 dernières minutes. Pendant une soirée, un joueur retiré de la soirée n'est pas accueilli dans le fil, comme un joueur retiré partout.
+- `/ecran`, en paysage, 16:9 comme 4:3 : top 10 de la soirée (du général hors soirée), QR code, nombre de joueurs, fil des 6 derniers records et nouveaux pseudos des 15 dernières minutes. Pendant une soirée, un joueur retiré de la soirée n'est pas accueilli dans le fil, comme un joueur retiré partout.
 - Pendant une soirée, sous son nom : « Au bar : 3 consos au 1er, 2 au 2e, 1 au 3e » (`#prizes`, écrit dans `ecran.html`, le même pour toutes les soirées). Cachée avec le grand titre pendant le dernier quart d'heure (`FINAL_MS`), à « Event fini ! » et au « Bravo » (`body.hot`), pour que le top 10 tienne. Pas de badge sur les lignes : il coupait le pseudo du 1er.
 - Dernier quart d'heure : chiffres rouges qui tremblent. À zéro : « Event fini ! », sans confettis.
 - 27 s après la fin : l'écran relit le classement de lui-même, WebSocket ou pas, puis « Bravo X ! », confettis et rebond de la 1re ligne. Sans réseau, il reste sur « Event fini ! » et réessaie toutes les 2 s : pas de gagnant sans classement relu. Une demande légère (`?v=`) qui passe les 27 s ne tranche jamais : elle lance une relecture complète du top, car le repère ne bouge pas pour un 1er retiré ou renommé.
@@ -317,7 +317,7 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 - Un abonnement par appareil, rattaché à sa clé (`push_subs.token_hash`) : il suit une fusion de comptes et part avec « Déconnecter les autres ». Une adresse de push ne sert qu'à un appareil. Ménage des abonnements sans clé à chaque heure pile.
 - Adresses de push acceptées : services de Google, Apple, Mozilla et Microsoft seulement, en `https` (`cleanSub`). Sinon n'importe qui ferait envoyer des requêtes au serveur vers l'adresse de son choix.
 - Réponse 404 ou 410 du service : abonnement effacé. Autre erreur : gardé, rien n'est renvoyé.
-- Le téléphone renvoie son abonnement une fois par jour (`keepPush`) : les services en changent parfois, et une clé changée le refait.
+- Le téléphone renvoie son abonnement une fois par jour (`keepPush`) : les services en changent parfois, et une clé changée le refait. Il le renvoie aussi tout de suite quand l'appareil change de clé (code, Google, reprise du compte), et réessaie au classement suivant après un échec.
 - iPhone : seulement dans l'appli de l'écran d'accueil, iOS 16.4 ou plus. Dans Safari, la carte dit d'installer le jeu. Notifications refusées : la carte dit de les autoriser dans les réglages, le navigateur ne redemande plus.
 - Toucher une notification ouvre le jeu, ou revient sur l'onglet déjà ouvert (`sw.js`).
 - Clés : `npm run cles-push` les crée sans rien écrire sur le disque. En ligne : `npx wrangler secret put VAPID_PUBLIC` et `VAPID_PRIVATE`, posées par le propriétaire. En local : les deux lignes dans `.dev.vars`. Une clé changée : chaque téléphone se réabonne dans la journée.
@@ -403,6 +403,7 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 ### Vieux iPhones et autres navigateurs
 
 - Minimum : iOS 14.5 (`inset`, `gap` des boîtes flex). Avant, `boot.js` affiche « Ton téléphone est trop ancien » par-dessus tout et ne recharge jamais. Jamais essayé sur un vrai vieil iPhone.
+- Pas de propriété `translate`, `rotate` ou `scale` seule : ignorée avant Chrome 104. Vérifié par `compat.test.mjs`.
 - Unité ou couleur arrivée après iOS 15 (`svh`, `cqi`, `color-mix`) : une valeur de secours juste avant, sinon iOS ignore toute la ligne. Vérifié par `compat.test.mjs`.
 - Pas d'`await` en dehors d'une fonction, inconnu avant Safari 15 : tout le fichier serait refusé, `/depart` restait vide. Vérifié par `compat.test.mjs`.
 - Chrome, Firefox, Edge et Brave utilisent sur iPhone le moteur de Safari : même code. Brave ajoute à chaque page le script de son portefeuille, qui plante (`window.ethereum`), et des `style` que la CSP bloque. Vu en prod.
@@ -570,7 +571,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
 | 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
-| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | |
+| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | 1 |
 
 ## Erreurs des joueurs
 
@@ -632,7 +633,9 @@ Après :
 - Tout passe par `public/tokens.css`, chargé en premier partout : couleurs, tailles, espacements, rayons, durées, calques, opacités, `--tap` 44 px. Vérifié par `palette.test.mjs`.
 - Icônes : une forme `i-nom` par icône dans le bloc `sprite` de `index.html`, appelée par `<use>` dans la page ou `icon("nom")` (`icons.js`) dans le code. Elles prennent la couleur et la taille du texte, toujours à côté d'un mot, et sont cachées aux lecteurs d'écran. Même sujet, même icône partout.
 - Boutons de l'accueil : icônes pleines, sans détail, de la couleur du texte. Textes hors cartes en Bungee, donc courts.
-- Accueil d'un téléphone couché : titre à gauche, tartine et « Skins » au milieu, boutons à droite.
+- Téléphone couché (520 px de haut au plus, 560 de large au moins) : à l'accueil, titre à gauche, tartine et « Skins » au milieu, boutons ou formulaire à droite ; skins sur deux colonnes ; à la fin, score à gauche et boutons à droite. Le classement y perd « Retour », la croix reste.
+- Taille minimale : 280 px de large (téléphone pliant fermé), 320 px de haut. `test/navigateur.mjs` vérifie de 280×653 à 768×1024, avec les textes les plus longs, que rien ne sort de l'écran ni ne se chevauche.
+- Fiche joueur : le pseudo tient sur une ligne à côté de la croix, sa taille suit sa largeur (`--wide`).
 - Croix en haut à droite de chaque longue page. Les boutons musique et sons ne sont que sur l'accueil et l'écran de fin.
 - `.veil` (fin, QR code, code de liaison) : centré s'il tient dans l'écran, sinon il défile.
 - Rouges : `--jam` titres, `--jam-deep` sous un texte crème (5,4:1), `--jam-light` texte d'erreur (6,5:1).
@@ -722,7 +725,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `live` : page d'un autre site refusée au direct.
 - `migrations` : au-dessus de la 0015, ni `DROP TABLE`, ni `DROP COLUMN`, ni `RENAME`, sauf fichier écrit dans `ALLOWED`.
 - `move` : changement d'adresse, sonde de l'ancienne adresse, 3 allers-retours, `KEPT` identique, référent, jamais la clé dans le lien, lien fabriqué ou illisible.
-- `notifs` : chiffrement à l'octet près de l'exemple de la RFC 8291, jeton VAPID, adresses de push refusées, un abonnement par appareil, ouverture par lots, podium (déjà sur le podium compris) et pause de 2 min, résultat unique, abonnement disparu, « Déconnecter les autres ». `notifs-telephone` : clé du serveur décodée, carte cachée sans clé.
+- `notifs` : chiffrement à l'octet près de l'exemple de la RFC 8291, jeton VAPID, adresses de push refusées, un abonnement par appareil, ouverture par lots, podium (déjà sur le podium compris) et pause de 2 min, résultat unique, abonnement disparu, « Déconnecter les autres ». `notifs-telephone` : clé du serveur décodée, carte cachée sans clé, abonnement renvoyé après un changement de clé ou un échec.
 - `offline` : record après coupure, pseudo gardé.
 - `palette` : `palette.js` et `tokens.css` identiques, feuilles sans valeur en dur.
 - `record` : classement tardif sans effet sur le record.

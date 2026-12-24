@@ -2324,6 +2324,161 @@ try {
       await context.close();
     }
   });
+  const layoutFaults = (p) => p.evaluate(() => {
+    const faults = [], name = (el) => (el.id ? "#" + el.id : el.tagName.toLowerCase() + "." + el.className) + " « " + el.textContent.trim().slice(0, 20) + " »";
+    const seen = [...document.querySelectorAll("body *")].filter((el) => {
+      if (el.closest("svg, .sr-only") || getComputedStyle(el).visibility === "hidden") return false;
+      const r = el.getBoundingClientRect();
+      return r.width && r.height && (el.matches("button, input, a, summary") || [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+    });
+    const scroller = (el) => {
+      for (let up = el.parentElement; up; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return up;
+      return null;
+    };
+    for (const el of seen) {
+      const r = el.getBoundingClientRect(), button = el.closest("button"), holder = scroller(el);
+      if (r.left < -1 || r.right > innerWidth + 1) faults.push("hors de l'écran : " + name(el));
+      if (holder && !el.closest(".info-bar") && r.top + holder.scrollTop < -1) faults.push("impossible à atteindre : " + name(el));
+      if (!button) continue;
+      const text = document.createRange(), b = button.getBoundingClientRect();
+      text.selectNodeContents(el);
+      const t = text.getBoundingClientRect();
+      if (t.width && (t.left < b.left - 1 || t.right > b.right + 1)) faults.push("déborde du bouton : " + name(el));
+    }
+    const shown = (list) => list.filter((el) => !el.closest(".info-screen, .board-list") && el.id !== "pickToast");
+    const buttons = shown(seen.filter((el) => el.matches("button")));
+    for (const a of buttons) for (const b of shown(seen)) {
+      if (a === b || a.contains(b) || b.contains(a)) continue;
+      const moving = a.matches(".corner") ? scroller(b) : b.matches(".corner") ? scroller(a) : null;
+      if (moving && moving.scrollHeight > moving.clientHeight + 1) continue;
+      const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
+      if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 3 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 3) faults.push(name(a) + " par-dessus " + name(b));
+    }
+    return [...new Set(faults)];
+  });
+  for (const [width, height] of [[280, 653], [320, 568], [568, 320], [667, 375], [844, 390], [768, 1024]]) {
+    await step(`${width}×${height} : accueil, skins, fin, fiche, Paramètres, inscription et code sans rien qui sorte de l'écran ni se chevauche`, async () => {
+      const { context, p } = await testPage(await joinApi("Taille" + hex(4)), { width, height });
+      const found = [], look = async (where) => {
+        await wait(700);
+        found.push(...(await layoutFaults(p)).map((f) => where + ", " + f));
+      };
+      try {
+        await p.addInitScript(() => {
+          Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 });
+          const real = window.matchMedia.bind(window);
+          window.matchMedia = (query) => (/pointer: coarse|hover: none/.test(query) ? { ...real("all"), matches: true, addEventListener() {} } : real(query));
+        });
+        await p.goto(BASE + "/?garnitures=toutes&accessoires=tous&succes=tous");
+        await runFor(p, "#play", 300);
+        await p.evaluate(() => {
+          for (const id of ["overBy", "newBest", "overRival", "overStats", "overBestBox", "overRankBox"]) document.getElementById(id).hidden = false;
+          document.getElementById("overRank").textContent = "134e / 145";
+          document.getElementById("overBy").textContent = "par un couteau beurre de cacahuète";
+        });
+        await look("fin");
+        await p.evaluate(() => document.getElementById("overHome").click());
+        await p.evaluate(() => {
+          for (const id of ["menuStats", "menuBestBox", "menuRankBox"]) document.getElementById(id).hidden = false;
+          document.getElementById("menuBest").textContent = "123,45";
+          document.getElementById("menuRank").textContent = "134e / 145";
+        });
+        await look("accueil");
+        await p.evaluate(() => document.getElementById("pickSkins").click());
+        await look("skins");
+        await p.keyboard.press("Escape");
+        await p.evaluate(() => {
+          document.getElementById("settingsBtn").click();
+          document.getElementById("touchRow").hidden = document.getElementById("mouseRow").hidden = false;
+        });
+        await look("Paramètres");
+        await p.keyboard.press("Escape");
+        await p.route("**/api/board", async (route) => {
+          const res = await route.fetch(), rows = [{ rank: 1, id: "large", pseudo: "WWWWWWWWWWWWWWWW", best: 98765, at: 1, ach: 0, me: false }];
+          await route.fulfill({ response: res, json: { ...(await res.json()), top: rows, pcTop: rows, eventTop: rows } });
+        });
+        await p.route("**/api/players/large", (route) => route.fulfill({ json: { id: "large", pseudo: "WWWWWWWWWWWWWWWW", best: 98765, rank: 1, count: 1234, pcBest: 98765, pcRank: 1234, pcCount: 2345, joinedAt: 1, lastAt: 1, now: 2, runs: 12345, played: 98765432, events: 12, eventBest: null, combo: 12, records: [], look: null } }));
+        await p.evaluate(() => document.getElementById("menuBoard").click());
+        await p.locator('#boardList li[data-id="large"]').waitFor({ timeout: WAIT_MS });
+        await look("classement");
+        await p.evaluate(() => document.querySelector('#boardList li[data-id="large"] .name').click());
+        await look("fiche");
+        const [title, close] = await p.evaluate(() => ["profileName", "closeBtn"].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
+        if (title.right > close.left) found.push("fiche, pseudo sous la croix");
+      } finally {
+        await context.close();
+      }
+      const fresh = await testPage(null, { width, height });
+      try {
+        await fresh.p.goto(BASE + "/");
+        await fresh.p.locator("#joinForm").waitFor({ timeout: WAIT_MS });
+        await wait(700);
+        found.push(...(await layoutFaults(fresh.p)).map((f) => "inscription, " + f));
+        await fresh.p.evaluate(() => document.getElementById("haveAccount").click());
+        await wait(700);
+        found.push(...(await layoutFaults(fresh.p)).map((f) => "code, " + f));
+      } finally {
+        await fresh.context.close();
+      }
+      if (found.length) throw new Error(found.slice(0, 6).join(" ; "));
+    });
+  }
+  await step("tuto quitté avec le bouton retour du téléphone : il ne reste pas par-dessus l'accueil", async () => {
+    const { context, p } = await testPage(await joinApi("Tuto" + hex(4)));
+    try {
+      await p.goto(BASE + "/");
+      await p.locator("#play").waitFor({ state: "visible", timeout: WAIT_MS });
+      await p.evaluate(() => localStorage.setItem("cv-succes", "{}"));
+      await p.reload();
+      await p.locator("#play").click({ timeout: WAIT_MS });
+      if (!(await p.locator("#tuto").isVisible())) throw new Error("pas de tuto à la première partie");
+      await p.evaluate(() => history.back());
+      await p.locator("#menu").waitFor({ state: "visible", timeout: WAIT_MS });
+      if (await p.locator("#tuto").isVisible()) throw new Error("tuto encore affiché sur l'accueil");
+    } finally {
+      await context.close();
+    }
+  });
+  await step("succès gagné dès le départ d'une partie, comme « Tartine de minuit » : annoncé à l'écran", async () => {
+    const { context, p } = await testPage(await joinApi("Minuit" + hex(4)));
+    try {
+      await p.addInitScript(() => {
+        const Real = Date;
+        window.Date = class extends Real {
+          getHours() {
+            return 0;
+          }
+        };
+      });
+      await p.goto(BASE + "/");
+      await p.locator("#play").click({ timeout: WAIT_MS });
+      await p.waitForFunction(() => window.__jeu.S.mode === "play", null, { timeout: WAIT_MS });
+      const toast = await p.evaluate(() => [document.getElementById("achToast").hidden, document.getElementById("achToast").textContent]);
+      if (toast[0] || !toast[1].includes("minuit")) throw new Error(JSON.stringify(toast));
+    } finally {
+      await context.close();
+    }
+  });
+  for (const [width, height] of [[1024, 768], [1280, 720], [1080, 1920]]) {
+    await step(`écran géant ${width}×${height} : longs pseudos et long nom d'event, rien ne sort de l'écran`, async () => {
+      const other = await browser.newPage({ viewport: { width, height }, serviceWorkers: "block" });
+      watch(other);
+      try {
+        await other.goto(BASE + "/ecran", { waitUntil: "networkidle" });
+        const out = await other.evaluate(() => {
+          const long = "W".repeat(16), row = (n) => `<li><span class="pos">${n}</span><span class="name">${long}</span><span class="val">987,65</span></li>`;
+          document.getElementById("list").innerHTML = Array.from({ length: 10 }, (_, i) => row(i + 1)).join("");
+          document.getElementById("live").hidden = false;
+          document.getElementById("feed").innerHTML = `<li><b>${long}</b> passe à 987,65 s</li>`.repeat(6);
+          const wide = document.querySelector("#list").getBoundingClientRect().width / innerWidth;
+          return { out: [...document.querySelectorAll(".wall *")].filter((el) => !el.closest("li") && el.getBoundingClientRect().right > innerWidth + 1).map((el) => el.id || el.className), wide };
+        });
+        if (out.out.length || out.wide < 0.5) throw new Error(JSON.stringify(out));
+      } finally {
+        await other.close();
+      }
+    });
+  }
   for (const path of ["/ecran", "/admin"]) {
     await step(`la page ${path} s'ouvre`, async () => {
       const other = await browser.newPage();

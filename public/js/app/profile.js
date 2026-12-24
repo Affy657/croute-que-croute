@@ -16,6 +16,7 @@ const $ = (id) => document.getElementById(id);
 /** @param {string} slot @param {string | null | undefined} kind */
 const wearable = (slot, kind) => (own(GEAR, kind)?.slot === slot ? kind : null);
 const ui = { name: $("profileName"), since: $("profileSince"), last: $("profileLast"), canvas: $("profileToast"), ranks: $("profileRanks"), body: $("profileBody") };
+const NAME_PX = 100, NAME_WIDE = 7.6;
 const ctx = ui.canvas.getContext("2d");
 /** @type {Toast} */
 const toast = { x: 0, y: 0, tilt: 0, thrust: 0.35, scars: [], spread: "butter", head: null, side: null, bread: null, aura: null };
@@ -169,9 +170,16 @@ function showToast(on) {
   ui.canvas.classList.toggle("off", !on);
 }
 
+/** @param {string} pseudo */
+function setName(pseudo) {
+  ui.name.textContent = pseudo;
+  ctx.font = `${NAME_PX}px ${getComputedStyle(ui.name).fontFamily}`;
+  ui.name.style.setProperty("--wide", String(Math.max(NAME_WIDE, ctx.measureText(pseudo).width / NAME_PX)));
+}
+
 /** @param {PlayerCard} c */
 function render(c) {
-  ui.name.textContent = c.pseudo;
+  setName(c.pseudo);
   ui.since.textContent = since(c.joinedAt);
   ui.last.textContent = c.lastAt ? "Dernière partie " + ago(c.now - c.lastAt) : "";
   ui.last.hidden = !c.lastAt;
@@ -224,7 +232,7 @@ function failed(missing, id, pseudo) {
 /** @param {string} id @param {string | undefined} pseudo */
 export async function openCard(id, pseudo) {
   shown = id;
-  ui.name.textContent = pseudo || "";
+  setName(pseudo || "");
   loading();
   try {
     const c = await call("GET", "/api/players/" + encodeURIComponent(id));
