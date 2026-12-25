@@ -73,6 +73,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 - Garnitures : 10 à gagner (`SPREADS`), Beurre et Nature gratuites (`free`). 1 attaque à couteaux sur 8 a un couteau garni (`RARE_CHANCE`), tiré parmi celles qui manquent au joueur (`spreadsDue`), dans tout `SPREADS` quand il les a toutes (une liste à part avait oublié la sauce du chef). La pâtée pour chien reste tirée tant qu'Ouaf manque : il faut en mourir, la frôler ne suffit pas. À 1 sur 10 et au hasard, les 10 demandaient 406 parties en moyenne, pour 145 au plus en une soirée. Le frôler ou mourir dessus la débloque, pas en entraînement.
 - Tenue : chapeau, côtés, pain, aura (`GEAR` dans `palette.js`). Chaque objet récompense un succès qui a un lien avec lui (`gear` dans `achievements.js`).
+- Les 4 emplacements sont toujours affichés dans « Skins », avec leur compte. Sans objet gagné, la ligne n'a pas de flèches.
 - Pains : seules les couleurs changent, même zone de touche. Hitbox : tartine ronde qui remplit pile la zone de touche (`HIT_R`).
 - Mains Six Seven : chiffres dessinés à la main, la police faisait du 7 un « ? ».
 - Auras : purement visuelles, dessinées avant les couverts pour n'en cacher aucun. Seule la moitié avant de l'anneau repasse sur la tartine, là où la tenue cache déjà les couverts.

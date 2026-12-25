@@ -1033,6 +1033,24 @@ try {
       await context.close();
     }
   });
+  await step("skins : un nouveau joueur voit toutes les catégories, sans flèches tant qu'elles sont vides", async () => {
+    const { context, p } = await freshPage(await joinApi("Vides" + hex(4)));
+    const rows = () => p.locator("#gearRows .gear-row").evaluateAll((list) => list.map((row) => ({
+      slot: row.dataset.slot, text: row.querySelector("p").textContent, shown: row.getBoundingClientRect().height > 0,
+      arrows: [...row.querySelectorAll("button")].filter((b) => getComputedStyle(b).visibility === "visible").length
+    })));
+    try {
+      for (const [query, arrows] of [["", 0], ["?accessoires=tous", 2]]) {
+        await p.goto(BASE + "/" + query);
+        await p.locator("#pickSkins").click({ timeout: WAIT_MS });
+        const seen = await rows();
+        if (seen.map((r) => r.slot).join() !== "head,side,bread,aura" || !seen.every((r) => r.shown && r.arrows === arrows && / 0\/[1-9]/.test(r.text) === !arrows)) throw new Error((query || "aucun objet") + " : " + JSON.stringify(seen));
+        if (await p.locator("#play").isVisible()) throw new Error("« Jouer » reste sous les catégories");
+      }
+    } finally {
+      await context.close();
+    }
+  });
   await step("clavier : choix de garniture ouvert puis Paramètres au clavier, le premier Échap revient", async () => {
     const { context, p } = await freshPage(await joinApi("Echap" + hex(4)));
     try {
