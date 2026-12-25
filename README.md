@@ -73,6 +73,7 @@ La musique et les bruitages ne sont pas dans le dépôt, le jeu marche sans.
 
 - Garnitures : 10 à gagner (`SPREADS`), Beurre et Nature gratuites (`free`). 1 attaque à couteaux sur 8 a un couteau garni (`RARE_CHANCE`), tiré parmi celles qui manquent au joueur (`spreadsDue`), dans tout `SPREADS` quand il les a toutes (une liste à part avait oublié la sauce du chef). La pâtée pour chien reste tirée tant qu'Ouaf manque : il faut en mourir, la frôler ne suffit pas. À 1 sur 10 et au hasard, les 10 demandaient 406 parties en moyenne, pour 145 au plus en une soirée. Le frôler ou mourir dessus la débloque, pas en entraînement.
 - Tenue : chapeau, côtés, pain, aura (`GEAR` dans `palette.js`). Chaque objet récompense un succès qui a un lien avec lui (`gear` dans `achievements.js`).
+- Les 4 emplacements sont toujours affichés dans « Skins », avec leur compte. Sans objet gagné, la ligne n'a pas de flèches.
 - Pains : seules les couleurs changent, même zone de touche. Hitbox : tartine ronde qui remplit pile la zone de touche (`HIT_R`).
 - Mains Six Seven : chiffres dessinés à la main, la police faisait du 7 un « ? ».
 - Auras : purement visuelles, dessinées avant les couverts pour n'en cacher aucun. Seule la moitié avant de l'anneau repasse sur la tartine, là où la tenue cache déjà les couverts.
@@ -571,7 +572,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
 | 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
-| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | 1 |
+| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | 2 |
 
 ## Erreurs des joueurs
 

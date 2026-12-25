@@ -176,23 +176,22 @@ export function openPicker(open) {
 }
 
 export function renderPicker() {
-  const list = owned(), gears = Object.keys(SLOTS).some((s) => gearOwned(s).length), spreads = list.length > 1;
   if (store.get(KEYS.outfitSeen) === null) store.set(KEYS.outfitSeen, outfitCount());
   const fresh = !pickerOpen && outfitCount() > seenCount();
-  ui.picker.hidden = needJoin() || (!spreads && !gears);
+  ui.picker.hidden = needJoin();
   ui.pickToast.setAttribute("aria-expanded", String(pickerOpen));
   ui.pickSkins.hidden = pickerOpen;
   ui.pickDot.hidden = !fresh;
   ui.pickSkins.setAttribute("aria-label", fresh ? "Skins, nouveau skin gagné" : "Skins");
-  ui.pickPrev.hidden = ui.pickNext.hidden = !pickerOpen || !spreads;
-  ui.pickLabel.hidden = !pickerOpen || !spreads;
+  ui.pickPrev.hidden = ui.pickNext.hidden = !pickerOpen;
+  ui.pickLabel.hidden = !pickerOpen;
   ui.pickName.textContent = SPREADS[chosen()].name;
-  ui.pickCount.textContent = list.length + "/" + Object.keys(SPREADS).length;
+  ui.pickCount.textContent = owned().length + "/" + Object.keys(SPREADS).length;
   ui.gearRows.hidden = !pickerOpen;
-  ui.menu.classList.toggle("dressing", pickerOpen && gears);
+  ui.menu.classList.toggle("dressing", pickerOpen);
   for (const row of ui.gearRows.children) {
     const slot = row.dataset.slot, kind = chosenGear(slot), n = gearOwned(slot).length, [name, count] = row.querySelectorAll("span");
-    row.hidden = !n;
+    for (const arrow of row.querySelectorAll("button")) arrow.disabled = !n;
     name.textContent = kind ? GEAR[kind].name : SLOTS[slot];
     count.textContent = n + "/" + gearTotal(slot);
   }

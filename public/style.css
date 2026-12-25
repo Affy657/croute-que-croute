@@ -525,6 +525,10 @@ a.note {
   outline-offset: 3px;
 }
 
+.pick-sm:disabled {
+  visibility: hidden;
+}
+
 .pick-name {
   position: absolute;
   top: var(--drop);
