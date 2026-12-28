@@ -750,7 +750,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 
 ### GitHub
 
-- `tests.yml` : types et trois niveaux de tests (7 min), à chaque pull request et à chaque envoi de code sur `master`. Jamais vu partir seul sur un envoi sur `master` : la mise en ligne le lance de toute façon. À la main : `gh workflow run tests.yml --ref <branche>`.
+- `tests.yml` : types et trois niveaux de tests (7 min), à chaque pull request et à chaque envoi de code sur `master`. La mise en ligne le relance. À la main : `gh workflow run tests.yml --ref <branche>`.
 - `safari.yml` : WebKit, profil iPhone (7 min), à la main ou par la mise en ligne.
 - `equite.yml` : robot et invariants en petit (2 min), à la main ou par la mise en ligne. Écrit aussi pour partir quand `public/js/game/`, `palette.js` ou le robot change.
 - `mise-en-ligne.yml` : la mise en ligne complète, sans PC et sans accord à donner. `gh workflow run mise-en-ligne.yml --ref master`, ou onglet Actions, « Mise en ligne », « Run workflow ». Trois temps, le premier échec arrête tout :
@@ -759,7 +759,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
   3. Le commit est envoyé sur la branche `production`. Cloudflare la surveille et lance `npm run livrer` : mêmes contrôles, migrations, `npm run deploy`. GitHub attend la nouvelle version (`npm run suivre`), la vérifie et pose le tag.
 - Branche `production` : écrite par ce passage seulement. Y pousser à la main met en ligne sans les tests de GitHub.
 - Une seule mise en ligne à la fois. En urgence pendant une soirée : depuis le PC.
-- Réglage chez Cloudflare (Workers, `croute-que-croute`, Settings, Builds) : dépôt relié, branche `production`, commande de mise en ligne `npm run livrer`, pas de commande de build, pas d'aperçu des autres branches. Le jeton est créé et gardé par Cloudflare, avec D1 en écriture ajouté pour les migrations : aucune clé de production sur GitHub.
+- Réglage chez Cloudflare (Workers, `croute-que-croute`, Settings, Builds) : dépôt relié, branche `production`, commande de mise en ligne `npm run livrer`, pas de commande de build, pas d'aperçu des autres branches. Le jeton « croute-que-croute build token » est créé et gardé par Cloudflare, D1 en écriture compris : aucune clé de production sur GitHub. Un build ne part que d'un nouveau commit sur `production` : renvoyer le même ne relance rien, le relancer depuis Deployments.
 - Les sons n'ont pas le droit d'être dans le dépôt : le passage les reprend sur le jeu en ligne et les compare aux empreintes de `scripts/sons.mjs`. Changer un son : noter sa nouvelle empreinte, puis mettre en ligne une fois depuis le PC.
 - Secours depuis le PC : les trois tests verts sur `master` (`gh workflow run tests.yml --ref master`, pareil pour `safari.yml` et `equite.yml`), `npm run db:remote`, puis `npm run deploy`.
 - Un envoi annule les tests en cours. Dépôt public : minutes gratuites.
