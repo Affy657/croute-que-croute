@@ -1,0 +1,70 @@
+name: Mise en ligne
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: mise-en-ligne
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  pret:
+    name: Prêt à partir
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Version, soirée et sons
+        run: npm run pret
+
+  tests:
+    name: Tests
+    needs: pret
+    uses: ./.github/workflows/tests.yml
+
+  safari:
+    name: Safari
+    needs: pret
+    uses: ./.github/workflows/safari.yml
+
+  equite:
+    name: Équité
+    needs: pret
+    uses: ./.github/workflows/equite.yml
+
+  production:
+    name: Production
+    needs: [tests, safari, equite]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Version, soirée et sons, de nouveau
+        run: npm run pret
+      - name: Envoi à Cloudflare, par la branche production
+        run: git push --force origin HEAD:refs/heads/production
+      - name: Attente de la version en ligne, puis vérification
+        run: npm run suivre
+      - name: Tag de la version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          git tag "$tag"
+          git push origin "$tag"

@@ -9,9 +9,10 @@ on:
     paths-ignore: ["README.md", "CLAUDE.md", ".claude/**", "affiches/**", "maquettes/**", "qr/**", "public/music/**", "public/sfx/**", "public/icons/**"]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

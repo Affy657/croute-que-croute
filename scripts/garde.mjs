@@ -11,6 +11,14 @@ export function newer(a, b) {
   return i >= 0 && x[i] > y[i];
 }
 
+export const LIVE_BRANCH = "production";
+export const onCloudflare = (env = process.env) => env.WORKERS_CI === "1";
+
+export function cloudProblem({ status, branch }) {
+  if (status.trim()) return "des changements ne sont pas enregistrés dans git.";
+  return branch === LIVE_BRANCH ? null : `Cloudflare ne met en ligne que la branche ${LIVE_BRANCH}.`;
+}
+
 export function gitProblem({ status, branch, ahead }) {
   if (status.trim()) return "des changements ne sont pas enregistrés dans git.";
   if (branch.trim() !== "master") return "on ne part que de master.";
@@ -69,4 +77,10 @@ export function offGitProblem(listing) {
   if (missing.length) why.push(`fichiers hors git absents, le jeu partirait sans son : ${missing.join(", ")}`);
   if (extra.length) why.push(`fichiers ignorés par git qui seraient servis en ligne : ${extra.join(", ")}`);
   return why.length ? why.join(". ") + "." : null;
+}
+
+export function summary({ number, online, migrations }) {
+  let base = "Migrations de la base : liste illisible, regarder le dossier migrations";
+  if (migrations) base = migrations.length ? `Migrations de la base : ${migrations.join(", ")}` : "Aucune migration de la base";
+  return `## Version ${number}\n\n- En ligne maintenant : ${online}\n- ${base}`;
 }
