@@ -61,10 +61,15 @@ jobs:
         run: npm run pret
       - name: Envoi à Cloudflare, par la branche production
         run: git push --force origin HEAD:refs/heads/production
-      - name: Attente de la version en ligne, puis vérification
+      - name: Attente de la version en ligne
+        id: suivi
         run: npm run suivre
       - name: Tag de la version
         run: |
           tag="v$(node -p "require('./package.json').version")"
           git tag "$tag"
           git push origin "$tag"
+      - name: Vérification du site
+        env:
+          EN_LIGNE: ${{ steps.suivi.outputs.version }}
+        run: npm run verif -- "$EN_LIGNE"

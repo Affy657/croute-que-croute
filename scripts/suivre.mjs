@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
 const PROD = "https://croute-que-croute.tartine-sauvage.workers.dev";
 const TRIES = 80, GAP_MS = 15000;
@@ -21,4 +21,4 @@ if (!ours(online)) {
   process.exit(1);
 }
 console.log(`Version en ligne : ${online}`);
-execFileSync("node", ["scripts/verif.mjs", online], { stdio: "inherit" });
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `version=${online}\n`);

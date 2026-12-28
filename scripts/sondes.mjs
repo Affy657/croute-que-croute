@@ -34,6 +34,15 @@ export async function fakeRun(base, version, ask = fetch) {
   return res ? res.status : 0;
 }
 
+export async function settledRun(base, version, { ask = fetch, tries = 10, pause = () => new Promise((ok) => setTimeout(ok, 3000)) } = {}) {
+  let status = await fakeRun(base, version, ask);
+  for (let i = 1; i < tries && status === 426; i++) {
+    await pause();
+    status = await fakeRun(base, version, ask);
+  }
+  return status;
+}
+
 export async function domainProblem(base, ask = fetch) {
   const options = { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(DOMAIN_MS) };
   const board = await ask(`${base}/api/board?verif=${Date.now()}`, options).then((r) => (r.ok ? r.json() : null)).catch(() => null);

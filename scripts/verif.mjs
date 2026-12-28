@@ -1,4 +1,4 @@
-import { brokenOf, domainProblem, fakeRun, pingLive, socketUrl, SOUNDS, verdict } from "./sondes.mjs";
+import { brokenOf, domainProblem, pingLive, settledRun, socketUrl, SOUNDS, verdict } from "./sondes.mjs";
 
 const PROD = "https://croute-que-croute.tartine-sauvage.workers.dev";
 const DOMAIN = "https://croute-que-croute.tartinesauvage.fr";
@@ -55,7 +55,7 @@ check(`les ${SOUNDS.length} sons répondent`, !mute.length, mute.join(", "));
 const live = await pingLive(socketUrl(PROD));
 check("direct (/api/live) : ping et pong", !live, live || "");
 
-const refused = await fakeRun(PROD, v.board?.version ?? "");
+const refused = await settledRun(PROD, v.board?.version ?? "");
 check("envoi de partie avec un faux jeton refusé (401)", refused === 401, String(refused));
 
 warn(`adresse ${DOMAIN}`, await domainProblem(DOMAIN));

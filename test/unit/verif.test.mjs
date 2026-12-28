@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { brokenOf, domainProblem, fakeRun, pingLive, socketUrl, SOUNDS, verdict } from "../../scripts/sondes.mjs";
+import { brokenOf, domainProblem, fakeRun, pingLive, settledRun, socketUrl, SOUNDS, verdict } from "../../scripts/sondes.mjs";
 
 const BASE = "https://exemple.test";
 
@@ -123,4 +123,15 @@ test("vérification : l'adresse .fr ne peut qu'avertir, et le script n'écrit ri
 test("vérification : ni son ni direct ni faux envoi ne sont oubliés", () => {
   const verif = readFileSync("scripts/verif.mjs", "utf8");
   for (const step of ['get(p, "HEAD")', "await pingLive(socketUrl(PROD))", "refused === 401", "!mute.length"]) assert.ok(verif.includes(step), step);
+});
+
+test("vérification : une copie du serveur encore sur l'ancienne version (426) est redemandée, une autre réponse non", async () => {
+  const run = async (answers, tries) => {
+    let asked = 0;
+    const status = await settledRun(BASE, "1.0.0+abc", { ask: async () => new Response(null, { status: answers[Math.min(asked++, answers.length - 1)] }), tries, pause: async () => {} });
+    return [status, asked];
+  };
+  assert.deepEqual(await run([426, 426, 401], 10), [401, 3]);
+  assert.deepEqual(await run([426], 4), [426, 4]);
+  assert.deepEqual(await run([200, 401], 10), [200, 1]);
 });

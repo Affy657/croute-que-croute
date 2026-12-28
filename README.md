@@ -572,7 +572,7 @@ Pour retrouver son compte sur un nouvel appareil sans code. Lier ou délier : Pa
 | 1.10 | 23/12 | icônes sur les boutons, onglets et Paramètres, « Event » à la place de « Soirée », mini tuto avant la première partie, étoile au classement pour qui a tous les succès, croix sur le classement, accueil du téléphone couché, carte « Autre appareil » plus claire | |
 | 1.11 | 23/12 | page admin refaite pour le téléphone et le PC, fiche par joueur, filtres, « Terminer maintenant » ; écran de chargement avec la nouvelle tartine ; succès de survie à 100 s au plus, Premiers pas retiré | |
 | 1.12 | 23/12 | admin : « C'est vérifié » lève l'alerte d'un record à vérifier | |
-| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | 3 |
+| 1.13 | 24/12 | 35e succès Toute nue, tous les succès faisables en un event : podium pour Tartine d'or, frôlés enchaînés à 4 et 8, Tartine de minuit dès 22 h, garnitures et surprises du ciel manquantes plus fréquentes ; ciel visible avec les animations réduites | 4 |
 
 ## Erreurs des joueurs
 
@@ -688,7 +688,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `npm test` ou `npm run test:unit` : le code du téléphone, sans serveur (4 s).
 - `npm run test:api` (`test/api.mjs`, avec `player.mjs` et `admin.mjs`, 1 min) : chaque route, cas normal et refus, sur une base neuve à part, port 8790 (`TEST_PORT` pour un autre). Les limites par minute comptent par minute d'horloge : pour déclencher un refus à coup sûr, envoyer plus de deux fois la limite, sinon le test échoue quand la minute change au milieu.
 - `npm run test:navigateur` (`test/navigateur.mjs`, Playwright, Edge sous Windows, Chromium sur GitHub, 3 min) : parcours complet joueur, écran géant, admin, sans erreur de console ni fichier manquant (sauf la musique et les bruitages). Le test ajoute à `run.js` une poignée `window.__jeu`, dans son navigateur seulement.
-- `npm run equite` (`test/fairness.mjs`, 4 min) : le robot parfait. `npm run verif` : la prod (réessaie 30 s après une mise en ligne).
+- `npm run equite` (`test/fairness.mjs`, 4 min) : le robot parfait. `npm run verif` : la prod (réessaie 30 s après une mise en ligne, le temps que Cloudflare diffuse la version partout).
 
 ### Pièges WebKit
 
@@ -756,7 +756,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 - `mise-en-ligne.yml` : la mise en ligne complète, sans PC et sans accord à donner. `gh workflow run mise-en-ligne.yml --ref master`, ou onglet Actions, « Mise en ligne », « Run workflow ». Trois temps, le premier échec arrête tout :
   1. « Prêt à partir » (`npm run pret`) : `master`, version montée, pas de soirée proche, sons intacts. Le résumé donne la version et les migrations qui vont partir.
   2. Tests, Safari et Équité, tous les trois à chaque fois.
-  3. Le commit est envoyé sur la branche `production`. Cloudflare la surveille et lance `npm run livrer` : mêmes contrôles, migrations, `npm run deploy`. GitHub attend la nouvelle version (`npm run suivre`), la vérifie et pose le tag.
+  3. Le commit est envoyé sur la branche `production`. Cloudflare la surveille et lance `npm run livrer` : mêmes contrôles, migrations, `npm run deploy`. GitHub attend la nouvelle version (`npm run suivre`), pose le tag et vérifie le site.
 - Branche `production` : écrite par ce passage seulement. Y pousser à la main met en ligne sans les tests de GitHub.
 - Une seule mise en ligne à la fois. En urgence pendant une soirée : depuis le PC.
 - Réglage chez Cloudflare (Workers, `croute-que-croute`, Settings, Builds) : dépôt relié, branche `production`, commande de mise en ligne `npm run livrer`, pas de commande de build, pas d'aperçu des autres branches. Le jeton « croute-que-croute build token » est créé et gardé par Cloudflare, D1 en écriture compris : aucune clé de production sur GitHub. Un build ne part que d'un nouveau commit sur `production` : renvoyer le même ne relance rien, le relancer depuis Deployments.
