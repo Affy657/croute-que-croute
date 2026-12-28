@@ -1052,7 +1052,7 @@ try {
     }
   });
   await step("clavier : choix de garniture ouvert puis Paramètres au clavier, le premier Échap revient", async () => {
-    const { context, p } = await freshPage(await joinApi("Echap" + hex(4)));
+    const { context, p } = await freshPage(await joinApi("Echap" + hex(4)), { width: 390, height: 844 });
     try {
       await p.goto(BASE + "/?garnitures=toutes");
       await p.locator("#pickToast").click({ timeout: WAIT_MS });
