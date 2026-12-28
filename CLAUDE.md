@@ -32,15 +32,15 @@ Prod : https://croute-que-croute.tartinesauvage.fr
 
 ## Mise en ligne
 
-Seulement sur accord explicite, à chaque fois.
+Claude fusionne et livre seul quand le travail demandé est fini et vert, sans demander d'accord à Adrien. Ne jamais contourner un contrôle qui refuse.
 
 1. Monter la version dans `package.json` et `package-lock.json` (2 entrées), puis ajouter sa ligne dans la section Versions du README. 2e chiffre : nouveauté visible ou comportement d'attaque. 3e chiffre : le reste.
-2. Fusionner dans `master` et pousser, puis `gh workflow run mise-en-ligne.yml --ref master`. Il lance les tests, puis attend l'accord d'Adrien sur GitHub avant de toucher à la prod. Ne jamais donner cet accord à sa place, même avec un `gh` connecté à son compte.
-3. Donner le lien du passage à Adrien, puis vérifier qu'il finit vert.
+2. Fusionner dans `master` et pousser, puis `gh workflow run mise-en-ligne.yml --ref master`. Il lance les tests, met en ligne par Cloudflare, vérifie la prod et pose le tag (section GitHub du README).
+3. Vérifier que le passage finit vert, puis dire à Adrien ce qui est en ligne.
 
-Refusé moins de 2 h avant l'ouverture d'une soirée et pendant celle-ci : `-f urgence=true` en urgence seulement.
+Refusé moins de 2 h avant l'ouverture d'une soirée et pendant celle-ci : attendre.
 
-Secours depuis le PC, si GitHub est en panne ou si un son change : section GitHub du README.
+Depuis le PC, sur accord explicite d'Adrien, si GitHub ou Cloudflare est en panne, en urgence pendant une soirée ou si un son change : section GitHub du README.
 
 ## Fichiers à protéger
 

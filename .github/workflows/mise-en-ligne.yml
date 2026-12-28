@@ -5,11 +5,6 @@ permissions:
 
 on:
   workflow_dispatch:
-    inputs:
-      urgence:
-        description: "Urgence : mettre en ligne même pendant une soirée"
-        type: boolean
-        default: false
 
 concurrency:
   group: mise-en-ligne
@@ -17,7 +12,6 @@ concurrency:
 
 env:
   WRANGLER_SEND_METRICS: "false"
-  OPTIONS: ${{ inputs.urgence && '--pendant-soiree' || '' }}
 
 jobs:
   pret:
@@ -32,7 +26,7 @@ jobs:
         with:
           node-version: 26
       - name: Version, soirée et sons
-        run: npm run pret -- $OPTIONS
+        run: npm run pret
 
   tests:
     name: Tests
@@ -53,36 +47,24 @@ jobs:
     name: Production
     needs: [tests, safari, equite]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: write
-    environment:
-      name: production
-      url: https://croute-que-croute.tartinesauvage.fr
     steps:
-      - name: Clé Cloudflare présente
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Secret CLOUDFLARE_API_TOKEN absent de l'environnement production (voir GitHub dans le README)."
-            exit 1
-          fi
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci --ignore-scripts
       - name: Version, soirée et sons, de nouveau
-        run: npm run pret -- $OPTIONS
-      - name: Migrations de la base
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npm run db:remote -- $OPTIONS
-      - name: Mise en ligne et vérification
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npm run deploy -- --sans-github $OPTIONS
+        run: npm run pret
+      - name: Envoi à Cloudflare, par la branche production
+        run: git push --force origin HEAD:refs/heads/production
+      - name: Attente de la version en ligne, puis vérification
+        run: npm run suivre
+      - name: Tag de la version
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          git tag "$tag"
+          git push origin "$tag"

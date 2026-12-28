@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { blocked, CHECKS, checkFailed, drift, gitProblem, ignoredPaths, newer, NO_GITHUB, offGitProblem, stillValid, watchedPaths } from "./garde.mjs";
+import { blocked, CHECKS, checkFailed, cloudProblem, drift, gitProblem, ignoredPaths, newer, NO_GITHUB, offGitProblem, onCloudflare, stillValid, watchedPaths } from "./garde.mjs";
 import { soundProblem } from "./sons.mjs";
 
 const PROD = "https://croute-que-croute.tartine-sauvage.workers.dev";
@@ -25,7 +25,9 @@ const quiet = (cmd) => {
 const { version: number } = JSON.parse(readFileSync("package.json", "utf8"));
 if (!NUMBER.test(number || "")) stop(`numéro de version illisible dans package.json : ${number}.`);
 
-const dirty = gitProblem({ status: run("git status --porcelain"), branch: run("git rev-parse --abbrev-ref HEAD"), ahead: run("git rev-list --count origin/master..HEAD") });
+const dirty = onCloudflare()
+  ? cloudProblem({ status: run("git status --porcelain"), branch: process.env.WORKERS_CI_BRANCH })
+  : gitProblem({ status: run("git status --porcelain"), branch: run("git rev-parse --abbrev-ref HEAD"), ahead: run("git rev-list --count origin/master..HEAD") });
 if (dirty) stop(dirty);
 const offGit = offGitProblem(run("git ls-files --others --ignored --exclude-standard public"));
 if (offGit) stop(offGit);
@@ -46,7 +48,7 @@ for (const [cmd, why] of [["npm run check", "la vérification des types échoue"
   }
 }
 if (process.argv.includes(NO_GITHUB)) {
-  console.error(process.env.GITHUB_ACTIONS ? "Tests, Safari et Équité : verts plus haut dans ce passage." : "Tests de GitHub, Safari et Équité pas vérifiés (" + NO_GITHUB + ").");
+  console.error(onCloudflare() ? "Tests, Safari et Équité : passés sur GitHub avant l'envoi à Cloudflare." : "Tests de GitHub, Safari et Équité pas vérifiés (" + NO_GITHUB + ").");
 } else {
   const head = run("git rev-parse HEAD").trim();
   const workflow = (file) => readFileSync(`.github/workflows/${file}`, "utf8");
@@ -85,7 +87,7 @@ try {
   execSync(`npx wrangler deploy --var APP_VERSION:${version} --var APP_PREVIOUS:${board.version}`, { stdio: "inherit" });
   console.log(`Version en ligne : ${version}`);
   try {
-    execSync(`git tag v${number} && git push -q origin v${number}`, { stdio: "inherit" });
+    if (!onCloudflare()) execSync(`git tag v${number} && git push -q origin v${number}`, { stdio: "inherit" });
   } catch {
     console.error(`Tag v${number} pas créé ou pas envoyé : le faire à la main.`);
   }

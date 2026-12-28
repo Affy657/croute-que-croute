@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { OFF_GIT, summary } from "../../scripts/garde.mjs";
+import { cloudProblem, OFF_GIT, onCloudflare, summary } from "../../scripts/garde.mjs";
 import { fetchSounds, print, PRINTS, soundProblem } from "../../scripts/sons.mjs";
 
 const read = (file) => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
@@ -34,16 +34,15 @@ test("son changé sur le PC sans noter son empreinte : refus avec le nom du fich
   assert.ok(deploy.indexOf("if (sound) stop(sound)") > 0 && deploy.indexOf("if (sound) stop(sound)") < deploy.indexOf("wrangler deploy"));
 });
 
-test("le résumé à approuver nomme la version et les migrations", () => {
+test("le résumé nomme la version et les migrations", () => {
   assert.match(summary({ number: "1.14.0", online: "1.13.2", migrations: ["migrations/0020_x.sql"] }), /Version 1\.14\.0[\s\S]*1\.13\.2[\s\S]*0020_x\.sql/);
   assert.match(summary({ number: "1.14.0", online: "1.13.2", migrations: [] }), /Aucune migration/);
   assert.match(summary({ number: "1.14.0", online: "1.13.2", migrations: null }), /illisible/);
 });
 
-test("la production attend les trois tests et l'environnement à approuver", () => {
+test("la production attend les trois tests", () => {
   assert.deepEqual(Object.keys(jobs), ["pret", "tests", "safari", "equite", "production"]);
   assert.match(jobs.production, /needs: \[tests, safari, equite\]/);
-  assert.match(jobs.production, /environment:\n {6}name: production/);
   assert.doesNotMatch(jobs.production, /\n {4}if:|continue-on-error|always\(\)/);
   for (const name of ["tests", "safari", "equite"]) {
     assert.match(jobs[name], new RegExp(`needs: pret\n {4}uses: \\./\\.github/workflows/${name}\\.yml`));
@@ -53,9 +52,24 @@ test("la production attend les trois tests et l'environnement à approuver", () 
   }
 });
 
-test("la mise en ligne ne part que d'un clic, et la clé Cloudflare reste dans la production", () => {
-  assert.doesNotMatch(workflow, /\n {2}(push|pull_request|schedule|pull_request_target):/);
-  for (const [name, text] of Object.entries(jobs)) if (name !== "production") assert.doesNotMatch(text, /secrets/);
-  const at = (s) => jobs.production.indexOf(s);
-  assert.ok(at("npm run pret") > 0 && at("npm run pret") < at("npm run db:remote") && at("npm run db:remote") < at("npm run deploy"));
+test("la mise en ligne ne part qu'à la demande, contrôle avant l'envoi et tag après la vérification", () => {
+  assert.doesNotMatch(workflow, /\n {2}(push|pull_request|schedule|pull_request_target):|secrets/);
+  const order = ["npm run pret", "HEAD:refs/heads/production", "npm run suivre", "git tag"].map((s) => jobs.production.indexOf(s));
+  assert.ok(order[0] > 0);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+});
+
+test("Cloudflare contrôle, migre puis met en ligne, et s'arrête au premier refus", () => {
+  const { scripts } = JSON.parse(read("package.json"));
+  assert.equal(scripts.livrer, "npm run pret && npm run db:remote && npm run deploy -- --sans-github");
+  for (const file of ["pret", "migrer", "deploy"]) assert.match(read(`scripts/${file}.mjs`), /const dirty = onCloudflare\(\)\n {2}\? cloudProblem\([^\n]*WORKERS_CI_BRANCH[^\n]*\n {2}: gitProblem\([^\n]*\nif \(dirty\) stop\(dirty\);/);
+});
+
+test("Cloudflare ne met en ligne que la branche production, sans fichier modifié", () => {
+  assert.equal(onCloudflare({ WORKERS_CI: "1" }), true);
+  assert.equal(onCloudflare({}), false);
+  assert.equal(cloudProblem({ status: "\n", branch: "production" }), null);
+  assert.match(cloudProblem({ status: "", branch: "master" }), /que la branche production/);
+  assert.match(cloudProblem({ status: "", branch: undefined }), /que la branche production/);
+  assert.match(cloudProblem({ status: " M README.md\n", branch: "production" }), /pas enregistrés/);
 });

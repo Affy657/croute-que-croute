@@ -1,7 +1,7 @@
 {
   "name": "croute-que-croute",
   "private": true,
-  "version": "1.13.2",
+  "version": "1.13.3",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -13,6 +13,8 @@
     "seed": "node scripts/seed.mjs",
     "db:remote": "node scripts/migrer.mjs",
     "pret": "node scripts/pret.mjs",
+    "livrer": "npm run pret && npm run db:remote && npm run deploy -- --sans-github",
+    "suivre": "node scripts/suivre.mjs",
     "deploy": "node scripts/deploy.mjs",
     "icons": "node scripts/icons.mjs",
     "qr": "node scripts/qr.mjs",

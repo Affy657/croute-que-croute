@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { blocked, gitProblem, newer, summary } from "./garde.mjs";
+import { blocked, cloudProblem, gitProblem, newer, onCloudflare, summary } from "./garde.mjs";
 import { fetchSounds } from "./sons.mjs";
 
 const PROD = "https://croute-que-croute.tartine-sauvage.workers.dev";
@@ -12,7 +12,9 @@ const stop = (why) => {
   process.exit(1);
 };
 
-const dirty = gitProblem({ status: git("status", "--porcelain"), branch: git("rev-parse", "--abbrev-ref", "HEAD"), ahead: git("rev-list", "--count", "origin/master..HEAD") });
+const dirty = onCloudflare()
+  ? cloudProblem({ status: git("status", "--porcelain"), branch: process.env.WORKERS_CI_BRANCH })
+  : gitProblem({ status: git("status", "--porcelain"), branch: git("rev-parse", "--abbrev-ref", "HEAD"), ahead: git("rev-list", "--count", "origin/master..HEAD") });
 if (dirty) stop(dirty);
 const board = await fetch(PROD + "/api/board").then((r) => (r.ok ? r.json() : null)).catch(() => null);
 if (!board) stop("impossible de savoir si une soirée est ouverte.");
