@@ -72,6 +72,7 @@ export function offGitProblem(listing) {
 }
 
 export function summary({ number, online, migrations }) {
-  const base = migrations ? (migrations.length ? `Migrations de la base : ${migrations.join(", ")}` : "Aucune migration de la base") : "Migrations de la base : liste illisible, regarder le dossier migrations";
+  let base = "Migrations de la base : liste illisible, regarder le dossier migrations";
+  if (migrations) base = migrations.length ? `Migrations de la base : ${migrations.join(", ")}` : "Aucune migration de la base";
   return `## Version ${number}\n\n- En ligne maintenant : ${online}\n- ${base}`;
 }

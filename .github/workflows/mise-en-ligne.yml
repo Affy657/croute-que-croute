@@ -75,7 +75,7 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Version, soirée et sons, de nouveau
         run: npm run pret -- $OPTIONS
       - name: Migrations de la base
