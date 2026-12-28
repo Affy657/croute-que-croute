@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 export const PRINTS = {
   "public/music/theme.m4a": "6c4a26c3f785f8c72a5d7ef5c03a5011ec42e4ffa73d893f45293abbc4113004",
@@ -25,4 +27,11 @@ export async function fetchSounds(base, ask = fetch, prints = PRINTS) {
     if (print(got[file]) !== want) throw new Error(`${file} : le son en ligne n'a pas l'empreinte notée dans scripts/sons.mjs. Son changé : mettre en ligne une fois depuis le PC.`);
   }
   return got;
+}
+
+export function saveSounds(sounds, root = ".") {
+  for (const [file, bytes] of Object.entries(sounds)) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), bytes);
+  }
 }

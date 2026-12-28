@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { blocked, cloudProblem, gitProblem, newer, onCloudflare, summary } from "./garde.mjs";
-import { fetchSounds } from "./sons.mjs";
+import { fetchSounds, saveSounds } from "./sons.mjs";
 
 const PROD = "https://croute-que-croute.tartine-sauvage.workers.dev";
 const FULL = /^\d+\.\d+\.\d+\+[0-9a-f]+$/;
@@ -26,7 +26,7 @@ const [online, commit] = board.version.split("+");
 if (!newer(number, online)) stop(`la version ${online} est en ligne et package.json dit ${number} : monter le numéro (voir Versions dans le README).`);
 
 try {
-  for (const [file, bytes] of Object.entries(await fetchSounds(PROD))) writeFileSync(file, bytes);
+  saveSounds(await fetchSounds(PROD));
 } catch (e) {
   stop(e.message);
 }
