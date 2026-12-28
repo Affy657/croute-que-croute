@@ -64,9 +64,9 @@ test("la production attend les trois tests", () => {
   }
 });
 
-test("la mise en ligne ne part qu'à la demande, contrôle avant l'envoi et tag après la vérification", () => {
+test("la mise en ligne ne part qu'à la demande, contrôle avant l'envoi et vérification à la fin", () => {
   assert.doesNotMatch(workflow, /\n {2}(push|pull_request|schedule|pull_request_target):|secrets/);
-  const order = ["npm run pret", "HEAD:refs/heads/production", "npm run suivre", "git tag"].map((s) => jobs.production.indexOf(s));
+  const order = ["npm run pret", "HEAD:refs/heads/production", "npm run suivre", "git tag", "npm run verif"].map((s) => jobs.production.indexOf(s));
   assert.ok(order[0] > 0);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
