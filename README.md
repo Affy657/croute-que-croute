@@ -749,7 +749,7 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 
 ### GitHub
 
-- `tests.yml` : types et trois niveaux de tests (3 min). Le fichier le demande à chaque envoi de code sur `master` et à chaque pull request, mais sur le dépôt public un envoi sur `master` ne l'a encore jamais lancé, et la cause n'est pas dans le fichier. À la main : `gh workflow run tests.yml --ref <branche>`. La mise en ligne le lance aussi.
+- `tests.yml` : types et trois niveaux de tests (7 min), à chaque pull request et à chaque envoi de code sur `master`. Jamais vu partir seul sur un envoi sur `master` : la mise en ligne le lance de toute façon. À la main : `gh workflow run tests.yml --ref <branche>`.
 - `safari.yml` : WebKit, profil iPhone (7 min), à la main ou par la mise en ligne.
 - `equite.yml` : robot et invariants en petit (2 min), à la main ou par la mise en ligne. Écrit aussi pour partir quand `public/js/game/`, `palette.js` ou le robot change.
 - `mise-en-ligne.yml` : la mise en ligne complète, sans PC. Onglet Actions, « Mise en ligne », « Run workflow », ou `gh workflow run mise-en-ligne.yml --ref master`. Quatre temps :
