@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { cloudProblem, OFF_GIT, onCloudflare, summary } from "../../scripts/garde.mjs";
-import { fetchSounds, print, PRINTS, soundProblem } from "../../scripts/sons.mjs";
+import { fetchSounds, print, PRINTS, saveSounds, soundProblem } from "../../scripts/sons.mjs";
 
 const read = (file) => readFileSync(file, "utf8").replaceAll("\r\n", "\n");
 const workflow = read(".github/workflows/mise-en-ligne.yml");
@@ -24,6 +26,16 @@ test("sons repris en ligne depuis la racine du site", async () => {
 test("son en ligne absent ou différent : la mise en ligne s'arrête", async () => {
   await assert.rejects(fetchSounds("https://exemple.test", site({ "/sfx/a.mp3": "a" }), TWO), /b\.m4a : réponse 404/);
   await assert.rejects(fetchSounds("https://exemple.test", site({ "/sfx/a.mp3": "autre", "/music/b.m4a": "b" }), TWO), /a\.mp3 : le son en ligne/);
+});
+
+test("sons rangés dans un clone neuf, où leurs dossiers n'existent pas", () => {
+  const root = mkdtempSync(join(tmpdir(), "sons-"));
+  try {
+    saveSounds({ "public/sfx/a.mp3": Buffer.from("a") }, root);
+    assert.equal(readFileSync(join(root, "public/sfx/a.mp3"), "utf8"), "a");
+  } finally {
+    rmSync(root, { recursive: true });
+  }
 });
 
 test("son changé sur le PC sans noter son empreinte : refus avec le nom du fichier", () => {
