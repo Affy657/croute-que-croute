@@ -330,8 +330,8 @@ Push sur le téléphone, même jeu fermé. Paramètres, carte « Notifications �
 - En local (`LOCAL`), son coupé à chaque chargement.
 - Bruitages Mixkit : `public/sfx/`, hors git car leur licence interdit de les redistribuer avec le code source. À remettre avant de déployer depuis un autre PC. `SOUNDS` dans `audio.js`.
 - Bruitages téléchargés au chargement, et ceux qui manquent encore redemandés au début de chaque partie (`loadSounds`). Gardés hors ligne par `sw.js` (`SFX`).
-- Musique : `public/music/theme.m4a` ou `.mp3`, hors git : à remettre avant de déployer depuis un autre PC. Crédit dans `MUSIC_CREDIT`.
-- Changer : remplacer le fichier, `MUSIC_CREDIT` et `MUSIC_PARTS` (`[[0, durée]]` pour tout jouer), puis `npm run deploy`.
+- Musique : `public/music/theme.m4a` ou `.mp3`, hors git : à remettre avant de déployer depuis un autre PC (GitHub reprend les sons en ligne, voir GitHub). Crédit dans `MUSIC_CREDIT`.
+- Changer : remplacer le fichier, son empreinte dans `scripts/sons.mjs`, `MUSIC_CREDIT` et `MUSIC_PARTS` (`[[0, durée]]` pour tout jouer), puis `npm run deploy`.
 - Elle ne joue qu'en partie et repart du début, pour suivre la difficulté. Hors partie, 2 s d'aperçu quand on lâche le curseur.
 - Coupes calées sur 172 BPM, approximatives (`MUSIC_PARTS`). Passages recollés en mémoire et joués par une seule source (`stitch`) : aucun saut.
 - À la mort, « sous l'eau » puis extinction (2,5 s). Recalage sur le chrono au-delà de 1,5 s d'écart, toutes les 5 s au plus (`DRIFT`) : mieux vaut un petit décalage qu'un saut.
@@ -627,7 +627,7 @@ Après :
 - Général : 1 000 premiers en mémoire, au-delà la place se compte. Soirée : 1 000 premiers aussi, seul le nombre de joueurs se compte au-delà (`eventCount`), et un joueur après le 1 000e n'a pas de place.
 - Lectures : `npx wrangler d1 insights croute-que-croute --timePeriod 1d --sort-type sum --sort-by reads --limit 8`. Erreurs serveur : 3 jours dans Cloudflare, `npx wrangler tail` en direct.
 - Non retenu : cache partagé en Durable Object (quota à peu près consommé par une soirée).
-- Node 26 (LTS), écrit dans les 3 fichiers de `.github/workflows/` : Dependabot ne le monte pas.
+- Node 26 (LTS), écrit dans les 4 fichiers de `.github/workflows/` : Dependabot ne le monte pas.
 
 ### Design
 
@@ -671,8 +671,9 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 | `npm run db:local` | Créer la base locale (à refaire après une migration) |
 | `npm run seed` | Remplir la base locale, jamais en ligne. Donne un lien `?jeton=`. `--soiree` : une soirée en cours. `--persist-to <dossier>` : une autre base |
 | `npm run dev` | Jeu sur http://localhost:8787. Dans l'app Claude, `.claude/launch.json` l'ouvre au wifi |
+| `npm run pret` | Premier contrôle de la mise en ligne par GitHub, et sons repris sur le jeu en ligne (voir GitHub) |
 | `npm run db:remote` | Migrations en ligne, avant `npm run deploy` (`scripts/migrer.mjs`). Refuse si : git pas à jour, hors de `master`, pas envoyé, prod sans réponse, soirée ouverte, 15 s de marge, ou soirée qui ouvre dans moins de 2 h. `-- --pendant-soiree` en urgence |
-| `npm run deploy` | Mettre en ligne, puis `npm run verif`. Si la vérification échoue, la version reste en ligne et la commande sort en échec. Refuse si : git pas à jour, hors de `master`, pas envoyé, fichiers hors git de `public/` absents ou en trop (`wrangler` envoie tout `public/`, attendus : `theme.m4a` et les 5 bruitages), `node_modules` en retard (arrêter le serveur, `npm ci`), types ou tests en échec, Tests, Safari ou Équité pas verts, migration manquante, prod anormale, version pas montée, soirée ouverte, 15 s de marge, ou soirée qui ouvre dans moins de 2 h (`scripts/garde.mjs`) |
+| `npm run deploy` | Mettre en ligne, puis `npm run verif`. Si la vérification échoue, la version reste en ligne et la commande sort en échec. Refuse si : git pas à jour, hors de `master`, pas envoyé, fichiers hors git de `public/` absents ou en trop (`wrangler` envoie tout `public/`, attendus : `theme.m4a` et les 5 bruitages), son qui n'a pas l'empreinte de `scripts/sons.mjs`, `node_modules` en retard (arrêter le serveur, `npm ci`), types ou tests en échec, Tests, Safari ou Équité pas verts, migration manquante, prod anormale, version pas montée, soirée ouverte, 15 s de marge, ou soirée qui ouvre dans moins de 2 h (`scripts/garde.mjs`) |
 | Options de `deploy` | `-- --pendant-soiree` en urgence, `-- --sans-github` si GitHub ne répond pas. Un commit README ou images garde le résultat d'avant. Un passage d'Équité reste valable tant qu'aucun fichier de ses `paths` n'a changé |
 | `npm run verif` | Prod en lecture seule : versions, pages, 6 sons, connexion en direct (ping et pong), faux envoi de partie qui doit répondre 401. L'adresse `.fr` ne donne qu'un avertissement, qui ne compte pas comme échec. `npm run verif -- 0.46.1+373facb` exige cette version |
 | `npm run icons`, `npm run qr` | Regénérer icônes et QR codes |
@@ -748,9 +749,18 @@ Seulement en local (`shared/local.js`), téléphone sur le wifi compris.
 
 ### GitHub
 
-- `tests.yml` : types et trois niveaux de tests (3 min). Le fichier le demande à chaque envoi de code sur `master` et à chaque pull request, mais sur le dépôt public un envoi sur `master` ne l'a encore jamais lancé, et la cause n'est pas dans le fichier. Avant une mise en ligne : `gh workflow run tests.yml --ref master`.
-- `safari.yml` : à la main avant chaque mise en ligne, `gh workflow run safari.yml --ref master`. `npm run deploy` exige qu'il soit vert.
-- `equite.yml` : robot et invariants en petit, quand `public/js/game/`, `palette.js` ou le robot change (4 min). `npm run deploy` exige qu'il soit vert : sans passage valable, `gh workflow run equite.yml --ref master`.
+- `tests.yml` : types et trois niveaux de tests (3 min). Le fichier le demande à chaque envoi de code sur `master` et à chaque pull request, mais sur le dépôt public un envoi sur `master` ne l'a encore jamais lancé, et la cause n'est pas dans le fichier. À la main : `gh workflow run tests.yml --ref <branche>`. La mise en ligne le lance aussi.
+- `safari.yml` : WebKit, profil iPhone (7 min), à la main ou par la mise en ligne.
+- `equite.yml` : robot et invariants en petit (2 min), à la main ou par la mise en ligne. Écrit aussi pour partir quand `public/js/game/`, `palette.js` ou le robot change.
+- `mise-en-ligne.yml` : la mise en ligne complète, sans PC. Onglet Actions, « Mise en ligne », « Run workflow », ou `gh workflow run mise-en-ligne.yml --ref master`. Quatre temps :
+  1. « Prêt à partir » (`npm run pret`) : `master`, version montée, pas de soirée proche, sons intacts. Le résumé donne la version et les migrations qui vont partir.
+  2. Tests, Safari et Équité, tous les trois à chaque fois.
+  3. Attente de l'accord d'Adrien, « Review deployments » puis « Approve and deploy », sur téléphone aussi. Rien n'a touché la prod avant.
+  4. Mêmes contrôles de nouveau, `npm run db:remote`, `npm run deploy` et son `npm run verif`, puis le tag.
+- Case « Urgence » : même effet que `--pendant-soiree`. Une seule mise en ligne à la fois : un passage qui attend l'accord bloque le suivant, le refuser ou l'annuler.
+- Les sons n'ont pas le droit d'être dans le dépôt : le passage les reprend sur le jeu en ligne et les compare aux empreintes de `scripts/sons.mjs`. Changer un son : noter sa nouvelle empreinte, puis mettre en ligne une fois depuis le PC.
+- Réglage de départ, une fois, par Adrien. GitHub, Settings, Environments, « production » : « Required reviewers » avec son compte, « Deployment branches » limité à `master`, et le secret `CLOUDFLARE_API_TOKEN`. Le jeton Cloudflare part du modèle « Edit Cloudflare Workers », plus D1 en écriture, limité au compte et à la zone tartinesauvage.fr. Sans « Required reviewers », la mise en ligne partirait sans demander.
+- Secours depuis le PC : les trois tests verts sur `master` (`gh workflow run tests.yml --ref master`, pareil pour `safari.yml` et `equite.yml`), `npm run db:remote`, puis `npm run deploy`.
 - Un envoi annule les tests en cours. Dépôt public : minutes gratuites.
 - Dependabot : `.github/dependabot.yml` demande une pull request npm et une d'actions par mois, mais aucune n'a encore été vue sur le dépôt public. Si une arrive : fusionner si c'est vert, puis `git pull` (sinon le prochain envoi est refusé).
 

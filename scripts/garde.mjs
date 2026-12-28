@@ -70,3 +70,8 @@ export function offGitProblem(listing) {
   if (extra.length) why.push(`fichiers ignorés par git qui seraient servis en ligne : ${extra.join(", ")}`);
   return why.length ? why.join(". ") + "." : null;
 }
+
+export function summary({ number, online, migrations }) {
+  const base = migrations ? (migrations.length ? `Migrations de la base : ${migrations.join(", ")}` : "Aucune migration de la base") : "Migrations de la base : liste illisible, regarder le dossier migrations";
+  return `## Version ${number}\n\n- En ligne maintenant : ${online}\n- ${base}`;
+}

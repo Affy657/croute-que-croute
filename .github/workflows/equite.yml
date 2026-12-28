@@ -8,9 +8,10 @@ on:
     branches: [master]
     paths: ["public/js/game/**", "public/js/shared/palette.js", "test/fairness.mjs", "test/chemin.mjs", "test/equilibrage/jeu.mjs", "test/equilibrage/invariants.mjs"]
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
-  group: equite
+  group: equite-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

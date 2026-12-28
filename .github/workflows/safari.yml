@@ -5,9 +5,10 @@ permissions:
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
-  group: safari
+  group: safari-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

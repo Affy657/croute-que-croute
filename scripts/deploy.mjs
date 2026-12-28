@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { blocked, CHECKS, checkFailed, drift, gitProblem, ignoredPaths, newer, NO_GITHUB, offGitProblem, stillValid, watchedPaths } from "./garde.mjs";
+import { soundProblem } from "./sons.mjs";
 
 const PROD = "https://croute-que-croute.tartine-sauvage.workers.dev";
 const DB = "croute-que-croute";
@@ -28,6 +29,8 @@ const dirty = gitProblem({ status: run("git status --porcelain"), branch: run("g
 if (dirty) stop(dirty);
 const offGit = offGitProblem(run("git ls-files --others --ignored --exclude-standard public"));
 if (offGit) stop(offGit);
+const sound = soundProblem((name) => readFileSync(name));
+if (sound) stop(sound);
 const installed = (name) => {
   const file = `node_modules/${name}/package.json`;
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).version : null;
@@ -43,7 +46,7 @@ for (const [cmd, why] of [["npm run check", "la vérification des types échoue"
   }
 }
 if (process.argv.includes(NO_GITHUB)) {
-  console.error("Tests de GitHub, Safari et Équité pas vérifiés (" + NO_GITHUB + ").");
+  console.error(process.env.GITHUB_ACTIONS ? "Tests, Safari et Équité : verts plus haut dans ce passage." : "Tests de GitHub, Safari et Équité pas vérifiés (" + NO_GITHUB + ").");
 } else {
   const head = run("git rev-parse HEAD").trim();
   const workflow = (file) => readFileSync(`.github/workflows/${file}`, "utf8");

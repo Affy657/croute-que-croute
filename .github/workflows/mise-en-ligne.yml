@@ -1,0 +1,88 @@
+name: Mise en ligne
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      urgence:
+        description: "Urgence : mettre en ligne même pendant une soirée"
+        type: boolean
+        default: false
+
+concurrency:
+  group: mise-en-ligne
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+  OPTIONS: ${{ inputs.urgence && '--pendant-soiree' || '' }}
+
+jobs:
+  pret:
+    name: Prêt à partir
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Version, soirée et sons
+        run: npm run pret -- $OPTIONS
+
+  tests:
+    name: Tests
+    needs: pret
+    uses: ./.github/workflows/tests.yml
+
+  safari:
+    name: Safari
+    needs: pret
+    uses: ./.github/workflows/safari.yml
+
+  equite:
+    name: Équité
+    needs: pret
+    uses: ./.github/workflows/equite.yml
+
+  production:
+    name: Production
+    needs: [tests, safari, equite]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    environment:
+      name: production
+      url: https://croute-que-croute.tartinesauvage.fr
+    steps:
+      - name: Clé Cloudflare présente
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Secret CLOUDFLARE_API_TOKEN absent de l'environnement production (voir GitHub dans le README)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Version, soirée et sons, de nouveau
+        run: npm run pret -- $OPTIONS
+      - name: Migrations de la base
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run db:remote -- $OPTIONS
+      - name: Mise en ligne et vérification
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run deploy -- --sans-github $OPTIONS
